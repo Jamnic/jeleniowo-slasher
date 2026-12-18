@@ -16,6 +16,8 @@ Albo z własnego komputera:
 
 PS4 i komputer muszą być w tej samej sieci domowej.
 
+**Na PS4 nie włączaj pełnego ekranu**: w nim przyciski pada wyrzucają z gry do przeglądarki. Graj w zwykłym widoku strony, gra sama dopasuje się do okna. Jeśli w menu gry napis **Wykryte pady** pokazuje 0, przeglądarka nie przekazuje padów do gry (wtedy pad steruje tylko kursorem).
+
 ## Sterowanie
 
 | Pad | Klawiatura (gracz 1 / gracz 2) | Akcja |
@@ -72,4 +74,4 @@ Po każdej pokonanej fali wszyscy wracają do gry. Co 4. fala przychodzi boss.
 ## Zmiany w grze
 
 Cała gra jest w `game.js` (celowo w starym JavaScripcie ES5, bo przeglądarka PS4 ma stary silnik).
-Po zmianie podbij numer w `index.html` (`game.js?v=10` itd.), żeby PS4 nie wzięło starej wersji z pamięci.
+Po zmianie podbij numer w `index.html` (`game.js?v=11` itd.), żeby PS4 nie wzięło starej wersji z pamięci.

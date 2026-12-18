@@ -3042,13 +3042,9 @@
   window.addEventListener('resize', resize);
   resize();
 
-  // Kliknięcie (na PS4: X przy kursorze) próbuje włączyć pełny ekran
-  canvas.addEventListener('click', function () {
-    unlockAudio();
-    var el = document.documentElement;
-    var fs = el.requestFullscreen || el.webkitRequestFullscreen || el.webkitRequestFullScreen || el.mozRequestFullScreen || el.msRequestFullscreen;
-    try { if (fs) fs.call(el); } catch (e) {}
-  });
+  // Kliknięcie tylko włącza dźwięk. Celowo NIE włączamy pełnego ekranu: w przeglądarce PS4
+  // w trybie pełnoekranowym przyciski pada wyrzucały z powrotem do przeglądarki zamiast sterować grą.
+  canvas.addEventListener('click', unlockAudio);
 
   var raf = window.requestAnimationFrame || window.webkitRequestAnimationFrame || function (f) { return setTimeout(f, 16); };
   var last = now();
