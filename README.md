@@ -23,7 +23,7 @@ PS4 i komputer muszą być w tej samej sieci domowej.
 | Lewa gałka / krzyżak | WASD / strzałki | ruch |
 | X (można trzymać) | J lub spacja / numeryczne 1 | atak bronią |
 | Kwadrat | K / numeryczne 2 | obrót z bronią (co 3 s) |
-| Trójkąt lub L1 (można trzymać) | I / numeryczne 5 | strzał albo rzut |
+| Trójkąt lub L1 (przytrzymaj) | I / numeryczne 5 | ładowanie strzału; strzał leci, gdy kółko wokół postaci się zapełni (zapas 5, patrz niżej) |
 | Kółko lub R1 | L lub Shift / numeryczne 3 | unik (chwilowa nieśmiertelność) |
 | Prawa gałka | – | celowanie |
 | OPTIONS | Enter / Esc | pauza |
@@ -39,7 +39,9 @@ Postać wybiera się w menu gałką albo krzyżakiem w lewo/prawo. Dwoje dzieci 
 | Myszoskoczek Leon | dwie czarne szable | łuk (szybkie strzały) | szybki, tnie na zmianę lewą i prawą szablą, krótki zasięg |
 | Jeleń | miecz dwuręczny | oszczepy (przebijają do 3 hien) | największy, wolniejsze, ale podwójnie mocne i szerokie cięcia |
 | Żabka Rzekotka | szpada | shurikeny (bardzo często) | długie, wąskie pchnięcia na duży zasięg |
-| Kotka Łatka | dwa sztylety, skórzany pancerz | dwa noże naraz | najszybsza, bardzo krótkie i szybkie cięcia |
+| Kotka Łatka | dwa sztylety, skórzany pancerz | dwa noże naraz | podrzuca sztylety, które wracają jej do łapek; obrót: sztylety krążą dookoła niej |
+
+**Strzały:** każdy bohater ma najwyżej 5 strzałów (strzałki obok serduszek). Nowe zdobywa się z hien-strzelców: żółta hiena zawsze, a szara czasem zostawia **kołczan** (+3). Kołczan leci do najbliższego gracza, któremu brakuje strzał.
 
 ## Wrogowie: hieny
 
@@ -70,4 +72,4 @@ Po każdej pokonanej fali wszyscy wracają do gry. Co 4. fala przychodzi boss.
 ## Zmiany w grze
 
 Cała gra jest w `game.js` (celowo w starym JavaScripcie ES5, bo przeglądarka PS4 ma stary silnik).
-Po zmianie podbij numer w `index.html` (`game.js?v=8` itd.), żeby PS4 nie wzięło starej wersji z pamięci.
+Po zmianie podbij numer w `index.html` (`game.js?v=10` itd.), żeby PS4 nie wzięło starej wersji z pamięci.

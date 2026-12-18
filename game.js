@@ -15,6 +15,7 @@
 
   var ARENA = { x0: 34, y0: 80, x1: W - 34, y1: H - 22 };
   var MAXHP = 5;
+  var MAXAMMO = 5, AMMO_PICK = 3; // strzały/rzuty bohatera; kołczan od hien-strzelców daje +3
   var SP_TIME = 0.45, SP_CD = 3.0, SP_REACH = 72;
   var DASH_TIME = 0.16, DASH_CD = 0.7, DASH_SPEED = 520;
   var REVIVE_TIME = 1.5;
@@ -31,19 +32,19 @@
   // atkTime/atkCd = czas trwania ciosu i przerwa między ciosami, top = wysokość postaci nad środkiem.
   var HEROES = [
     { name: 'Kotek Witek', short: 'Witek', desc: 'miecz, tarcza i kusza', kind: 'cat', r: 15, top: 30, speed: 175,
-      atkTime: 0.2, atkCd: 0.32, reach: 54, arc: 2.1, dmg: 1, kb: 190, style: 'swing', shield: true, shot: { kind: 'bolt', spd: 560, dmg: 2, cd: 0.9, kb: 200 },
+      atkTime: 0.2, atkCd: 0.32, reach: 54, arc: 2.1, dmg: 1, kb: 190, style: 'swing', shield: true, shot: { charge: 1.1, kind: 'bolt', spd: 560, dmg: 2, cd: 0.9, kb: 200 },
       fur: '#f0a04b', dark: '#9a5718', light: '#fde3c0', whisk: 'rgba(60,30,10,0.7)' },
     { name: 'Myszoskoczek Leon', short: 'Leon', desc: 'dwie szable i łuk', kind: 'gerbil', r: 13, top: 25, speed: 195,
-      atkTime: 0.15, atkCd: 0.21, reach: 48, arc: 2.0, dmg: 1, kb: 150, style: 'dual', shot: { kind: 'arrow', spd: 480, dmg: 1, cd: 0.45, kb: 90 },
+      atkTime: 0.15, atkCd: 0.21, reach: 48, arc: 2.0, dmg: 1, kb: 150, style: 'dual', shot: { charge: 0.75, kind: 'arrow', spd: 480, dmg: 1, cd: 0.45, kb: 90 },
       fur: '#d9a066', dark: '#8a5a2b', light: '#fbecd4', whisk: 'rgba(60,35,15,0.7)' },
     { name: 'Jeleń', short: 'Jeleń', desc: 'wielki miecz i oszczepy', kind: 'deer', r: 19, top: 46, speed: 160,
-      atkTime: 0.3, atkCd: 0.5, reach: 74, arc: 2.5, dmg: 2, kb: 300, style: 'big', shot: { kind: 'javelin', spd: 400, dmg: 2, cd: 0.9, kb: 260, pierce: 3 },
+      atkTime: 0.3, atkCd: 0.5, reach: 74, arc: 2.5, dmg: 2, kb: 300, style: 'big', shot: { charge: 1.0, kind: 'javelin', spd: 400, dmg: 2, cd: 0.9, kb: 260, pierce: 3 },
       fur: '#a8693a', dark: '#5e3518', light: '#f1dcc0', whisk: '#2b1a10' },
     { name: 'Żabka Rzekotka', short: 'Rzekotka', desc: 'szpada i shurikeny', kind: 'frog', r: 14, top: 22, speed: 180,
-      atkTime: 0.17, atkCd: 0.26, reach: 76, arc: 0.6, dmg: 1, kb: 170, style: 'thrust', shot: { kind: 'shuriken', spd: 430, dmg: 1, cd: 0.38, kb: 80 },
+      atkTime: 0.17, atkCd: 0.26, reach: 76, arc: 0.6, dmg: 1, kb: 170, style: 'thrust', shot: { charge: 0.65, kind: 'shuriken', spd: 430, dmg: 1, cd: 0.38, kb: 80 },
       fur: '#5cc84a', dark: '#2e7a24', light: '#c9f29a', whisk: '#1d4d17' },
     { name: 'Kotka Łatka', short: 'Łatka', desc: 'dwa sztylety i noże', kind: 'cat', rogue: true, r: 14, top: 28, speed: 205,
-      atkTime: 0.13, atkCd: 0.18, reach: 44, arc: 1.9, dmg: 1, kb: 120, style: 'dual', shot: { kind: 'dagger', spd: 450, dmg: 1, cd: 0.55, kb: 100, n: 2, spread: 0.16 },
+      atkTime: 0.2, atkCd: 0.24, reach: 54, arc: 1.2, dmg: 1, kb: 120, style: 'dual', shot: { charge: 0.8, kind: 'dagger', spd: 450, dmg: 1, cd: 0.55, kb: 100, n: 2, spread: 0.16 },
       fur: '#2a2a31', dark: '#0b0b0f', light: '#eeeef2', whisk: 'rgba(235,235,240,0.85)', eye: '#ffd23a' }
   ];
 
@@ -116,6 +117,8 @@
     bow: function () { sfx(900, 0.08, 'triangle', 0.04, 300); },
     wood: function () { sfx(160, 0.08, 'square', 0.05, 110); },
     shoot: function () { sfx(700, 0.1, 'triangle', 0.03, 300); },
+    empty: function () { sfx(180, 0.06, 'square', 0.04, 140); },
+    ammo: function () { sfx(500, 0.12, 'triangle', 0.06, 900); },
     toss: function () { sfx(620, 0.07, 'triangle', 0.05, 240); },
     magic: function () { sfx(260, 0.6, 'sine', 0.07, 1100); },
     spell: function () { sfx(1200, 0.35, 'sawtooth', 0.04, 150); },
@@ -391,7 +394,7 @@
     p.hp = MAXHP; p.down = false; p.revive = 0;
     p.atkT = 0; p.atkCd = 0; p.spT = 0; p.spCd = 0; p.dashT = 0; p.dashCd = 0;
     p.dx = 0; p.dy = 0; p.kx = 0; p.ky = 0; p.inv = 0; p.walk = 0; p.swing = 0;
-    p.score = 0; p.kills = 0; p.shotCd = 0; p.shotT = 0;
+    p.score = 0; p.kills = 0; p.shotCd = 0; p.shotT = 0; p.charge = 0; p.ammo = MAXAMMO;
   }
   function addPlayer(srcId) {
     var slot = freeSlot();
@@ -493,6 +496,16 @@
     marks.push({ x: pt[0], y: pt[1], type: type, t: type === 'boss' ? 1.5 : 0.9, max: type === 'boss' ? 1.5 : 0.9 });
     if (type === 'boss') SND.roar();
   }
+  function nearestNeedy(x, y) { // najbliższy gracz, któremu brakuje strzał
+    var bestP = null, bd = 1e12;
+    for (var i = 0; i < players.length; i++) {
+      var p = players[i];
+      if (p.down || p.ammo >= MAXAMMO) continue;
+      var d = dist2(x, y, p.x, p.y);
+      if (d < bd) { bd = d; bestP = p; }
+    }
+    return bestP;
+  }
   function nearestPlayer(x, y) {
     var bestP = null, bd = 1e12;
     for (var i = 0; i < players.length; i++) {
@@ -565,7 +578,7 @@
       p.x += p.dx * dsp * dt; p.y += p.dy * dsp * dt;
       if (particles.length < 400) particles.push({ x: p.x, y: p.y, vx: 0, vy: 0, life: 0.25, max: 0.25, col: p.col.light, size: 6 });
     } else {
-      var sp = p.hero.speed * (p.atkT > 0 ? 0.6 : 1) * (p.spT > 0 ? 0.75 : 1);
+      var sp = p.hero.speed * (p.atkT > 0 ? 0.6 : 1) * (p.spT > 0 ? 0.75 : 1) * (p.charge > 0 ? 0.6 : 1);
       if (inWater(p.x, p.y)) { sp *= 0.5; if (moving && Math.random() < dt * 10) burst(p.x, p.y + p.r * 0.6, 2, '#bfe3ff', 60, 3); }
       p.x += (mx * sp + p.kx) * dt; p.y += (my * sp + p.ky) * dt;
     }
@@ -584,12 +597,22 @@
       p.swingSide = -p.swingSide; // Leon tnie na zmianę lewą i prawą szablą
       SND.swing();
     }
-    // Strzał albo rzut (trójkąt / L1)
-    if (inp.shot && p.shotCd <= 0 && p.spT <= 0 && p.dashT <= 0) {
-      if (!aiming) autoAim(p, 420, 0.6);
-      p.shotCd = p.hero.shot.cd; p.shotT = 0.25;
-      heroShoot(p);
-      SND.toss();
+    // Strzał albo rzut: trzeba trzymać trójkąt / L1, aż broń się naładuje
+    if (inp.shot && p.ammo > 0 && p.spT <= 0 && p.dashT <= 0 && p.atkT <= 0) {
+      p.charge = (p.charge || 0) + dt / p.hero.shot.charge;
+      if (p.charge >= 1) {
+        if (!aiming) autoAim(p, 420, 0.6);
+        p.shotT = 0.25; p.charge = 0;
+        p.ammo--;
+        heroShoot(p);
+        SND.toss();
+      }
+    } else {
+      p.charge = 0;
+      if (inp.shot && p.ammo <= 0 && pressed(inp, 'shot')) { // pusto: trzeba zebrać kołczan od hien-strzelców
+        addText(p.x, p.y - p.hero.top - 14, 'brak strzał!', '#ffb0b0', 14);
+        SND.empty();
+      }
     }
     // Obrót z mieczem
     if (pressed(inp, 'sp') && p.spCd <= 0 && p.dashT <= 0) {
@@ -736,6 +759,7 @@
       marks = [];
       projectiles = [];
     } else {
+      if (e.type === 'yellow' || (e.type === 'grey' && Math.random() < 0.35)) dropPickup(e.x, e.y, 'ammo');
       var r = Math.random();
       if (r < 0.10) dropPickup(e.x, e.y, 'heart');
       else if (r < 0.45) dropPickup(e.x, e.y, 'coin');
@@ -1056,7 +1080,10 @@
       if (!travelBuilt && travelT >= 0.5) {
         for (i = 0; i < pickups.length; i++) { // niepodniesione znajdźki trafiają do drużyny
           var lucky = players[i % players.length];
-          if (pickups[i].type === 'heart') lucky.hp = Math.min(MAXHP, lucky.hp + 1); else lucky.score += 10;
+          if (pickups[i].type === 'ammo') {
+            for (j = 0; j < players.length; j++) if (players[j].ammo < lucky.ammo) lucky = players[j];
+            lucky.ammo = Math.min(MAXAMMO, lucky.ammo + AMMO_PICK);
+          } else if (pickups[i].type === 'heart') lucky.hp = Math.min(MAXHP, lucky.hp + 1); else lucky.score += 10;
         }
         pickups = []; projectiles = []; particles = []; texts = []; marks = []; heroShots = [];
         setLand(wave + 1);
@@ -1139,12 +1166,16 @@
       clampToArena(pk);
       pushOut(pk);
       if (pk.life <= 0) { pickups.splice(i, 1); continue; }
-      var who = nearestPlayer(pk.x, pk.y);
+      var who = pk.type === 'ammo' ? nearestNeedy(pk.x, pk.y) : nearestPlayer(pk.x, pk.y);
       if (!who) continue;
       var dd = Math.sqrt(dist2(pk.x, pk.y, who.x, who.y));
       if (dd < 80 && dd > 0) { pk.x += (who.x - pk.x) / dd * 260 * dt; pk.y += (who.y - pk.y) / dd * 260 * dt; }
       if (dd < who.r + pk.r + 4) {
-        if (pk.type === 'heart') {
+        if (pk.type === 'ammo') {
+          who.ammo = Math.min(MAXAMMO, who.ammo + AMMO_PICK);
+          addText(who.x, who.y - 28, '+' + AMMO_PICK + ' strzały', '#ffe9a8');
+          SND.ammo();
+        } else if (pk.type === 'heart') {
           if (who.hp < MAXHP) { who.hp++; addText(who.x, who.y - 28, '+1 serce', '#ff7a8a'); }
           else { who.score += 20; addText(who.x, who.y - 28, '+20', '#ffd34d'); }
           SND.heart();
@@ -2098,11 +2129,32 @@
   // ---------------------------------------------------------------------------
   function drawCatHero(p, h, x, by, fx, fy, away, r) {
     if (h.rogue) { // Kotka Łatka z dwoma sztyletami
-      var dR = weaponPose(p, h, 1.0, r + 8, 1), dL = weaponPose(p, h, -1.0, r + 8, -1);
       var daggers = function () {
-        drawSwoosh(p, h, x, by, (p.spT > 0 || p.swingSide > 0) ? dR : dL);
-        drawBlade(x, by, dL.ang, r * 0.6, dL.len, 2.5, '#3a3f45', '#e6ebef', 0, 'small');
-        drawBlade(x, by, dR.ang, r * 0.6, dR.len, 2.5, '#3a3f45', '#e6ebef', 0, 'small');
+        var n, a, d, px, py;
+        if (p.spT > 0) { // sztylety krążą dookoła Łatki
+          var kk = 1 - p.spT / SP_TIME, rad = (SP_REACH - 10) * Math.min(1, Math.sin(kk * Math.PI) * 1.8);
+          ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 6;
+          ctx.beginPath(); ctx.arc(x, by, rad, 0, Math.PI * 2); ctx.stroke();
+          for (n = 0; n < 6; n++) {
+            a = p.face + n * Math.PI / 3 + kk * Math.PI * 4;
+            drawHeroShot({ x: x + Math.cos(a) * rad, y: by + Math.sin(a) * rad, vx: 1, vy: 0, kind: 'dagger', rot: a + Math.PI / 2 + kk * 20, p: p });
+          }
+        }
+        var tossSide = p.atkT > 0 && p.spT <= 0 ? p.swingSide : 0;
+        for (var side = -1; side <= 1; side += 2) {
+          if (side === tossSide) { // podrzucony sztylet leci i wraca do łapki
+            var tk = 1 - p.atkT / h.atkTime;
+            a = p.face + side * 0.35 * (1 - Math.sin(tk * Math.PI));
+            d = r * 0.7 + (h.reach - 6) * Math.sin(tk * Math.PI);
+            px = x + Math.cos(a) * d; py = by + Math.sin(a) * d;
+            ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 3; ctx.setLineDash ? ctx.setLineDash([3, 4]) : 0;
+            ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r * 0.7, by + Math.sin(a) * r * 0.7); ctx.lineTo(px, py); ctx.stroke();
+            if (ctx.setLineDash) ctx.setLineDash([]);
+            drawHeroShot({ x: px, y: py, vx: 1, vy: 0, kind: 'dagger', rot: a + tk * Math.PI * 4, p: p });
+          } else {
+            drawBlade(x, by, p.face + side * 1.0, r * 0.6, r + 8, 2.5, '#3a3f45', '#e6ebef', 0, 'small');
+          }
+        }
       };
       if (away) { daggers(); catBody(p, x, by, r, h); catTail(p, x, by, fx, fy, h); catHead(p, x, by, fx, fy, h); }
       else { catTail(p, x, by, fx, fy, h); catBody(p, x, by, r, h); daggers(); catHead(p, x, by, fx, fy, h); }
@@ -2170,7 +2222,14 @@
     else if (h.kind === 'gerbil') drawGerbilHero(p, h, x, by, fx, fy, away, r);
     else if (h.kind === 'deer') drawDeerHero(p, h, x, by, fx, fy, away, r);
     else drawFrogHero(p, h, x, by, fx, fy, away, r);
-    if (p.shotT > 0 && h.shot) drawHeroRanged(p, h, x, by, r);
+    if ((p.shotT > 0 || p.charge > 0) && h.shot) drawHeroRanged(p, h, x, by, r);
+    if (p.charge > 0) { // kółko ładowania strzału
+      var full = p.charge > 0.85;
+      ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(x, y, r + 9, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = full && Math.floor(time * 20) % 2 ? '#fff' : c.light; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(x, y, r + 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p.charge, false); ctx.stroke();
+    }
     ctx.globalAlpha = baseAlpha;
     if (state !== 'lobby' && !p.noLabel) text(h.short, x, y - h.top - 8, 12, c.light);
     // kółko gotowości obrotu
@@ -2637,7 +2696,13 @@
 
   // Broń dystansowa w łapach przez chwilę po strzale
   function drawHeroRanged(p, h, x, by, r) {
-    var k = p.shotT / 0.25, c = Math.cos(p.face), s = Math.sin(p.face), kind = h.shot.kind;
+    var k = p.shotT / 0.25, c = Math.cos(p.face), s = Math.sin(p.face), kind = h.shot.kind, ch = p.charge || 0;
+    if (ch > 0 && kind !== 'bolt') {
+      if (kind === 'arrow') { drawHyBow(x, by + 2, p.face, r - 3, ch, true); return; }
+      var back = 3 + ch * 7; // ręka cofa się do rzutu
+      drawHeroShot({ x: x - c * back - s * r * 0.7, y: by - r * 0.45 - s * back * 0.5 + c * r * 0.4, vx: c, vy: s, kind: kind, rot: kind === 'javelin' ? 0 : time * (kind === 'shuriken' ? 6 : 0) + p.face, p: p });
+      return;
+    }
     if (kind === 'bolt') { // kusza Witka
       var cx = x + c * (r + 4), cy = by + 3 + s * (r + 4) * 0.8;
       ctx.lineCap = 'round';
@@ -2660,11 +2725,33 @@
     }
   }
 
+  function drawAmmoIcon(x, y, full) {
+    var col = full ? '#f3e3b0' : 'rgba(255,255,255,0.18)';
+    ctx.strokeStyle = col; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x, y + 7); ctx.lineTo(x, y - 4); ctx.stroke();
+    ctx.fillStyle = full ? '#d8dee3' : col;
+    ctx.beginPath(); ctx.moveTo(x, y - 9); ctx.lineTo(x - 3.5, y - 3); ctx.lineTo(x + 3.5, y - 3); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = full ? '#e05a3a' : col;
+    ctx.beginPath(); ctx.moveTo(x, y + 4); ctx.lineTo(x - 3, y + 8); ctx.lineTo(x + 3, y + 8); ctx.closePath(); ctx.fill();
+  }
+  function drawQuiver(x, y) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(-0.35);
+    for (var k = -1; k <= 1; k++) { // strzały wystające z kołczanu
+      ctx.strokeStyle = '#d9c9a0'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(k * 3, -2); ctx.lineTo(k * 3, -13); ctx.stroke();
+      ctx.fillStyle = '#e05a3a'; ctx.beginPath(); ctx.moveTo(k * 3, -11); ctx.lineTo(k * 3 - 2.5, -16); ctx.lineTo(k * 3 + 2.5, -16); ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = '#8b5a2b'; ctx.strokeStyle = '#3a220e'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(-6, -4); ctx.lineTo(6, -4); ctx.lineTo(5, 10); ctx.lineTo(-5, 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#f7c948'; ctx.fillRect(-6, 1, 12, 2.5);
+    ctx.restore();
+  }
   function drawPickup(pk) {
     if (pk.life < 3 && Math.floor(time * 10) % 2 === 0) return;
     var bob = Math.abs(Math.sin(pk.t * 4)) * 4;
     shadow(pk.x, pk.y + 7, 6);
     if (pk.type === 'heart') drawHeart(pk.x, pk.y - 4 - bob, 8, true);
+    else if (pk.type === 'ammo') drawQuiver(pk.x, pk.y - 4 - bob);
     else {
       var sq = Math.abs(Math.cos(pk.t * 5));
       ellipsePath(pk.x, pk.y - 2 - bob, 7 * Math.max(0.25, sq), 7);
@@ -2772,6 +2859,7 @@
         text(p.hero.short, x + 13, 17, 16, p.col.light, 'left');
         text(String(p.score), x + 182, 17, 15, '#ffd34d', 'right');
         for (var h = 0; h < MAXHP; h++) drawHeart(x + 22 + h * 19, 36, 7, h < p.hp);
+        if (!p.down) for (var am = 0; am < MAXAMMO; am++) drawAmmoIcon(x + 124 + am * 12, 36, am < p.ammo);
         if (p.down && Math.floor(time * 3) % 2 === 0) text('POMOCY!', x + 182, 39, 13, '#ff6b6b', 'right');
       } else {
         hint(['Gracz ' + (slot + 1) + ':', { b: 'x' }, 'dołącz'], x + 80, 28, 13, 'rgba(255,255,255,0.45)');
