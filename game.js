@@ -30,18 +30,21 @@
   // Postacie graczy. reach = zasięg broni, arc = szerokość cięcia (w radianach),
   // atkTime/atkCd = czas trwania ciosu i przerwa między ciosami, top = wysokość postaci nad środkiem.
   var HEROES = [
-    { name: 'Kotek Witek', short: 'Witek', desc: 'miecz i tarcza', kind: 'cat', r: 15, top: 30, speed: 175,
-      atkTime: 0.2, atkCd: 0.32, reach: 54, arc: 2.1, dmg: 1, kb: 190, style: 'swing', shield: true,
+    { name: 'Kotek Witek', short: 'Witek', desc: 'miecz, tarcza i kusza', kind: 'cat', r: 15, top: 30, speed: 175,
+      atkTime: 0.2, atkCd: 0.32, reach: 54, arc: 2.1, dmg: 1, kb: 190, style: 'swing', shield: true, shot: { kind: 'bolt', spd: 560, dmg: 2, cd: 0.9, kb: 200 },
       fur: '#f0a04b', dark: '#9a5718', light: '#fde3c0', whisk: 'rgba(60,30,10,0.7)' },
-    { name: 'Myszoskoczek Leon', short: 'Leon', desc: 'dwie czarne szable', kind: 'gerbil', r: 13, top: 25, speed: 195,
-      atkTime: 0.15, atkCd: 0.21, reach: 48, arc: 2.0, dmg: 1, kb: 150, style: 'dual',
+    { name: 'Myszoskoczek Leon', short: 'Leon', desc: 'dwie szable i łuk', kind: 'gerbil', r: 13, top: 25, speed: 195,
+      atkTime: 0.15, atkCd: 0.21, reach: 48, arc: 2.0, dmg: 1, kb: 150, style: 'dual', shot: { kind: 'arrow', spd: 480, dmg: 1, cd: 0.45, kb: 90 },
       fur: '#d9a066', dark: '#8a5a2b', light: '#fbecd4', whisk: 'rgba(60,35,15,0.7)' },
-    { name: 'Jeleń', short: 'Jeleń', desc: 'miecz dwuręczny', kind: 'deer', r: 19, top: 46, speed: 160,
-      atkTime: 0.3, atkCd: 0.5, reach: 74, arc: 2.5, dmg: 2, kb: 300, style: 'big',
+    { name: 'Jeleń', short: 'Jeleń', desc: 'wielki miecz i oszczepy', kind: 'deer', r: 19, top: 46, speed: 160,
+      atkTime: 0.3, atkCd: 0.5, reach: 74, arc: 2.5, dmg: 2, kb: 300, style: 'big', shot: { kind: 'javelin', spd: 400, dmg: 2, cd: 0.9, kb: 260, pierce: 3 },
       fur: '#a8693a', dark: '#5e3518', light: '#f1dcc0', whisk: '#2b1a10' },
-    { name: 'Żabka Rzekotka', short: 'Rzekotka', desc: 'szpada', kind: 'frog', r: 14, top: 22, speed: 180,
-      atkTime: 0.17, atkCd: 0.26, reach: 76, arc: 0.6, dmg: 1, kb: 170, style: 'thrust',
-      fur: '#5cc84a', dark: '#2e7a24', light: '#c9f29a', whisk: '#1d4d17' }
+    { name: 'Żabka Rzekotka', short: 'Rzekotka', desc: 'szpada i shurikeny', kind: 'frog', r: 14, top: 22, speed: 180,
+      atkTime: 0.17, atkCd: 0.26, reach: 76, arc: 0.6, dmg: 1, kb: 170, style: 'thrust', shot: { kind: 'shuriken', spd: 430, dmg: 1, cd: 0.38, kb: 80 },
+      fur: '#5cc84a', dark: '#2e7a24', light: '#c9f29a', whisk: '#1d4d17' },
+    { name: 'Kotka Łatka', short: 'Łatka', desc: 'dwa sztylety i noże', kind: 'cat', rogue: true, r: 14, top: 28, speed: 205,
+      atkTime: 0.13, atkCd: 0.18, reach: 44, arc: 1.9, dmg: 1, kb: 120, style: 'dual', shot: { kind: 'dagger', spd: 450, dmg: 1, cd: 0.55, kb: 100, n: 2, spread: 0.16 },
+      fur: '#2a2a31', dark: '#0b0b0f', light: '#eeeef2', whisk: 'rgba(235,235,240,0.85)', eye: '#ffd23a' }
   ];
 
   var ETYPES = {
@@ -49,7 +52,7 @@
     blue:   { hp: 3,  speed: 75,  r: 14, mass: 1,   dmg: 1, score: 20,  col: '#2f7fe0', contact: false }, // niebieska grzywa: szabla, skórzana zbroja
     yellow: { hp: 3,  speed: 70,  r: 14, mass: 1,   dmg: 1, score: 25,  col: '#f2c230', contact: true },  // żółta grzywa: oszczepy, skórzana zbroja
     red:    { hp: 12, speed: 52,  r: 20, mass: 3,   dmg: 2, score: 70,  col: '#e03030', contact: false }, // czerwona grzywa: pełna zbroja, młot
-    boss:   { hp: 40, speed: 45,  r: 36, mass: 12,  dmg: 2, score: 500, col: '#8e44ad', contact: true }   // Król Hien
+    boss:   { hp: 40, speed: 45,  r: 36, mass: 12,  dmg: 2, score: 500, col: '#c0392b', contact: true }   // Sęp Czarnoksiężnik
   };
 
   // ---------------------------------------------------------------------------
@@ -113,6 +116,9 @@
     bow: function () { sfx(900, 0.08, 'triangle', 0.04, 300); },
     wood: function () { sfx(160, 0.08, 'square', 0.05, 110); },
     shoot: function () { sfx(700, 0.1, 'triangle', 0.03, 300); },
+    toss: function () { sfx(620, 0.07, 'triangle', 0.05, 240); },
+    magic: function () { sfx(260, 0.6, 'sine', 0.07, 1100); },
+    spell: function () { sfx(1200, 0.35, 'sawtooth', 0.04, 150); },
     roar: function () { sfx(120, 0.5, 'sawtooth', 0.08, 50); },
     over: function () { sfx(392, 0.3, 'triangle', 0.08); sfx(330, 0.3, 'triangle', 0.08, null, 0.3); sfx(262, 0.7, 'triangle', 0.08, null, 0.6); }
   };
@@ -245,10 +251,10 @@
   window.addEventListener('touchstart', unlockAudio);
 
   var KB_LAYOUTS = [
-    { id: 'kb1', up: [87], down: [83], left: [65], right: [68], atk: [74, 32], sp: [75], dash: [76, 16], opt: [13, 27, 80], tri: [81], test: [84] },
-    { id: 'kb2', up: [38], down: [40], left: [37], right: [39], atk: [97, 190], sp: [98, 188], dash: [99, 191], opt: [13, 27, 80], tri: [8], test: [84] }
+    { id: 'kb1', up: [87], down: [83], left: [65], right: [68], atk: [74, 32], sp: [75], dash: [76, 16], opt: [13, 27, 80], tri: [81], shot: [73], test: [84] },
+    { id: 'kb2', up: [38], down: [40], left: [37], right: [39], atk: [97, 190], sp: [98, 188], dash: [99, 191], opt: [13, 27, 80], tri: [8], shot: [101, 12], test: [84] }
   ];
-  var BTN_KEYS = ['atk', 'sp', 'dash', 'opt', 'tri', 'test', 'left', 'right', 'any'];
+  var BTN_KEYS = ['atk', 'sp', 'dash', 'opt', 'tri', 'shot', 'test', 'left', 'right', 'any'];
   var sources = {};
   var NULL_SRC = { mx: 0, my: 0, ax: 0, ay: 0, connected: false, prev: {} };
 
@@ -313,6 +319,7 @@
       s.dash = padBtn(p, 1) || padBtn(p, 5) || padBtn(p, 7);
       s.opt = padBtn(p, 9);
       s.tri = padBtn(p, 3);
+      s.shot = padBtn(p, 3) || padBtn(p, 4) || padBtn(p, 6);
       s.test = padBtn(p, 4) && padBtn(p, 5);
       s.left = s.mx < -0.6; s.right = s.mx > 0.6;
       s.any = false;
@@ -328,9 +335,9 @@
       var km = Math.sqrt(kx * kx + ky * ky) || 1;
       s.mx = kx / km; s.my = ky / km; s.ax = 0; s.ay = 0;
       s.atk = anyKey(K.atk); s.sp = anyKey(K.sp); s.dash = anyKey(K.dash);
-      s.opt = anyKey(K.opt); s.tri = anyKey(K.tri); s.test = anyKey(K.test);
+      s.opt = anyKey(K.opt); s.tri = anyKey(K.tri); s.shot = anyKey(K.shot); s.test = anyKey(K.test);
       s.left = s.mx < -0.6; s.right = s.mx > 0.6;
-      s.any = s.atk || s.sp || s.dash || s.opt || s.tri;
+      s.any = s.atk || s.sp || s.dash || s.opt || s.tri || s.shot;
     }
 
     for (k in sources) {
@@ -384,7 +391,7 @@
     p.hp = MAXHP; p.down = false; p.revive = 0;
     p.atkT = 0; p.atkCd = 0; p.spT = 0; p.spCd = 0; p.dashT = 0; p.dashCd = 0;
     p.dx = 0; p.dy = 0; p.kx = 0; p.ky = 0; p.inv = 0; p.walk = 0; p.swing = 0;
-    p.score = 0; p.kills = 0;
+    p.score = 0; p.kills = 0; p.shotCd = 0; p.shotT = 0;
   }
   function addPlayer(srcId) {
     var slot = freeSlot();
@@ -406,20 +413,21 @@
   }
 
   function startGame() {
-    enemies = []; projectiles = []; particles = []; pickups = []; texts = []; marks = [];
+    enemies = []; projectiles = []; particles = []; pickups = []; texts = []; marks = []; heroShots = [];
     for (var i = 0; i < players.length; i++) resetPlayer(players[i]);
     wave = 0;
     setLand(1);
     state = 'play';
     nextWave();
   }
+  function isBoss(w) { return w > 0 && w % 4 === 0; }
   function nextWave() {
     wave++;
     spawnQueue = buildWave(wave);
     waveState = 'intro';
     waveTimer = 2.0;
     spawnTimer = 0;
-    if (wave % 5 === 0) showBanner('BOSS!', land.name, 'Król Hien nadchodzi!');
+    if (isBoss(wave)) showBanner('BOSS!', land.name, 'Sęp Czarnoksiężnik nadchodzi!');
     else showBanner('FALA ' + wave, land.name, land.tip);
     SND.wave();
   }
@@ -432,9 +440,9 @@
   }
   function buildWave(n) {
     var np = Math.max(1, players.length), q = [], i;
-    if (n % 5 === 0) {
+    if (isBoss(n)) {
       q.push('boss');
-      for (i = 0; i < 2 + np; i++) q.push(n >= 10 ? 'blue' : 'grey');
+      for (i = 0; i < 2 + np; i++) q.push(n >= 8 ? 'blue' : 'grey');
       return q;
     }
     var count = 2 + n * 2 + (np - 1) * 2;
@@ -496,7 +504,7 @@
     return bestP;
   }
   function shoot(x, y, ux, uy, spd, kind, dmg) {
-    projectiles.push({ x: x, y: y, vx: ux * spd, vy: uy * spd, r: kind === 'arrow' ? 4 : 6, kind: kind, dmg: dmg, life: 5 });
+    projectiles.push({ x: x, y: y, vx: ux * spd, vy: uy * spd, r: kind === 'arrow' ? 4 : (kind === 'magic' ? 7 : 6), kind: kind, dmg: dmg, life: 5 });
   }
 
   // ---------------------------------------------------------------------------
@@ -518,14 +526,15 @@
     }
   }
 
-  function autoAim(p) {
-    var bestA = null, bd = 120 * 120;
+  function autoAim(p, range, cone) {
+    range = range || 120; cone = cone || 1.2;
+    var bestA = null, bd = range * range;
     for (var i = 0; i < enemies.length; i++) {
       var e = enemies[i];
       var d = dist2(p.x, p.y, e.x, e.y);
       if (d < bd) {
         var a = Math.atan2(e.y - p.y, e.x - p.x);
-        if (Math.abs(angDiff(a, p.face)) < 1.2) { bd = d; bestA = a; }
+        if (!e.dead && e.spawnT <= 0 && Math.abs(angDiff(a, p.face)) < cone) { bd = d; bestA = a; }
       }
     }
     if (bestA !== null) p.face = bestA;
@@ -537,6 +546,7 @@
     p.atkT = Math.max(0, p.atkT - dt); p.atkCd = Math.max(0, p.atkCd - dt);
     p.spT = Math.max(0, p.spT - dt); p.spCd = Math.max(0, p.spCd - dt);
     p.dashCd = Math.max(0, p.dashCd - dt); p.inv = Math.max(0, p.inv - dt);
+    p.shotCd = Math.max(0, (p.shotCd || 0) - dt); p.shotT = Math.max(0, (p.shotT || 0) - dt);
 
     var mx = inp.mx, my = inp.my;
     var moving = (mx * mx + my * my) > 0.04;
@@ -574,6 +584,13 @@
       p.swingSide = -p.swingSide; // Leon tnie na zmianę lewą i prawą szablą
       SND.swing();
     }
+    // Strzał albo rzut (trójkąt / L1)
+    if (inp.shot && p.shotCd <= 0 && p.spT <= 0 && p.dashT <= 0) {
+      if (!aiming) autoAim(p, 420, 0.6);
+      p.shotCd = p.hero.shot.cd; p.shotT = 0.25;
+      heroShoot(p);
+      SND.toss();
+    }
     // Obrót z mieczem
     if (pressed(inp, 'sp') && p.spCd <= 0 && p.dashT <= 0) {
       p.spT = SP_TIME; p.spCd = SP_CD; p.atkT = 0; p.swing = ++swingCounter;
@@ -590,6 +607,57 @@
     clampToArena(p);
     pushOut(p);
     playerHits(p);
+  }
+
+  var heroShots = [];
+  function heroShoot(p) {
+    var sh = p.hero.shot, n = sh.n || 1;
+    for (var k = 0; k < n; k++) {
+      var a = p.face + (n > 1 ? (k - (n - 1) / 2) * (sh.spread || 0.15) : 0), c = Math.cos(a), sn = Math.sin(a);
+      heroShots.push({ x: p.x + c * (p.r + 4), y: p.y - 4 + sn * (p.r + 4), vx: c * sh.spd, vy: sn * sh.spd, r: sh.kind === 'javelin' ? 6 : 5,
+        kind: sh.kind, dmg: sh.dmg, kb: sh.kb || 120, pierce: sh.pierce || 1, life: 1.5, p: p, hit: [], rot: 0 });
+    }
+  }
+  function damageBarricade(idx, dmg, p, x, y) {
+    var bb = obstacles[idx];
+    bb.hp -= dmg;
+    burst(x, y, 6, '#a3703c', 120);
+    SND.wood();
+    if (bb.hp <= 0) {
+      burst(bb.x, bb.y, 24, '#a3703c', 200, 5);
+      obstacles.splice(idx, 1);
+      if (p) { p.score += 15; addText(bb.x, bb.y - 20, '+15', p.col.light); }
+      shake = Math.max(shake, 4);
+    }
+  }
+  function updateHeroShots(dt) {
+    for (var i = heroShots.length - 1; i >= 0; i--) {
+      var hs = heroShots[i], j;
+      hs.x += hs.vx * dt; hs.y += hs.vy * dt; hs.life -= dt; hs.rot += dt * 22;
+      var gone = hs.life <= 0 || hs.x < ARENA.x0 || hs.x > ARENA.x1 || hs.y < ARENA.y0 || hs.y > ARENA.y1;
+      if (!gone && projectileBlocked(hs)) { gone = true; burst(hs.x, hs.y, 4, '#9b6b3a', 80); }
+      if (!gone) {
+        for (j = obstacles.length - 1; j >= 0; j--) {
+          var bb = obstacles[j];
+          if (bb.kind !== 'barricade') continue;
+          if (Math.abs(hs.x - bb.x) < bb.w / 2 + hs.r && Math.abs(hs.y - bb.y) < bb.h / 2 + hs.r) { damageBarricade(j, hs.dmg, hs.p, hs.x, hs.y); gone = true; break; }
+        }
+      }
+      if (!gone) {
+        for (j = 0; j < enemies.length; j++) {
+          var e = enemies[j];
+          if (e.dead || e.spawnT > 0 || hs.hit.indexOf(e) >= 0) continue;
+          var rr = hs.r + e.r;
+          if (dist2(hs.x, hs.y, e.x, e.y) < rr * rr) {
+            hs.hit.push(e);
+            damageEnemy(e, hs.dmg, hs.x - hs.vx * 0.05, hs.y - hs.vy * 0.05, hs.kb, hs.p);
+            hs.pierce--;
+            if (hs.pierce <= 0) { gone = true; break; }
+          }
+        }
+      }
+      if (gone) heroShots.splice(i, 1);
+    }
   }
 
   function clampToArena(o) {
@@ -623,15 +691,7 @@
       if (bd > reach) continue;
       if (!full && bd > p.r + 4 && Math.abs(angDiff(Math.atan2(bdy, bdx), p.face)) > arc / 2 + 0.25) continue;
       bb.hits[p.slot] = p.swing;
-      bb.hp -= dmg;
-      burst(qx, qy, 6, '#a3703c', 120);
-      SND.wood();
-      if (bb.hp <= 0) {
-        burst(bb.x, bb.y, 24, '#a3703c', 200, 5);
-        obstacles.splice(i, 1);
-        p.score += 15; addText(bb.x, bb.y - 20, '+15', p.col.light);
-        shake = Math.max(shake, 4);
-      }
+      damageBarricade(i, dmg, p, qx, qy);
     }
     // Broń niszczy pociski wrogów
     for (i = projectiles.length - 1; i >= 0; i--) {
@@ -823,39 +883,53 @@
           }
           break;
 
-        case 'boss': // Król Hien
+        case 'boss': // Sęp Czarnoksiężnik: czary z kryształu, przywołuje hieny, nurkuje w locie
           if (e.mode === 'walk') {
             turnTo(e, ta, dt, 4);
-            mvx = ux * e.speed; mvy = uy * e.speed;
+            if (d > 230) { mvx = ux * e.speed; mvy = uy * e.speed; }
+            else if (d < 150) { mvx = -ux * e.speed; mvy = -uy * e.speed; }
+            else { mvx = -uy * e.speed * 0.6; mvy = ux * e.speed * 0.6; }
             e.cd -= dt;
             if (e.cd <= 0) {
               e.atkN++;
-              if (e.atkN % 3 === 1) {
-                var n = 12 + Math.floor(wave / 5) * 2;
-                for (var k = 0; k < n; k++) { var aa = k / n * Math.PI * 2 + e.t; shoot(e.x, e.y, Math.cos(aa), Math.sin(aa), 150, 'spear', 1); }
-                SND.shoot();
-                e.cd = rand(2.2, 3.2);
-              } else if (e.atkN % 3 === 2) {
+              var ph = e.atkN % 4;
+              if (ph === 0) { e.mode = 'wind'; e.modeT = 0.9; }
+              else { e.mode = 'cast'; e.modeT = 0.75; e.spell = ph; SND.magic(); }
+            }
+          } else if (e.mode === 'cast') {
+            turnTo(e, ta, dt, 6);
+            e.modeT -= dt;
+            var ccx = e.x + Math.cos(e.face) * e.r * 0.85 + Math.cos(e.face) * e.r * 0.45, ccy = e.y - e.r * 1.75 - 9;
+            if (particles.length < 400 && Math.random() < dt * 40) particles.push({ x: ccx + rand(-14, 14), y: ccy + rand(-14, 14), vx: 0, vy: -30, life: 0.4, max: 0.4, col: '#ff5a5a', size: 4 });
+            if (e.modeT <= 0) {
+              var bk, bn;
+              if (e.spell === 1) { // pierścień czerwonych kul
+                bn = 10 + Math.floor(wave / 4) * 2;
+                for (bk = 0; bk < bn; bk++) { var ba2 = bk / bn * Math.PI * 2 + e.t; shoot(e.x, e.y, Math.cos(ba2), Math.sin(ba2), 140, 'magic', 1); }
+              } else if (e.spell === 2) { // seria kul w stronę bohatera
+                bn = 3 + Math.floor(wave / 8) * 2;
+                var aim = Math.atan2(tgt.y - ccy, tgt.x - ccx);
+                for (bk = 0; bk < bn; bk++) { var ab = aim + (bk - (bn - 1) / 2) * 0.22; shoot(ccx, ccy, Math.cos(ab), Math.sin(ab), 210, 'magic', 1); }
+              } else { // przywołanie szarych hien
                 var cnt = 2 + Math.floor(players.length / 2);
-                for (var m = 0; m < cnt; m++) {
+                for (bk = 0; bk < cnt; bk++) {
                   var sa = Math.random() * Math.PI * 2;
-                  marks.push({ x: clamp(e.x + Math.cos(sa) * 80, ARENA.x0 + 20, ARENA.x1 - 20), y: clamp(e.y + Math.sin(sa) * 80, ARENA.y0 + 20, ARENA.y1 - 20), type: 'grey', t: 0.8, max: 0.8 });
+                  marks.push({ x: clamp(e.x + Math.cos(sa) * 90, ARENA.x0 + 20, ARENA.x1 - 20), y: clamp(e.y + Math.sin(sa) * 90, ARENA.y0 + 20, ARENA.y1 - 20), type: 'grey', t: 0.8, max: 0.8 });
                 }
-                SND.roar();
-                e.cd = rand(2.2, 3.2);
-              } else {
-                e.mode = 'wind'; e.modeT = 0.9;
+                burst(ccx, ccy, 20, '#ff5a5a', 200);
               }
+              SND.spell();
+              e.mode = 'walk'; e.cd = rand(1.6, 2.6);
             }
           } else if (e.mode === 'wind') {
             turnTo(e, ta, dt, 6);
             e.modeT -= dt; e.cx = ux; e.cy = uy;
             if (e.modeT <= 0) { e.mode = 'charge'; e.modeT = 0.7; SND.roar(); }
-          } else if (e.mode === 'charge') {
-            mvx = e.cx * 300; mvy = e.cy * 300;
+          } else if (e.mode === 'charge') { // nurkuje w locie
+            mvx = e.cx * 330; mvy = e.cy * 330;
             e.face = Math.atan2(e.cy, e.cx);
             e.modeT -= dt;
-            if (particles.length < 400) particles.push({ x: e.x + rand(-e.r, e.r), y: e.y + e.r * 0.8, vx: 0, vy: -20, life: 0.4, max: 0.4, col: '#a08060', size: 5 });
+            if (particles.length < 400 && Math.random() < dt * 25) particles.push({ x: e.x + rand(-e.r, e.r), y: e.y + rand(-e.r, 0), vx: rand(-30, 30), vy: 40, life: 0.6, max: 0.6, col: '#3b2a22', size: 5 });
             if (e.modeT <= 0) { e.mode = 'walk'; e.cd = rand(1.5, 2.5); }
           }
           break;
@@ -984,7 +1058,7 @@
           var lucky = players[i % players.length];
           if (pickups[i].type === 'heart') lucky.hp = Math.min(MAXHP, lucky.hp + 1); else lucky.score += 10;
         }
-        pickups = []; projectiles = []; particles = []; texts = []; marks = [];
+        pickups = []; projectiles = []; particles = []; texts = []; marks = []; heroShots = [];
         setLand(wave + 1);
         for (i = 0; i < players.length; i++) { placeAtEntry(players[i]); players[i].inv = 1.5; }
         travelBuilt = true;
@@ -1054,6 +1128,8 @@
       if (gone) projectiles.splice(i, 1);
     }
 
+    updateHeroShots(dt);
+
     // Znajdźki
     for (i = pickups.length - 1; i >= 0; i--) {
       var pk = pickups[i];
@@ -1121,18 +1197,12 @@
   // ---------------------------------------------------------------------------
   // Krainy: teren, przeszkody, tło i mapa wyprawy
   // ---------------------------------------------------------------------------
-  // Każda fala to nowa kraina. Co 5. kraina to siedziba bossa.
+  // Każda fala to nowa kraina; co 4. fala Sęp Czarnoksiężnik czeka w Obozie Hien.
   var LANDS = [
-    { name: 'Zielona Polana', ground: [96, 165, 70], rocks: 3, icon: 'flower', tip: 'Brońcie Jeleniowa!' },
-    { name: 'Szepczący Las', ground: [80, 145, 58], trees: 9, icon: 'tree', tip: 'Drzewa zatrzymują strzały i oszczepy!' },
-    { name: 'Szumiący Strumyk', ground: [92, 160, 72], stream: true, trees: 2, icon: 'water', tip: 'Woda spowalnia — szukajcie mostu!' },
-    { name: 'Obóz Hien', ground: [138, 150, 82], barricades: 4, camp: true, icon: 'camp', tip: 'Hieny strzelają zza barykad — rozwalcie je!' },
-    { name: 'Twierdza Króla Hien', ground: [150, 140, 85], rocks: 4, camp: true, icon: 'crown', tip: 'Król Hien czeka!' },
-    { name: 'Leśny Strumyk', ground: [80, 145, 60], stream: true, trees: 6, icon: 'water', tip: 'Woda spowalnia, a drzewa chronią przed strzałami.' },
-    { name: 'Obóz w Lesie', ground: [104, 142, 66], trees: 5, barricades: 3, camp: true, icon: 'camp', tip: 'Hieny strzelają zza barykad — rozwalcie je!' },
-    { name: 'Bród przy Obozie', ground: [110, 155, 75], stream: true, barricades: 3, camp: true, icon: 'water', tip: 'Woda spowalnia, a zza barykad lecą strzały!' },
-    { name: 'Dzika Puszcza', ground: [70, 130, 52], trees: 12, rocks: 2, icon: 'tree', tip: 'Gęsty las — uważajcie na zasadzki!' },
-    { name: 'Tron Króla Hien', ground: [150, 140, 85], rocks: 3, barricades: 2, camp: true, icon: 'crown', tip: 'Król Hien wraca silniejszy!' }
+    { name: 'Królewskie Łąki', ground: [96, 165, 70], rocks: 3, trees: 2, icon: 'flower', tip: 'Brońcie Jeleniowa!' },
+    { name: 'Rzeczka Jeleniówka', ground: [92, 160, 72], stream: true, trees: 3, icon: 'water', tip: 'Woda spowalnia — szukajcie mostu!' },
+    { name: 'Hienowy Las', ground: [80, 145, 58], trees: 10, rocks: 1, icon: 'tree', tip: 'Drzewa zatrzymują strzały — chowajcie się za nimi!' },
+    { name: 'Obóz Hien', ground: [138, 150, 82], barricades: 4, camp: true, icon: 'camp', tip: 'Hieny strzelają zza barykad — rozwalcie je!' }
   ];
   function landDef(n) { return LANDS[(Math.max(1, n) - 1) % LANDS.length]; }
 
@@ -1463,6 +1533,10 @@
     for (i = first; i < first + 5; i++) {
       var np = nodePos(i), L = landDef(i);
       landIcon(L, np[0], np[1]);
+      if (isBoss(i)) { // czerwony kryształ: tu czeka boss
+        ctx.beginPath(); ctx.moveTo(np[0] - 24, np[1] - 40); ctx.lineTo(np[0] - 17, np[1] - 29); ctx.lineTo(np[0] - 24, np[1] - 18); ctx.lineTo(np[0] - 31, np[1] - 29); ctx.closePath();
+        ctx.fillStyle = '#e3262b'; ctx.fill(); ctx.strokeStyle = '#6e0a0d'; ctx.lineWidth = 2; ctx.stroke();
+      }
       text(L.name, np[0], np[1] + 48, 13, i === to ? '#8a2a10' : '#5a3a1e', 'center', false);
       if (i <= from) {
         ctx.strokeStyle = '#2e8b3a'; ctx.lineWidth = 4;
@@ -1483,7 +1557,7 @@
     }
     var nl = landDef(to);
     text('Kraina ' + to + ': ' + nl.name, W / 2, 420, 30, '#5a2a10', 'center', false);
-    text(nl.tip, W / 2, 458, 18, '#6b4423', 'center', false);
+    text(isBoss(to) ? 'Tu czeka Sęp Czarnoksiężnik!' : nl.tip, W / 2, 458, 18, isBoss(to) ? '#a01010' : '#6b4423', 'center', false);
   }
 
   // ---------------------------------------------------------------------------
@@ -1687,7 +1761,7 @@
     var ex = mx + Math.cos(a2) * 11, ey = my + Math.sin(a2) * 8 - 7;
     ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(bx, byy); ctx.quadraticCurveTo(mx, my, ex, ey);
-    ctx.strokeStyle = f.dark; ctx.lineWidth = 8; ctx.stroke();
+    ctx.strokeStyle = f.rogue ? '#000' : f.dark; ctx.lineWidth = 8; ctx.stroke();
     ctx.beginPath(); ctx.moveTo(bx, byy); ctx.quadraticCurveTo(mx, my, ex, ey);
     ctx.strokeStyle = f.fur; ctx.lineWidth = 5; ctx.stroke();
     ctx.lineCap = 'butt';
@@ -1709,8 +1783,20 @@
     var c = p.col;
     // łapki
     var step = Math.sin(p.walk) * 2.5;
-    ellipsePath(x - 6, by + r - 1 + step, 4, 3); ctx.fillStyle = f.fur; ctx.fill(); ctx.strokeStyle = f.dark; ctx.lineWidth = 1.5; ctx.stroke();
+    ellipsePath(x - 6, by + r - 1 + step, 4, 3); ctx.fillStyle = f.fur; ctx.fill(); ctx.strokeStyle = f.rogue ? '#555' : f.dark; ctx.lineWidth = 1.5; ctx.stroke();
     ellipsePath(x + 6, by + r - 1 - step, 4, 3); ctx.fill(); ctx.stroke();
+    if (f.rogue) { // skórzany pancerz
+      circle(x, by + 3, r - 1, '#7a4a22', '#2e1a08', 2.2);
+      ctx.strokeStyle = '#4a2a10'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x - r + 4, by + 1); ctx.lineTo(x + r - 4, by + 1); ctx.moveTo(x - r + 3, by + 8); ctx.lineTo(x + r - 3, by + 8); ctx.stroke();
+      ctx.strokeStyle = '#3a2010'; ctx.lineWidth = 3.5; // pas z nożami
+      ctx.beginPath(); ctx.moveTo(x - r * 0.7, by - 5); ctx.lineTo(x + r * 0.7, by + r * 0.6); ctx.stroke();
+      for (var kk = 0; kk < 3; kk++) circle(x - r * 0.35 + kk * r * 0.35, by - 2 + kk * r * 0.28, 1.6, '#d0d7dd');
+      ellipsePath(x, by - 6, r * 0.55, 3.2); ctx.fillStyle = c.main; ctx.fill(); ctx.strokeStyle = c.dark; ctx.lineWidth = 1.2; ctx.stroke(); // chusta
+      circle(x - r + 2, by - 1, 4.8, '#8b5a2b', '#2e1a08', 1.5);
+      circle(x + r - 2, by - 1, 4.8, '#8b5a2b', '#2e1a08', 1.5);
+      return;
+    }
     // zbroja
     circle(x, by + 3, r - 1, STEEL, STEEL_DARK, 2.5);
     // tunika w kolorze gracza
@@ -1731,7 +1817,15 @@
     var away = fy < -0.55;
     catEar(hx, hy, -1, f, !away);
     catEar(hx, hy, 1, f, !away);
-    circle(hx, hy, hr, f.fur, f.dark, 2);
+    circle(hx, hy, hr, f.fur, f.rogue ? '#000' : f.dark, 2);
+    if (f.rogue) { // opaska w kolorze gracza zamiast hełmu
+      ctx.strokeStyle = p.col.main; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.arc(hx, hy + 1, hr - 1, Math.PI * 1.12, Math.PI * 1.88, false); ctx.stroke();
+      if (fy < 0.6) { // supełek z tyłu głowy
+        var kx = hx - fx * (hr - 1), ky = hy - 4;
+        ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(kx, ky); ctx.lineTo(kx - fx * 7 - 2, ky + 6); ctx.moveTo(kx, ky); ctx.lineTo(kx - fx * 6 + 2, ky + 8); ctx.stroke();
+      }
+    } else {
     // hełm z wycięciami na uszy
     ctx.beginPath(); ctx.arc(hx, hy - 1, hr + 1.5, Math.PI * 1.1, Math.PI * 1.9, false); ctx.closePath();
     ctx.fillStyle = STEEL; ctx.fill();
@@ -1740,13 +1834,15 @@
     // pióropusz w kolorze gracza
     ellipsePath(hx, hy - hr - 4, 3.5, 5);
     ctx.fillStyle = p.col.main; ctx.fill(); ctx.strokeStyle = p.col.dark; ctx.lineWidth = 1.2; ctx.stroke();
+    }
     if (away) return;
     // pyszczek
     var ox = fx * 4, oy = fy * 2 + 2;
+    if (f.rogue) { ellipsePath(hx + ox + 4.5, hy + oy - 1.5, 4.6, 4.2); ctx.fillStyle = '#f4f4f6'; ctx.fill(); } // biała łatka przy oku
     ellipsePath(hx + ox, hy + oy + 3.5, 6, 4); ctx.fillStyle = f.light; ctx.fill();
     for (var side = -1; side <= 1; side += 2) {
       var ex = hx + ox + side * 4.5, ey = hy + oy - 1.5;
-      ellipsePath(ex, ey, 2.8, 3.3); ctx.fillStyle = '#9be36b'; ctx.fill();
+      ellipsePath(ex, ey, 2.8, 3.3); ctx.fillStyle = f.eye || '#9be36b'; ctx.fill();
       ctx.strokeStyle = '#1a1a1a'; ctx.lineWidth = 0.8; ctx.stroke();
       ellipsePath(ex + fx * 0.7, ey, 0.9, 2.6); ctx.fillStyle = '#111'; ctx.fill();
       circle(ex - 0.9, ey - 1.3, 0.8, '#fff');
@@ -2001,6 +2097,17 @@
   // Kotek Witek
   // ---------------------------------------------------------------------------
   function drawCatHero(p, h, x, by, fx, fy, away, r) {
+    if (h.rogue) { // Kotka Łatka z dwoma sztyletami
+      var dR = weaponPose(p, h, 1.0, r + 8, 1), dL = weaponPose(p, h, -1.0, r + 8, -1);
+      var daggers = function () {
+        drawSwoosh(p, h, x, by, (p.spT > 0 || p.swingSide > 0) ? dR : dL);
+        drawBlade(x, by, dL.ang, r * 0.6, dL.len, 2.5, '#3a3f45', '#e6ebef', 0, 'small');
+        drawBlade(x, by, dR.ang, r * 0.6, dR.len, 2.5, '#3a3f45', '#e6ebef', 0, 'small');
+      };
+      if (away) { daggers(); catBody(p, x, by, r, h); catTail(p, x, by, fx, fy, h); catHead(p, x, by, fx, fy, h); }
+      else { catTail(p, x, by, fx, fy, h); catBody(p, x, by, r, h); daggers(); catHead(p, x, by, fx, fy, h); }
+      return;
+    }
     var o = weaponPose(p, h, 1.2, r + 14, 0);
     var shFront = Math.sin(p.face - 1.3) >= -0.1;
     var sword = function () {
@@ -2063,6 +2170,7 @@
     else if (h.kind === 'gerbil') drawGerbilHero(p, h, x, by, fx, fy, away, r);
     else if (h.kind === 'deer') drawDeerHero(p, h, x, by, fx, fy, away, r);
     else drawFrogHero(p, h, x, by, fx, fy, away, r);
+    if (p.shotT > 0 && h.shot) drawHeroRanged(p, h, x, by, r);
     ctx.globalAlpha = baseAlpha;
     if (state !== 'lobby' && !p.noLabel) text(h.short, x, y - h.top - 8, 12, c.light);
     // kółko gotowości obrotu
@@ -2183,78 +2291,108 @@
     }
   }
 
+  // Gdzie są łapy hieny (jedna trzyma broń, druga z boku albo też na broni)
+  function hyHandPoints(e, x, by, r) {
+    var f = e.face, ang = hyenaWeaponAngle(e), h1, h2;
+    function at(a, d) { return [x + Math.cos(a) * d, by + Math.sin(a) * d]; }
+    if (e.type === 'yellow') {
+      var bowA = (e.mode === 'wind' || e.mode === 'throw') ? f : f + 0.9;
+      h1 = at(bowA, r + 2);
+      h2 = e.mode === 'wind' ? at(f, r * 0.55 - (1 - e.modeT / 0.6) * 6) : at(f - 1.3, r * 0.85);
+    } else if (e.type === 'grey') {
+      if (e.hasSpear) { h1 = at(e.mode === 'wind' ? f : ang, r * 0.75); h2 = at(f - 1.2, r * 0.85); }
+      else { h1 = at(f + 0.6, r * 0.95); h2 = at(f - 0.6, r * 0.95); } // pazury do przodu
+    } else if (e.type === 'red' || e.type === 'boss') {
+      h1 = at(ang, r * 0.85); h2 = at(ang, r * 0.5); // młot w obu łapach
+    } else {
+      h1 = at(ang, r * 0.8); h2 = at(f - 1.3, r * 0.85);
+    }
+    return [h1, h2];
+  }
+
+  function drawHyArms(e, x, by, r, armCol, armDark) {
+    var hs = hyHandPoints(e, x, by, r);
+    var px = -Math.sin(e.face), py = Math.cos(e.face), sides = [];
+    for (var i = 0; i < 2; i++) sides.push((hs[i][0] - x) * px + (hs[i][1] - by) * py >= 0 ? 1 : -1);
+    if (sides[0] === sides[1]) sides[1] = -sides[0]; // obie łapy na broni: druga z drugiego barku
+    for (i = 0; i < 2; i++) {
+      var hx = hs[i][0], hy = hs[i][1];
+      var sx = x + px * sides[i] * r * 0.72, sy = by + py * sides[i] * r * 0.45 - r * 0.05;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = armDark; ctx.lineWidth = r * 0.36;
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(hx, hy); ctx.stroke();
+      ctx.strokeStyle = armCol; ctx.lineWidth = r * 0.25;
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(hx, hy); ctx.stroke();
+      ctx.lineCap = 'butt';
+      circle(hx, hy, r * 0.18, HY_MUZZLE);
+    }
+  }
+
   function drawEnemy(e) {
+    if (e.type === 'boss') { drawVulture(e); return; }
     var x = e.x, y = e.y, r = e.r, fl = e.flash > 0, H = HYENA[e.type], k;
     if (e.spawnT > 0) ctx.globalAlpha = 1 - e.spawnT / 0.3;
-    shadow(x, y + r * 0.8, r * 1.15);
+    shadow(x, y + r - 2, r);
     if (e.mode === 'wind' && (e.type === 'red' || e.type === 'boss')) x += rand(-1.5, 1.5);
     var by = y - Math.abs(Math.sin(e.t * (e.type === 'grey' ? 16 : 9))) * 2;
     var fx = Math.cos(e.face), fy = Math.sin(e.face), away = fy < -0.3;
     var fur = fl ? '#ffffff' : HY_FUR, mane = fl ? '#ffffff' : H.mane;
-    var plate = H.armor === 'plate' || H.armor === 'gold', gold = H.armor === 'gold';
+    var plate = H.armor === 'plate' || H.armor === 'gold', gold = H.armor === 'gold', leather = H.armor === 'leather';
     var met = fl ? '#ffffff' : (gold ? '#e0b23a' : '#a3acb4'), metD = gold ? '#7a5a10' : '#3e464e', metL = gold ? '#f7dc8a' : '#d0d7dd';
+    var armCol = plate ? met : (leather ? (fl ? '#fff' : LEATHER) : fur);
+    var armDark = plate ? metD : (leather ? LEATHER_DARK : HY_FUR_DARK);
 
-    if (away) drawHyenaWeapon(e, x, by, r);
+    var weaponAndArms = function () { drawHyenaWeapon(e, x, by, r); drawHyArms(e, x, by, r, armCol, armDark); };
+    var tail = function () { // krótki ogonek z ciemnym pędzelkiem
+      var sw = Math.sin(e.t * 6) * 3;
+      var tx = x - fx * r * 0.95 + sw, ty = by + r * 0.45 - fy * r * 0.35;
+      ctx.strokeStyle = HY_FUR_DARK; ctx.lineWidth = 3; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x - fx * r * 0.5, by + r * 0.4); ctx.lineTo(tx, ty); ctx.stroke();
+      ctx.lineCap = 'butt';
+      circle(tx, ty, r * 0.18, HY_MUZZLE);
+    };
 
-    // zad — hiena jest niższa z tyłu
-    var bx2 = x - fx * r * 0.55, by2 = by + 5 - fy * r * 0.3;
-    // krótki ogon z ciemnym pędzelkiem
-    var tx = x - fx * r * 1.05, ty = by + 4 - fy * r * 0.6;
-    ctx.strokeStyle = HY_FUR_DARK; ctx.lineWidth = 3; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(bx2, by2); ctx.lineTo(tx, ty); ctx.stroke(); ctx.lineCap = 'butt';
-    circle(tx, ty, r * 0.2, HY_MUZZLE);
-    // ciemne łapy
-    var st = Math.sin(e.t * 12) * 2;
+    if (away) weaponAndArms(); else tail();
+    // dwie nogi
+    var st = Math.sin(e.t * 12) * 2.5;
     ctx.fillStyle = HY_MUZZLE;
-    ellipsePath(x - r * 0.45, by + r - 1 + st, r * 0.26, r * 0.2); ctx.fill();
-    ellipsePath(x + r * 0.45, by + r - 1 - st, r * 0.26, r * 0.2); ctx.fill();
-    ellipsePath(bx2 - r * 0.35, by2 + r * 0.6 - st, r * 0.22, r * 0.17); ctx.fill();
-    ellipsePath(bx2 + r * 0.35, by2 + r * 0.6 + st, r * 0.22, r * 0.17); ctx.fill();
-    circle(bx2, by2, r * 0.72, plate ? met : fur, plate ? metD : HY_FUR_DARK, 2);
-    // przód tułowia — wyższe łopatki
-    circle(x, by + 2, r - 1, plate ? met : fur, plate ? metD : HY_FUR_DARK, 2);
+    ellipsePath(x - r * 0.42, by + r - 1 + st, r * 0.3, r * 0.2); ctx.fill();
+    ellipsePath(x + r * 0.42, by + r - 1 - st, r * 0.3, r * 0.2); ctx.fill();
+    // tułów
+    circle(x, by + 3, r - 1, plate ? met : fur, plate ? metD : HY_FUR_DARK, 2);
     if (!plate && !fl) {
-      // cętki
-      circle(x - r * 0.5, by - r * 0.05, r * 0.12, HY_SPOT); circle(x + r * 0.45, by + r * 0.3, r * 0.12, HY_SPOT);
-      circle(x + r * 0.1, by - r * 0.4, r * 0.1, HY_SPOT); circle(x - r * 0.2, by + r * 0.55, r * 0.11, HY_SPOT);
-      circle(x + r * 0.6, by - r * 0.25, r * 0.09, HY_SPOT); circle(bx2 - r * 0.3, by2 - r * 0.2, r * 0.1, HY_SPOT);
+      circle(x - r * 0.5, by + r * 0.05, r * 0.11, HY_SPOT); circle(x + r * 0.45, by + r * 0.4, r * 0.11, HY_SPOT);
+      circle(x + r * 0.2, by - r * 0.3, r * 0.1, HY_SPOT); circle(x - r * 0.2, by + r * 0.62, r * 0.1, HY_SPOT);
     }
-    // zbroja
-    if (H.armor === 'leather') {
-      ellipsePath(x + fx * 1.5, by + 4, r * 0.7, r * 0.6);
+    if (leather) {
+      ellipsePath(x + fx * 1.5, by + 4, r * 0.66, r * 0.6);
       ctx.fillStyle = fl ? '#fff' : LEATHER; ctx.fill(); ctx.strokeStyle = LEATHER_DARK; ctx.lineWidth = 1.5; ctx.stroke();
       ctx.strokeStyle = '#5a3818'; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.moveTo(x - r * 0.6, by - 3); ctx.lineTo(x + r * 0.6, by + r * 0.6); ctx.stroke();
-      circle(x - r * 0.3, by + 1, 1.4, '#e0c070'); circle(x + r * 0.25, by + r * 0.45, 1.4, '#e0c070');
+      ctx.beginPath(); ctx.moveTo(x - r * 0.55, by - 2); ctx.lineTo(x + r * 0.55, by + r * 0.6); ctx.stroke();
+      circle(x - r * 0.28, by + 1.5, 1.4, '#e0c070'); circle(x + r * 0.22, by + r * 0.45, 1.4, '#e0c070');
+      ctx.fillStyle = '#5a3818'; ctx.fillRect(x - r * 0.62, by + r * 0.55, r * 1.24, r * 0.16);
+    } else if (plate) {
+      circle(x - r * 0.3, by - r * 0.05, r * 0.14, 'rgba(255,255,255,0.6)');
+      ctx.fillStyle = H.maneDark; ctx.fillRect(x - r + 3, by + r * 0.4, 2 * r - 6, r * 0.2);
+    }
+    if (away) tail(); else weaponAndArms();
+    // naramienniki
+    if (leather) {
       circle(x - r + 2, by - 1, r * 0.3, fl ? '#fff' : LEATHER, LEATHER_DARK, 1.5);
       circle(x + r - 2, by - 1, r * 0.3, fl ? '#fff' : LEATHER, LEATHER_DARK, 1.5);
     } else if (plate) {
-      circle(x - r * 0.3, by - r * 0.1, r * 0.14, 'rgba(255,255,255,0.6)');
-      ctx.fillStyle = H.maneDark; ctx.fillRect(x - r + 3, by + r * 0.35, 2 * r - 6, r * 0.22);
       for (var sd = -1; sd <= 1; sd += 2) {
         var px = x + sd * (r - 3), py = by - 2;
         ctx.beginPath(); ctx.moveTo(px - 3, py - r * 0.25); ctx.lineTo(px + sd * 2, py - r * 0.65); ctx.lineTo(px + 3, py - r * 0.25); ctx.closePath();
         ctx.fillStyle = metL; ctx.fill(); ctx.strokeStyle = metD; ctx.lineWidth = 1.2; ctx.stroke();
-        circle(px, py, r * 0.34, metL, metD, 1.5);
+        circle(px, py, r * 0.32, metL, metD, 1.5);
       }
     }
-    if (!away) drawHyenaWeapon(e, x, by, r);
 
-    // głowa wysunięta do przodu
-    var hr = r * 0.6, hx = x + fx * r * 0.45, hy = by - r * 0.5 + fy * r * 0.15;
-    // grzywa: grzebień (irokez) od czubka głowy wzdłuż karku i grzbietu
-    var c0x = hx - fx * hr * 0.2, c0y = hy - hr * 0.75, c1x = bx2, c1y = by2 - r * 0.5;
-    var nsp = e.type === 'boss' ? 7 : 5;
-    for (k = 0; k < nsp; k++) {
-      var t = k / (nsp - 1);
-      var sx2 = c0x + (c1x - c0x) * t, sy2 = c0y + (c1y - c0y) * t;
-      var sh = r * (0.48 - t * 0.18), sw = r * 0.17;
-      ctx.beginPath(); ctx.moveTo(sx2 - sw, sy2 + 2); ctx.lineTo(sx2 - fx * sw * 0.8, sy2 - sh); ctx.lineTo(sx2 + sw, sy2 + 2); ctx.closePath();
-      ctx.fillStyle = mane; ctx.fill(); ctx.strokeStyle = H.maneDark; ctx.lineWidth = 1; ctx.stroke();
-    }
-    // duże, zaokrąglone uszy
-    for (k = -1; k <= 1; k += 2) {
-      var ux = hx + k * hr * 0.62 - fx * hr * 0.2, uy = hy - hr * 0.85;
+    // głowa na tułowiu, jak u bohaterów
+    var hr = r * 0.66, hx = x + fx * 3, hy = by - r * 0.72 + fy * 2;
+    for (k = -1; k <= 1; k += 2) { // duże, zaokrąglone uszy
+      var ux = hx + k * hr * 0.62, uy = hy - hr * 0.85;
       ellipsePath(ux, uy, hr * 0.3, hr * 0.42); ctx.fillStyle = fur; ctx.fill(); ctx.strokeStyle = HY_FUR_DARK; ctx.lineWidth = 1.5; ctx.stroke();
       if (!away) { ellipsePath(ux, uy + hr * 0.05, hr * 0.15, hr * 0.25); ctx.fillStyle = HY_MUZZLE; ctx.fill(); }
     }
@@ -2263,11 +2401,21 @@
       ctx.beginPath(); ctx.arc(hx, hy - 0.5, hr + 1.5, Math.PI * 1.08, Math.PI * 1.92, false); ctx.closePath();
       ctx.fillStyle = met; ctx.fill(); ctx.strokeStyle = metD; ctx.lineWidth = 2; ctx.stroke();
     }
-    if (fy > -0.3) {
-      // irokez na czubku głowy, widoczny od przodu i z boku
+    // grzywa — irokez w kolorze hieny
+    if (away) {
+      for (k = 0; k < 4; k++) { // od czubka głowy w dół karku
+        var cy0 = hy - hr * 0.85 + k * hr * 0.5;
+        ctx.beginPath(); ctx.moveTo(hx - r * 0.15, cy0 + 3); ctx.lineTo(hx, cy0 - r * 0.32); ctx.lineTo(hx + r * 0.15, cy0 + 3); ctx.closePath();
+        ctx.fillStyle = mane; ctx.fill(); ctx.strokeStyle = H.maneDark; ctx.lineWidth = 1; ctx.stroke();
+      }
+    } else {
+      // irokez na czubku głowy; z boku przesuwa się na tył głowy, nie na brwi
       for (k = -1; k <= 1; k++) {
-        var mbx = hx - fx * hr * 0.25 + k * hr * 0.28, mby = hy - hr * 0.78 + Math.abs(k) * hr * 0.1;
-        ctx.beginPath(); ctx.moveTo(mbx - r * 0.13, mby + 3); ctx.lineTo(mbx + k * r * 0.12 - fx * r * 0.15, mby - r * 0.42 + Math.abs(k) * r * 0.08); ctx.lineTo(mbx + r * 0.13, mby + 3); ctx.closePath();
+        var ma2 = -Math.PI / 2 - fx * 0.8 + k * 0.42;
+        var mbx = hx + Math.cos(ma2) * hr * 0.78, mby = hy + Math.sin(ma2) * hr * 0.78;
+        var mtx = hx + Math.cos(ma2) * (hr + r * 0.42), mty = hy + Math.sin(ma2) * (hr + r * 0.42);
+        var mpx = -Math.sin(ma2) * r * 0.15, mpy = Math.cos(ma2) * r * 0.15;
+        ctx.beginPath(); ctx.moveTo(mbx + mpx, mby + mpy); ctx.lineTo(mtx, mty); ctx.lineTo(mbx - mpx, mby - mpy); ctx.closePath();
         ctx.fillStyle = mane; ctx.fill(); ctx.strokeStyle = H.maneDark; ctx.lineWidth = 1; ctx.stroke();
       }
     }
@@ -2277,7 +2425,6 @@
       var mx = hx + fx * hr * 0.75, my = hy + hr * 0.38 + Math.max(0, fy) * hr * 0.25;
       ellipsePath(mx, my, hr * 0.42 + Math.abs(fx) * hr * 0.36, hr * 0.42 + Math.max(0, fy) * hr * 0.15); ctx.fillStyle = fl ? '#ddd' : HY_MUZZLE; ctx.fill();
       circle(mx + fx * hr * 0.4, my - hr * 0.12, hr * 0.17, '#111');
-      // uśmiech hieny z kłami
       ctx.strokeStyle = '#1a1008'; ctx.lineWidth = 1.3;
       ctx.beginPath(); ctx.arc(mx + fx * hr * 0.1, my + hr * 0.02, hr * 0.3, Math.PI * 0.15, Math.PI * 0.85, false); ctx.stroke();
       ctx.fillStyle = '#fff';
@@ -2285,7 +2432,6 @@
         var tx2 = mx + fx * hr * 0.1 + k * hr * 0.16, ty2 = my + hr * 0.25;
         ctx.beginPath(); ctx.moveTo(tx2 - hr * 0.07, ty2); ctx.lineTo(tx2 + hr * 0.07, ty2); ctx.lineTo(tx2, ty2 + hr * 0.17); ctx.closePath(); ctx.fill();
       }
-      // oczy
       var ox = fx * hr * 0.3;
       for (k = -1; k <= 1; k += 2) {
         var ex = hx + ox + k * hr * 0.4, ey = hy - hr * 0.22;
@@ -2298,8 +2444,7 @@
       ctx.moveTo(hx + ox + hr * 0.65, hy - hr * 0.55); ctx.lineTo(hx + ox + hr * 0.2, hy - hr * 0.38);
       ctx.stroke();
     }
-    // korona Króla Hien
-    if (e.type === 'boss') {
+    if (e.type === 'boss') { // korona Króla Hien
       var cy = hy - hr - 2, cw = hr * 0.7;
       ctx.fillStyle = '#f7c948'; ctx.strokeStyle = '#9a7c06'; ctx.lineWidth = 2;
       ctx.beginPath();
@@ -2308,13 +2453,211 @@
       ctx.fill(); ctx.stroke();
       circle(hx, cy - 2, 2.5, '#e74c3c');
     }
-    if (e.mode === 'wind') text('!', x, by - r - hr - 8, e.type === 'boss' ? 24 : 18, '#ff4040');
+    if (e.mode === 'wind') text('!', x, hy - hr - r * 0.5 - 8, e.type === 'boss' ? 24 : 18, '#ff4040');
     if (e.type !== 'boss' && e.hp < e.maxhp && e.maxhp > 1) {
       var bw = r * 2;
       ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(x - bw / 2, y + r + 4, bw, 4);
       ctx.fillStyle = '#ff5252'; ctx.fillRect(x - bw / 2, y + r + 4, bw * Math.max(0, e.hp) / e.maxhp, 4);
     }
     ctx.globalAlpha = 1;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Sęp Czarnoksiężnik (boss)
+  // ---------------------------------------------------------------------------
+  function vultureWing(x, by, r, side, spread, flap, fe, feD, feL) {
+    var sx = x + side * r * 0.65, sy = by - r * 0.15;
+    var tx = x + side * (r * 1.0 + spread * r * 1.35), ty = by + r * 0.85 - spread * (r * 1.35 + flap * r);
+    var bx = x + side * r * 0.5, byy = by + r * 0.55;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.quadraticCurveTo(x + side * (r * 0.9 + spread * r * 0.6), by - r * 0.4 - spread * r * 0.9, tx, ty);
+    for (var k = 1; k <= 5; k++) { // lotki: postrzępiony brzeg skrzydła
+      var t = k / 5;
+      var px = tx + (bx - tx) * t, py = ty + (byy - ty) * t;
+      var nx = (byy - ty), ny = -(bx - tx), nl = Math.sqrt(nx * nx + ny * ny) || 1;
+      ctx.lineTo(px + side * nx / nl * 9 * (k % 2 ? 1 : 0.2), py + side * ny / nl * 9 * (k % 2 ? 1 : 0.2));
+    }
+    ctx.closePath();
+    ctx.fillStyle = fe; ctx.fill(); ctx.strokeStyle = feD; ctx.lineWidth = 2; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.quadraticCurveTo(x + side * (r * 0.85 + spread * r * 0.5), by - r * 0.3 - spread * r * 0.7, sx + (tx - sx) * 0.55, sy + (ty - sy) * 0.55);
+    ctx.lineTo(bx + (sx - bx) * 0.2, byy + (sy - byy) * 0.5);
+    ctx.closePath();
+    ctx.fillStyle = feL; ctx.fill();
+  }
+
+  function drawVulture(e) {
+    var x = e.x, y = e.y, r = e.r, fl = e.flash > 0, k;
+    if (e.spawnT > 0) ctx.globalAlpha = 1 - e.spawnT / 0.3;
+    var flying = e.mode === 'charge', casting = e.mode === 'cast';
+    shadow(x, y + r - 2, flying ? r * 0.75 : r);
+    var by = y - (flying ? 12 : 0) - Math.abs(Math.sin(e.t * 5)) * 2;
+    var fx = Math.cos(e.face), fy = Math.sin(e.face), away = fy < -0.3;
+    var FE = fl ? '#fff' : '#3b2a22', FE_D = '#160e09', FE_L = fl ? '#fff' : '#5e4537';
+    var ROBE = fl ? '#fff' : '#5b2a86', ROBE_D = '#2a1040', GOLD = '#e8c14a';
+    var spread = (e.mode === 'wind' || flying) ? 1 : (casting ? 0.35 : 0);
+    var flap = flying ? Math.sin(e.t * 18) * 0.35 : (e.mode === 'wind' ? Math.sin(e.t * 10) * 0.15 : 0);
+
+    // laska z czerwonym kryształem
+    var sang = casting ? e.face : e.face + 1.9;
+    var hxs = x + Math.cos(sang) * r * 0.85, hys = by + Math.sin(sang) * r * 0.5 + 4;
+    var topx = hxs + fx * r * (casting ? 0.45 : 0.12), topy = hys - r * (casting ? 1.75 : 1.5);
+    var staff = function () {
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#3a240f'; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(hxs - fx * 3, hys + r * 0.8); ctx.lineTo(topx, topy); ctx.stroke();
+      ctx.strokeStyle = '#8b5a2b'; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(hxs - fx * 3, hys + r * 0.8); ctx.lineTo(topx, topy); ctx.stroke();
+      ctx.lineCap = 'butt';
+      var cx = topx, cy = topy - 9;
+      var gr = (casting ? 26 + Math.sin(time * 30) * 5 : 15 + Math.sin(time * 4) * 3);
+      var g = ctx.createRadialGradient(cx, cy, 1, cx, cy, gr);
+      g.addColorStop(0, 'rgba(255,90,90,0.75)'); g.addColorStop(1, 'rgba(255,0,0,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, gr, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = GOLD; ctx.lineWidth = 2.5; // złote szpony trzymające kryształ
+      ctx.beginPath(); ctx.moveTo(topx - 6, topy - 6); ctx.quadraticCurveTo(topx - 6, topy + 2, topx, topy + 2); ctx.quadraticCurveTo(topx + 6, topy + 2, topx + 6, topy - 6); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx, cy - 13); ctx.lineTo(cx + 7, cy); ctx.lineTo(cx, cy + 9); ctx.lineTo(cx - 7, cy); ctx.closePath();
+      ctx.fillStyle = '#e3262b'; ctx.fill(); ctx.strokeStyle = '#6e0a0d'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx - 1, cy - 9); ctx.lineTo(cx + 3, cy - 2); ctx.lineTo(cx - 3, cy - 1); ctx.closePath();
+      ctx.fillStyle = '#ff9f9f'; ctx.fill();
+      circle(hxs, hys, r * 0.16, '#c9a46a', '#6b5030', 1.5); // szponiasta łapa
+    };
+
+    if (away) staff();
+    vultureWing(x, by, r, -1, spread, flap, FE, FE_D, FE_L);
+    vultureWing(x, by, r, 1, spread, flap, FE, FE_D, FE_L);
+    // nogi
+    if (!flying) {
+      var st = Math.sin(e.t * 8) * 2;
+      ellipsePath(x - r * 0.35, by + r - 1 + st, r * 0.22, r * 0.12); ctx.fillStyle = '#c9a46a'; ctx.fill();
+      ellipsePath(x + r * 0.35, by + r - 1 - st, r * 0.22, r * 0.12); ctx.fill();
+    }
+    // tułów w piórach i fioletowej szacie czarnoksiężnika
+    circle(x, by + 3, r * 0.82, FE, FE_D, 2.5);
+    for (k = 0; k < 5; k++) circle(x - r * 0.4 + k * r * 0.2, by - r * 0.12 + (k % 2) * 4, r * 0.13, FE_L);
+    ellipsePath(x, by + r * 0.38, r * 0.75, r * 0.5);
+    ctx.fillStyle = ROBE; ctx.fill(); ctx.strokeStyle = ROBE_D; ctx.lineWidth = 2; ctx.stroke();
+    ctx.strokeStyle = GOLD; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(x, by + r * 0.38, r * 0.66, Math.PI * 1.08, Math.PI * 1.92, false); ctx.stroke();
+    if (!away) {
+      ctx.beginPath(); ctx.moveTo(x + fx * 3, by + r * 0.0); ctx.lineTo(x + fx * 3, by + r * 0.85); ctx.stroke();
+      for (k = 0; k < 3; k++) { // gwiazdki na szacie
+        var sxx = x + (k - 1) * r * 0.38, syy = by + r * 0.45 + (k % 2) * 6;
+        ctx.fillStyle = GOLD; ctx.beginPath();
+        ctx.moveTo(sxx, syy - 4); ctx.lineTo(sxx + 1.3, syy - 1.3); ctx.lineTo(sxx + 4, syy); ctx.lineTo(sxx + 1.3, syy + 1.3);
+        ctx.lineTo(sxx, syy + 4); ctx.lineTo(sxx - 1.3, syy + 1.3); ctx.lineTo(sxx - 4, syy); ctx.lineTo(sxx - 1.3, syy - 1.3); ctx.closePath(); ctx.fill();
+      }
+    }
+    // biała kryza z puchu wokół szyi
+    var hx = x + fx * 5, hy = by - r * 0.78 + fy * 2, hr = r * 0.34;
+    for (k = 0; k < 11; k++) {
+      var ka = k / 11 * Math.PI * 2;
+      circle(x + fx * 2 + Math.cos(ka) * r * 0.42, by - r * 0.42 + Math.sin(ka) * r * 0.16, r * 0.15, fl ? '#fff' : '#f1ece2', '#b8ae9c', 1);
+    }
+    // łysa, czerwona głowa
+    ctx.fillStyle = fl ? '#fff' : '#d97a62';
+    ctx.fillRect(hx - hr * 0.35, hy, hr * 0.7, r * 0.3);
+    circle(hx, hy, hr, fl ? '#fff' : '#d97a62', '#7a3324', 2);
+    if (!away) {
+      // zakrzywiony dziób
+      var dlen = Math.sqrt(fx * fx + Math.pow(0.55 + Math.max(0, fy) * 0.5, 2));
+      var dx = fx / dlen, dy = (0.55 + Math.max(0, fy) * 0.5) / dlen, nx = -dy, ny = dx;
+      var bcx = hx + fx * hr * 0.5, bcy = hy + hr * 0.15, L = hr * 1.05;
+      ctx.beginPath();
+      ctx.moveTo(bcx + nx * hr * 0.33, bcy + ny * hr * 0.33);
+      ctx.lineTo(bcx + dx * L, bcy + dy * L);
+      ctx.lineTo(bcx - nx * hr * 0.33, bcy - ny * hr * 0.33);
+      ctx.closePath();
+      ctx.fillStyle = '#efe3b0'; ctx.fill(); ctx.strokeStyle = '#6b5f3a'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(bcx + dx * L * 0.6 + nx * hr * 0.13, bcy + dy * L * 0.6 + ny * hr * 0.13);
+      ctx.lineTo(bcx + dx * L + 0, bcy + dy * L + hr * 0.25);
+      ctx.lineTo(bcx + dx * L * 0.6 - nx * hr * 0.13, bcy + dy * L * 0.6 - ny * hr * 0.13);
+      ctx.closePath(); ctx.fillStyle = '#4a4038'; ctx.fill();
+      // groźne żółte oczy
+      var ox = fx * hr * 0.25;
+      for (k = -1; k <= 1; k += 2) {
+        if (Math.abs(fx) > 0.7 && k === (fx > 0 ? -1 : 1)) continue;
+        var ex = hx + ox + k * hr * 0.42, ey = hy - hr * 0.2;
+        circle(ex, ey, hr * 0.21, '#ffcf3a', '#3a1a10', 1);
+        circle(ex + fx * hr * 0.06, ey, hr * 0.1, '#111');
+        ctx.strokeStyle = '#3a1a10'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(ex - k * hr * 0.3, ey - hr * 0.42); ctx.lineTo(ex + k * hr * 0.25, ey - hr * 0.22); ctx.stroke();
+      }
+    }
+    if (!away) staff();
+    if (e.mode === 'wind' || casting) text('!', x, hy - hr - 30, 24, '#ff4040');
+    ctx.globalAlpha = 1;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Pociski bohaterów: bełt, strzała, oszczep, shuriken, nóż
+  // ---------------------------------------------------------------------------
+  function drawHeroShot(s) {
+    var a = Math.atan2(s.vy, s.vx), k;
+    var fc = s.p && s.p.col ? s.p.col.main : '#fff';
+    ctx.save(); ctx.translate(s.x, s.y);
+    if (s.kind === 'shuriken') {
+      ctx.rotate(s.rot);
+      ctx.beginPath();
+      for (k = 0; k < 8; k++) { var rr = k % 2 ? 2.8 : 9, ang = k / 8 * Math.PI * 2; ctx.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr); }
+      ctx.closePath(); ctx.fillStyle = '#d0d7dd'; ctx.fill(); ctx.strokeStyle = '#3e464e'; ctx.lineWidth = 1.3; ctx.stroke();
+      circle(0, 0, 1.8, fc);
+    } else if (s.kind === 'dagger') {
+      ctx.rotate(s.rot);
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#3e464e'; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.moveTo(-4, 0); ctx.lineTo(10, 0); ctx.stroke();
+      ctx.strokeStyle = '#e6ebef'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-4, 0); ctx.lineTo(10, 0); ctx.stroke();
+      ctx.strokeStyle = '#2a1a0c'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(-5, 0); ctx.stroke();
+      ctx.strokeStyle = fc; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-5, -4); ctx.lineTo(-5, 4); ctx.stroke();
+      ctx.lineCap = 'butt';
+    } else {
+      ctx.rotate(a);
+      var back = s.kind === 'javelin' ? -26 : (s.kind === 'bolt' ? -12 : -17), tip = s.kind === 'javelin' ? 10 : 5;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#3a240f'; ctx.lineWidth = s.kind === 'arrow' ? 3 : 4.5;
+      ctx.beginPath(); ctx.moveTo(back, 0); ctx.lineTo(tip, 0); ctx.stroke();
+      ctx.strokeStyle = s.kind === 'arrow' ? '#d9c9a0' : '#9a6a3a'; ctx.lineWidth = s.kind === 'arrow' ? 1.6 : 2.5;
+      ctx.beginPath(); ctx.moveTo(back, 0); ctx.lineTo(tip, 0); ctx.stroke();
+      ctx.lineCap = 'butt';
+      if (s.kind !== 'javelin') { // lotki w kolorze gracza
+        ctx.fillStyle = fc;
+        ctx.beginPath(); ctx.moveTo(back + 6, 0); ctx.lineTo(back - 1, -4); ctx.lineTo(back + 1, 0); ctx.lineTo(back - 1, 4); ctx.closePath(); ctx.fill();
+      } else {
+        ctx.fillStyle = fc; ctx.fillRect(back + 8, -2.5, 5, 5);
+      }
+      var hl = s.kind === 'javelin' ? 10 : 7;
+      ctx.beginPath(); ctx.moveTo(tip + hl, 0); ctx.lineTo(tip, -3.8); ctx.lineTo(tip, 3.8); ctx.closePath();
+      ctx.fillStyle = '#d8dee3'; ctx.fill(); ctx.strokeStyle = '#59626a'; ctx.lineWidth = 1.2; ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Broń dystansowa w łapach przez chwilę po strzale
+  function drawHeroRanged(p, h, x, by, r) {
+    var k = p.shotT / 0.25, c = Math.cos(p.face), s = Math.sin(p.face), kind = h.shot.kind;
+    if (kind === 'bolt') { // kusza Witka
+      var cx = x + c * (r + 4), cy = by + 3 + s * (r + 4) * 0.8;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#3a240f'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(cx - c * 9, cy - s * 9); ctx.lineTo(cx + c * 9, cy + s * 9); ctx.stroke();
+      ctx.strokeStyle = '#8b5a2b'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(cx - c * 9, cy - s * 9); ctx.lineTo(cx + c * 9, cy + s * 9); ctx.stroke();
+      var ax = cx + c * 7, ay = cy + s * 7;
+      ctx.strokeStyle = '#eee'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(ax - s * 11 - c * 3, ay + c * 11 - s * 3); ctx.lineTo(cx - c * 2, cy - s * 2); ctx.lineTo(ax + s * 11 - c * 3, ay - c * 11 - s * 3); ctx.stroke();
+      ctx.strokeStyle = '#4f5a64'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(ax - s * 11 - c * 3, ay + c * 11 - s * 3); ctx.quadraticCurveTo(ax + c * 4, ay + s * 4, ax + s * 11 - c * 3, ay - c * 11 - s * 3); ctx.stroke();
+      ctx.lineCap = 'butt';
+    } else if (kind === 'arrow') { // łuk Leona
+      drawHyBow(x, by + 2, p.face, r - 3, 0, false);
+    } else { // rzut: smuga za ręką
+      ctx.strokeStyle = 'rgba(255,255,255,' + (0.6 * k) + ')'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(x, by, r + 9, p.face - 1.4, p.face, false); ctx.stroke();
+      ctx.lineCap = 'butt';
+    }
   }
 
   function drawPickup(pk) {
@@ -2331,6 +2674,12 @@
   }
 
   function drawProjectile(pr) {
+    if (pr.kind === 'magic') { // czerwona kula czaru
+      var mg = ctx.createRadialGradient(pr.x, pr.y, 1, pr.x, pr.y, 14);
+      mg.addColorStop(0, 'rgba(255,235,235,1)'); mg.addColorStop(0.35, 'rgba(255,50,50,0.95)'); mg.addColorStop(1, 'rgba(180,0,0,0)');
+      ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(pr.x, pr.y, 14, 0, Math.PI * 2); ctx.fill();
+      return;
+    }
     var a = Math.atan2(pr.vy, pr.vx), c = Math.cos(a), s = Math.sin(a);
     ctx.lineCap = 'round';
     if (pr.kind === 'arrow') {
@@ -2397,6 +2746,7 @@
       else drawBarricade(list[i].o);
     }
     for (i = 0; i < projectiles.length; i++) drawProjectile(projectiles[i]);
+    for (i = 0; i < heroShots.length; i++) drawHeroShot(heroShots[i]);
     for (i = 0; i < particles.length; i++) {
       var q = particles[i];
       ctx.globalAlpha = Math.max(0, q.life / q.max);
@@ -2434,7 +2784,7 @@
       var bw = 420, bx = W / 2 - bw / 2;
       ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(bx - 3, 60, bw + 6, 14);
       ctx.fillStyle = '#e53935'; ctx.fillRect(bx, 63, bw * Math.max(0, e.hp) / e.maxhp, 8);
-      text('KRÓL HIEN', W / 2, 67, 11, '#fff');
+      text('SĘP CZARNOKSIĘŻNIK', W / 2, 67, 11, '#fff');
     }
   }
 
@@ -2466,7 +2816,7 @@
     ctx.fillStyle = 'rgba(8,16,8,0.6)'; ctx.fillRect(0, 0, W, H);
     var ty = 70 + Math.sin(time * 2) * 3;
     text('JELENIOWO SLASH', W / 2, ty, 60, '#ffe066');
-    text('Witek, Leon, Jeleń i Rzekotka bronią wioski przed bandą hien!', W / 2, 118, 18, '#dfe');
+    text('Witek, Leon, Jeleń, Rzekotka i Łatka bronią Jeleniowa przed hienami!', W / 2, 118, 18, '#dfe');
     for (var slot = 0; slot < 4; slot++) {
       var cx = 135 + slot * 230, cy = 255, p = playerBySlot(slot);
       ctx.fillStyle = p ? 'rgba(0,0,0,0.45)' : 'rgba(0,0,0,0.25)';
@@ -2504,11 +2854,11 @@
     } else {
       text('Każdy gracz naciska X na swoim padzie', W / 2, 385, 20, '#fff');
     }
-    hint(['Gałka: ruch', '  ', { b: 'x' }, 'atak', '  ', { b: 'sq' }, 'obrót z bronią', '  ', { b: 'o' }, '/', { b: 'R1' }, 'unik', '  ', 'prawa gałka: celowanie'], W / 2, 430, 15, '#e8f0e8');
+    hint(['Gałka: ruch', '  ', { b: 'x' }, 'atak', '  ', { b: 'sq' }, 'obrót', '  ', { b: 'tri' }, '/', { b: 'L1' }, 'strzał', '  ', { b: 'o' }, '/', { b: 'R1' }, 'unik', '  ', 'prawa gałka: celowanie'], W / 2, 430, 14, '#e8f0e8');
     hint(['Powalonego kolegę podnosisz, stojąc obok niego.'], W / 2, 458, 15, '#cfe');
     var np = countPads();
     hint(['Wykryte pady: ' + np, '   ', { b: 'L1' }, '+', { b: 'R1' }, 'test pada'], W / 2, 496, 14, np ? '#9f9' : '#f99');
-    text('Klawiatura: WASD + J (atak) K (obrót) L (unik), Enter = start  |  strzałki + numeryczne 1/2/3', W / 2, 522, 12, 'rgba(255,255,255,0.5)');
+    text('Klawiatura: WASD + J (atak) K (obrót) I (strzał) L (unik), Enter = start  |  strzałki + numeryczne 1/2/5/3', W / 2, 522, 12, 'rgba(255,255,255,0.5)');
     hint([{ b: 'sq' }, 'muzyka: ' + (music.on ? 'wł.' : 'wył.')], 90, 20, 13, '#ddd');
     if (best > 0) text('Rekord: fala ' + best, W - 16, 20, 14, '#ffd34d', 'right');
   }
@@ -2631,7 +2981,7 @@
       else if (state === 'play') updatePlay(dt);
       else if (state === 'pause') updatePause();
       else if (state === 'gameover') updateGameOver(dt);
-      musicSetTrack(state === 'play' || state === 'pause' ? (wave % 5 === 0 && waveState !== 'travel' ? 'boss' : 'battle') : 'menu');
+      musicSetTrack(state === 'play' || state === 'pause' ? (isBoss(wave) && waveState !== 'travel' ? 'boss' : 'battle') : 'menu');
       musicUpdate();
       render();
     } catch (err) {
