@@ -39,9 +39,11 @@
     try { localStorage.setItem('jeleniowo_cid', cid); } catch (e2) {}
   }
 
-  var ws = null, connected = false, me = null, gstate = '', viewOn = !isTouch, lastHp = -1, flash = 0;
+  var ws = null, connected = false, me = null, gstate = '', viewOn = true, lastHp = -1, flash = 0, lastFrame = 0, viewSince = 0;
   var keys = {}, touches = {}, stickT = null, latch = {}, touchOn = false;
   var lastJs = '', lastSend = 0, curUrl = null;
+  // obraz gry na padzie: domyślnie włączony, wybór zapamiętany na urządzeniu
+  try { if (localStorage.getItem('jeleniowo_view') === '0') viewOn = false; } catch (e) {}
 
   var BTNS = [
     { k: 'atk', b: 'x', r: 50, label: 'atak' },
@@ -94,12 +96,19 @@
     };
   }
   function send(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
+  function toggleView() {
+    viewOn = !viewOn;
+    try { localStorage.setItem('jeleniowo_view', viewOn ? '1' : '0'); } catch (e) {}
+    sendView();
+  }
   function sendView() {
+    viewSince = Date.now();
     send({ t: 'view', on: viewOn });
     img.style.display = viewOn ? 'block' : 'none';
   }
   function showFrame(blob) {
     if (!viewOn || !window.URL || !URL.createObjectURL) return;
+    lastFrame = Date.now();
     var url = URL.createObjectURL(blob), old = curUrl;
     curUrl = url;
     img.onload = function () { if (old) URL.revokeObjectURL(old); };
@@ -130,7 +139,7 @@
       if (e.type === 'touchstart') {
         touches[t.identifier] = p;
         var b = btnAt(p.x, p.y);
-        if (b && b.k === 'view') { viewOn = !viewOn; sendView(); }
+        if (b && b.k === 'view') { toggleView(); }
         else if (b) latch[b.k] = true; // krótkie stuknięcie też się liczy
         else if (!stickT && p.x < w * 0.5) stickT = { id: t.identifier, bx: p.x, by: p.y, x: p.x, y: p.y };
       } else if (e.type === 'touchmove') {
@@ -155,14 +164,14 @@
   // myszka (np. komputer bez klawiatury pod ręką): klik w TV
   cv.addEventListener('mousedown', function (e) {
     var b = btnAt(e.clientX, e.clientY);
-    if (b && b.k === 'view') { viewOn = !viewOn; sendView(); }
+    if (b && b.k === 'view') { toggleView(); }
     else if (b) latch[b.k] = true;
   });
 
   // ---------------- klawiatura ----------------
   window.addEventListener('keydown', function (e) {
     keys[e.keyCode] = true;
-    if (e.keyCode === 86) { viewOn = !viewOn; sendView(); } // V = podgląd
+    if (e.keyCode === 86) { toggleView(); } // V = podgląd
     if ([8, 9, 32, 37, 38, 39, 40].indexOf(e.keyCode) >= 0) e.preventDefault();
   });
   window.addEventListener('keyup', function (e) { keys[e.keyCode] = false; });
@@ -254,6 +263,11 @@
     }
     if (flash > 0) { ctx.fillStyle = 'rgba(255,40,40,' + flash + ')'; ctx.fillRect(0, 0, w, h); }
     ctx.strokeStyle = col; ctx.lineWidth = 6; ctx.strokeRect(3, 3, w - 6, h - 6);
+    if (viewOn && connected && Date.now() - lastFrame > 1500) { // obraz jeszcze nie przyszedł albo przestał przychodzić
+      ctx.fillStyle = '#000'; ctx.fillRect(6, 6, w - 12, h - 12);
+      text('Czekam na obraz gry…', w / 2, h / 2 - 14 * u, 20 * u, '#ffe066');
+      if (Date.now() - viewSince > 4000) text('Okno gry na komputerze musi być otwarte i widoczne (nie zminimalizowane).', w / 2, h / 2 + 16 * u, 13 * u, '#ddd');
+    }
 
     // kto gra i ile ma życia
     var ty = 30 * u, i;

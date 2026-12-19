@@ -16,7 +16,7 @@ Na stronie pada:
   widać imię bohatera, serca i strzały, a telefon wibruje, gdy bohater oberwie;
 - **komputer**: klawiatura (WASD, J, K, I, L, Enter) albo podłączony do niego pad;
 - przycisk **TV** (na komputerze klawisz V) pokazuje na tym urządzeniu obraz gry (ok. 15 klatek na sekundę),
-  żeby można było grać z innego pokoju. Na komputerze podgląd jest włączony od razu, na telefonie po dotknięciu TV.
+  żeby można było grać z innego pokoju. Podgląd jest włączony od razu; TV go wyłącza (urządzenie zapamiętuje wybór).
 
 Pady z sieci sterują oknem gry otwartym jako ostatnie. Można też otworzyć grę na PS4 (adres poniżej) i grać na niej telefonami.
 
