@@ -2,6 +2,24 @@
 
 Hack'n'slash dla 1–4 graczy na jednym ekranie, sterowany padami. Działa w przeglądarce (także na PS4).
 
+## Wersja na komputer i granie przez sieć domową
+
+1. Na komputerze kliknij dwa razy `uruchom.bat` (potrzebny [Node.js](https://nodejs.org), wersja LTS).
+   Gra sama otworzy się w przeglądarce. Przy pierwszym uruchomieniu Windows zapyta o zaporę: zezwól dla **sieci prywatnej**.
+2. W menu gry (i w czarnym oknie) widać adres pada, np. `http://192.168.0.147:8080/pad`.
+3. Każdy, kto jest w tej samej sieci wifi, otwiera ten adres na **telefonie, tablecie albo drugim komputerze**
+   i naciska X (na komputerze: J). Dołącza jako kolejny gracz, do 4 osób razem z padami i klawiaturą.
+
+Na stronie pada:
+
+- **telefon**: gałka pod lewym kciukiem, przyciski pod prawym, u góry pauza / START i trudność „−” / „+”;
+  widać imię bohatera, serca i strzały, a telefon wibruje, gdy bohater oberwie;
+- **komputer**: klawiatura (WASD, J, K, I, L, Enter) albo podłączony do niego pad;
+- przycisk **TV** (na komputerze klawisz V) pokazuje na tym urządzeniu obraz gry (ok. 15 klatek na sekundę),
+  żeby można było grać z innego pokoju. Na komputerze podgląd jest włączony od razu, na telefonie po dotknięciu TV.
+
+Pady z sieci sterują oknem gry otwartym jako ostatnie. Można też otworzyć grę na PS4 (adres poniżej) i grać na niej telefonami.
+
 ## Jak zagrać na PS4
 
 Najprościej: w przeglądarce PS4 otwórz **https://jamnic.github.io/jeleniowo-slasher/**.
@@ -13,6 +31,7 @@ Albo z własnego komputera:
 2. W oknie pojawi się adres, np. `http://192.168.0.147:8080`.
 3. Na PS4 otwórz **Przeglądarkę internetową** i wpisz ten adres.
 4. Każdy gracz naciska **X** na swoim padzie i wybiera postać gałką w lewo/prawo. **OPTIONS** lub **trójkąt** startuje grę.
+   Telefony mogą dołączyć jako dodatkowe pady (adres `…/pad`, patrz wyżej).
 
 PS4 i komputer muszą być w tej samej sieci domowej.
 
@@ -32,6 +51,17 @@ PS4 i komputer muszą być w tej samej sieci domowej.
 | L1 + R1 (w menu) | T | test pada |
 | Gałka w lewo / prawo, potem X (na mapie wyprawy) | A / D, potem J | wybór następnej krainy: można iść dalej albo wrócić do wcześniejszej |
 | **L2 / R2 (w każdej chwili)** | - / = | mniejsza / większa trudność (5 poziomów: Bardzo łatwy, Łatwy, Normalny, Trudny, Bardzo trudny). Zmienia od razu życie i szybkość wrogów na planszy oraz liczbę wrogów w fali. Wybór zapamiętuje się w przeglądarce. Dopóki `DIFF_KEYS = true`, L2 nie strzela, a R2 nie robi uniku (zostają Trójkąt / L1 i Kółko / R1) |
+
+### Telefon / tablet
+
+Wystarczy otworzyć stronę na telefonie i dotknąć ekranu: pojawią się przyciski. Telefon trzymaj poziomo
+(pierwsze dotknięcie włącza pełny ekran, jeśli przeglądarka na to pozwala).
+
+- **lewy kciuk**: gałka pojawia się tam, gdzie dotkniesz lewej połowy ekranu, i jedzie za palcem;
+- **prawy kciuk**: X (atak, dołączenie), Kwadrat (obrót), Trójkąt (strzał), Kółko (unik);
+- **w rogu**: START w menu, pauza w grze; „−” / „+” zmieniają trudność w menu i w pauzie.
+
+Telefon to jeden gracz; inni mogą w tym czasie grać na padach podłączonych do telefonu.
 
 ## Postacie
 
@@ -123,4 +153,4 @@ Po każdej pokonanej fali wszyscy wracają do gry. Co 4. fala jest wielka bitwa:
 ## Zmiany w grze
 
 Cała gra jest w `game.js` (celowo w starym JavaScripcie ES5, bo przeglądarka PS4 ma stary silnik).
-Po zmianie podbij numer w `index.html` (`game.js?v=15` itd.), żeby PS4 nie wzięło starej wersji z pamięci.
+Po zmianie podbij numer w `index.html` (`game.js?v=16` itd.), żeby PS4 nie wzięło starej wersji z pamięci.

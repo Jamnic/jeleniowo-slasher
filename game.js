@@ -367,6 +367,8 @@
       s.left = s.mx < -0.6; s.right = s.mx > 0.6;
       s.any = s.atk || s.sp || s.dash || s.opt || s.tri || s.shot;
     }
+    pollTouch();
+    pollNet();
 
     for (k in sources) {
       if (!sources.hasOwnProperty(k)) continue;
@@ -377,6 +379,246 @@
   }
   function pressed(s, k) { return !!(s && s.connected && s[k] && !s.prev[k]); }
   function eachSource(fn) { for (var k in sources) if (sources.hasOwnProperty(k) && sources[k].connected) fn(sources[k]); }
+
+  // ---------------------------------------------------------------------------
+  // Telefon / tablet: wirtualna gałka pod lewym kciukiem, przyciski pod prawym.
+  // Dotyk to jeszcze jedno źródło sterowania ('touch'), działa jak pad.
+  // ---------------------------------------------------------------------------
+  var touchOn = false;         // pierwszy dotyk włącza przyciski na ekranie
+  var touches = {};            // identifier -> {x, y} (współrzędne gry 960x540)
+  var stickT = null;           // {id, bx, by, x, y} — palec na gałce
+  var STICK_R = 58;
+  // Przyciski: k = klucz wejścia, b = ikona, r = promień; on = tylko w tych stanach gry
+  var TBTNS = [
+    { k: 'atk', b: 'x', x: W - 92, y: H - 88, r: 50 },
+    { k: 'sp', b: 'sq', x: W - 212, y: H - 62, r: 36 },
+    { k: 'dash', b: 'o', x: W - 66, y: H - 210, r: 36 },
+    { k: 'shot', b: 'tri', x: W - 190, y: H - 180, r: 36 },
+    { k: 'opt', b: 'II', x: W - 34, y: 34, r: 24 },
+    { k: 'l2', b: '−', x: W - 150, y: 34, r: 22, menu: true },
+    { k: 'r2', b: '+', x: W - 96, y: 34, r: 22, menu: true }
+  ];
+  function touchMenu() { return state === 'lobby' || state === 'pause' || state === 'gameover'; }
+  function touchPos(t) {
+    var rc = canvas.getBoundingClientRect();
+    return { x: (t.clientX - rc.left) * W / (rc.width || 1), y: (t.clientY - rc.top) * H / (rc.height || 1) };
+  }
+  function touchBtnAt(x, y) {
+    // w grze pauza stoi obok napisu FALA; trudność (−/+) w menu w rogu, w pauzie i po przegranej na dole
+    var lob = state === 'lobby';
+    TBTNS[4].x = lob ? W - 34 : 806; TBTNS[4].y = lob ? 34 : 28;
+    TBTNS[5].x = lob ? W - 150 : W / 2 - 40; TBTNS[5].y = lob ? 34 : H - 36;
+    TBTNS[6].x = lob ? W - 96 : W / 2 + 40; TBTNS[6].y = TBTNS[5].y;
+    for (var i = 0; i < TBTNS.length; i++) {
+      var b = TBTNS[i];
+      if (b.menu && !touchMenu()) continue;
+      var rr = b.r * 1.3 + 6;
+      if (dist2(x, y, b.x, b.y) < rr * rr) return b;
+    }
+    return null;
+  }
+  var wantFull = true;
+  function goFullscreen() {
+    if (!wantFull) return;
+    wantFull = false;
+    try {
+      var el = document.documentElement;
+      var rf = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (rf) {
+        var pr = rf.call(el);
+        var lock = function () { try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').then(null, function () {}); } catch (e2) {} };
+        if (pr && pr.then) pr.then(lock, function () {}); else lock();
+      }
+    } catch (e) {}
+  }
+  function onTouch(e) {
+    touchOn = true;
+    var i, t, p, ch = e.changedTouches;
+    if (e.type === 'touchstart') {
+      unlockAudio();
+      for (i = 0; i < ch.length; i++) {
+        t = ch[i]; p = touchPos(t);
+        touches[t.identifier] = p;
+        if (!stickT && p.x < W * 0.5 && !touchBtnAt(p.x, p.y)) stickT = { id: t.identifier, bx: p.x, by: p.y, x: p.x, y: p.y };
+      }
+    } else if (e.type === 'touchmove') {
+      for (i = 0; i < ch.length; i++) {
+        t = ch[i]; p = touchPos(t);
+        touches[t.identifier] = p;
+        if (stickT && stickT.id === t.identifier) {
+          stickT.x = p.x; stickT.y = p.y;
+          var dx = p.x - stickT.bx, dy = p.y - stickT.by, d = Math.sqrt(dx * dx + dy * dy);
+          if (d > STICK_R) { stickT.bx = p.x - dx / d * STICK_R; stickT.by = p.y - dy / d * STICK_R; } // gałka jedzie za palcem
+        }
+      }
+    } else { // touchend / touchcancel
+      unlockAudio();
+      goFullscreen();
+      for (i = 0; i < ch.length; i++) {
+        t = ch[i];
+        delete touches[t.identifier];
+        if (stickT && stickT.id === t.identifier) stickT = null;
+      }
+    }
+    if (e.cancelable) e.preventDefault(); // bez przewijania, powiększania i "kliknięć"
+  }
+  (function () {
+    var opts = false;
+    try { opts = { passive: false }; } catch (e) {}
+    var evs = ['touchstart', 'touchmove', 'touchend', 'touchcancel'];
+    if (document.addEventListener) for (var i = 0; i < evs.length; i++) document.addEventListener(evs[i], onTouch, opts);
+  })();
+  function pollTouch() {
+    if (!touchOn) return;
+    var s = getSource('touch', true), i, k;
+    s.seen = true;
+    s.mx = 0; s.my = 0; s.ax = 0; s.ay = 0;
+    if (stickT) {
+      var L = stick((stickT.x - stickT.bx) / STICK_R, (stickT.y - stickT.by) / STICK_R, 0.18);
+      s.mx = L[0]; s.my = L[1];
+    }
+    for (i = 0; i < TBTNS.length; i++) s[TBTNS[i].k] = false;
+    for (k in touches) {
+      if (!touches.hasOwnProperty(k) || (stickT && String(stickT.id) === k)) continue;
+      var b = touchBtnAt(touches[k].x, touches[k].y);
+      if (b) s[b.k] = true;
+    }
+    s.test = false;
+    s.left = s.mx < -0.6; s.right = s.mx > 0.6;
+    s.any = s.atk || s.sp || s.dash || s.opt || s.shot;
+  }
+  function drawTouch() {
+    if (!touchOn) return;
+    var s = sources.touch, i, b;
+    touchBtnAt(-999, -999);
+    ctx.save();
+    // gałka
+    if (stickT) {
+      circle(stickT.bx, stickT.by, STICK_R, 'rgba(255,255,255,0.10)', 'rgba(255,255,255,0.45)', 3);
+      var kx = stickT.bx + (s ? s.mx : 0) * STICK_R, ky = stickT.by + (s ? s.my : 0) * STICK_R;
+      circle(kx, ky, 26, 'rgba(255,255,255,0.45)', 'rgba(0,0,0,0.4)', 2);
+    } else if (state === 'play' || state === 'lobby') {
+      ctx.globalAlpha = 0.35;
+      circle(120, H - 110, STICK_R, 'rgba(255,255,255,0.08)', 'rgba(255,255,255,0.5)', 3);
+      circle(120, H - 110, 26, 'rgba(255,255,255,0.3)', null, 0);
+      ctx.globalAlpha = 1;
+    }
+    // przyciski
+    for (i = 0; i < TBTNS.length; i++) {
+      b = TBTNS[i];
+      if (b.menu && !touchMenu()) continue;
+      var on = s && s[b.k];
+      ctx.globalAlpha = on ? 0.85 : 0.5;
+      circle(b.x, b.y, b.r, on ? 'rgba(255,255,255,0.35)' : 'rgba(20,20,28,0.55)', 'rgba(255,255,255,0.6)', 2.5);
+      var c = BTN_COL[b.b], q = b.r * 0.38;
+      ctx.strokeStyle = c || '#fff'; ctx.fillStyle = '#fff'; ctx.lineWidth = Math.max(3, b.r * 0.12);
+      ctx.beginPath();
+      if (b.b === 'x') { ctx.moveTo(b.x - q, b.y - q); ctx.lineTo(b.x + q, b.y + q); ctx.moveTo(b.x + q, b.y - q); ctx.lineTo(b.x - q, b.y + q); ctx.stroke(); }
+      else if (b.b === 'o') { ctx.arc(b.x, b.y, q * 1.1, 0, Math.PI * 2); ctx.stroke(); }
+      else if (b.b === 'sq') { ctx.rect(b.x - q, b.y - q, q * 2, q * 2); ctx.stroke(); }
+      else if (b.b === 'tri') { ctx.moveTo(b.x, b.y - q * 1.2); ctx.lineTo(b.x + q * 1.2, b.y + q * 0.9); ctx.lineTo(b.x - q * 1.2, b.y + q * 0.9); ctx.closePath(); ctx.stroke(); }
+      else if (b.b === 'II') {
+        if (state === 'lobby') text('START', b.x, b.y, 10, '#ffe066', 'center', false);
+        else { ctx.fillRect(b.x - 7, b.y - 8, 5, 16); ctx.fillRect(b.x + 2, b.y - 8, 5, 16); }
+      } else text(b.b, b.x, b.y + 1, 24, '#fff', 'center', false);
+    }
+    ctx.globalAlpha = 1;
+    // podpisy przycisków w grze
+    if (state === 'play') {
+      ctx.globalAlpha = 0.6;
+      text('atak', TBTNS[0].x, TBTNS[0].y + 64, 12, '#fff');
+      text('obrót', TBTNS[1].x, TBTNS[1].y + 48, 11, '#fff');
+      text('unik', TBTNS[2].x, TBTNS[2].y + 48, 11, '#fff');
+      text('strzał', TBTNS[3].x, TBTNS[3].y + 48, 11, '#fff');
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+    // telefon trzymany pionowo
+    var ww = window.innerWidth || 0, wh = window.innerHeight || 0;
+    if (wh > ww * 1.1) {
+      ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fillRect(0, 0, W, H);
+      text('Obróć telefon poziomo', W / 2, H / 2 - 10, 54, '#ffe066');
+      text('gałka pod lewym kciukiem, przyciski pod prawym', W / 2, H / 2 + 45, 24, '#fff');
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Sieć domowa (wersja na komputer, server.js): telefony i inne komputery jako pady.
+  // Serwer wstawia do strony window.JELENIOWO_LAN; na GitHub Pages ani na PS4 bez serwera nic tu się nie dzieje.
+  // ---------------------------------------------------------------------------
+  var net = { on: !!window.JELENIOWO_LAN, ws: null, pads: {}, urls: [], view: 0, frameT: 0, infoT: 0, busy: false };
+  var NET_BTNS = ['atk', 'sp', 'dash', 'shot', 'opt', 'tri', 'l2', 'r2'];
+  function netConnect() {
+    if (!net.on || !window.WebSocket) return;
+    var ws;
+    try { ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws?host'); }
+    catch (e) { setTimeout(netConnect, 3000); return; }
+    net.ws = ws;
+    ws.onmessage = function (ev) {
+      if (typeof ev.data !== 'string') return;
+      var m;
+      try { m = JSON.parse(ev.data); } catch (e2) { return; }
+      if (m.t === 'hello') net.urls = m.urls || [];
+      else if (m.t === 'view') net.view = m.n || 0;
+      else if (m.t === 'bye') delete net.pads[m.id];
+      else if (m.t === 'in' && m.s) {
+        var P = net.pads[m.id];
+        if (!P) P = net.pads[m.id] = { s: {}, latch: {} };
+        P.s = m.s;
+        // krótkie stuknięcie (wciśnij i puść między klatkami) też musi zadziałać
+        for (var i = 0; i < NET_BTNS.length; i++) if (m.s[NET_BTNS[i]]) P.latch[NET_BTNS[i]] = true;
+      }
+    };
+    ws.onclose = function () { net.ws = null; net.pads = {}; net.view = 0; setTimeout(netConnect, 3000); };
+    ws.onerror = function () {};
+  }
+  netConnect();
+  function netNum(v, a) { v = +v; return isNaN(v) ? 0 : clamp(v, -a, a); }
+  function pollNet() {
+    for (var id in net.pads) {
+      if (!net.pads.hasOwnProperty(id)) continue;
+      var P = net.pads[id], q = P.s || {}, s = getSource('net' + id, true), i;
+      s.seen = true;
+      var L = stick(netNum(q.mx, 1), netNum(q.my, 1), 0.1);
+      s.mx = L[0]; s.my = L[1]; s.ax = netNum(q.ax, 1); s.ay = netNum(q.ay, 1);
+      for (i = 0; i < NET_BTNS.length; i++) s[NET_BTNS[i]] = !!q[NET_BTNS[i]] || !!P.latch[NET_BTNS[i]];
+      P.latch = {};
+      if (!DIFF_KEYS) { s.l2 = false; s.r2 = false; }
+      s.test = false;
+      s.left = s.mx < -0.6; s.right = s.mx > 0.6;
+      s.any = s.atk || s.sp || s.dash || s.opt || s.tri || s.shot;
+    }
+  }
+  function netCount() { var n = 0; for (var k in net.pads) if (net.pads.hasOwnProperty(k)) n++; return n; }
+  // Co chwilę: każdemu padowi jego bohater i życie; gdy ktoś chce podgląd — klatka obrazu w JPEG
+  function netTick(dt) {
+    var ws = net.ws;
+    if (!ws || ws.readyState !== 1) return;
+    net.infoT -= dt;
+    if (net.infoT <= 0) {
+      net.infoT = 0.3;
+      var info = {};
+      for (var i = 0; i < players.length; i++) {
+        var p = players[i];
+        if (String(p.src).indexOf('net') !== 0) continue;
+        info[p.src.slice(3)] = { name: p.hero.short, col: p.col.main, hp: p.hp, max: MAXHP, ammo: p.ammo, down: !!p.down };
+      }
+      try { ws.send(JSON.stringify({ t: 'info', st: state, diff: diff, pads: info })); } catch (e) {}
+    }
+    if (net.view > 0 && canvas.toBlob) {
+      net.frameT -= dt;
+      if (net.frameT <= 0 && !net.busy && ws.bufferedAmount < 200000) {
+        net.frameT = 0.066; // ok. 15 klatek na sekundę
+        net.busy = true;
+        try {
+          canvas.toBlob(function (b) {
+            net.busy = false;
+            if (b && net.ws && net.ws.readyState === 1) { try { net.ws.send(b); } catch (e3) {} }
+          }, 'image/jpeg', 0.6);
+        } catch (e2) { net.busy = false; }
+      }
+    }
+  }
 
   // Kółko w przeglądarce PS4 może działać jak "wstecz" — trzymamy gracza na stronie.
   try {
@@ -5208,14 +5450,16 @@
     }
     if (players.length) {
       text('Gałka albo krzyżak w lewo / w prawo — wybór postaci', W / 2, 372, 15, '#fff');
-      if (Math.floor(time * 2.5) % 3 !== 0) hint([{ b: 'OPTIONS' }, 'albo', { b: 'tri' }, '— START!'], W / 2, 402, 22, '#ffe066');
+      if (Math.floor(time * 2.5) % 3 !== 0) hint(touchOn ? ['START w rogu albo', { b: 'tri' }, '— gramy!'] : [{ b: 'OPTIONS' }, 'albo', { b: 'tri' }, '— START!'], W / 2, 402, 22, '#ffe066');
     } else {
-      text('Każdy gracz naciska X na swoim padzie', W / 2, 385, 20, '#fff');
+      text(touchOn ? 'Dotknij X, aby dołączyć (pady też działają)' : 'Każdy gracz naciska X na swoim padzie', W / 2, 385, 20, '#fff');
     }
     hint(['Gałka: ruch', '  ', { b: 'x' }, 'atak', '  ', { b: 'sq' }, 'obrót', '  ', { b: 'tri' }, '/', { b: 'L1' }, 'strzał', '  ', { b: 'o' }, '/', { b: 'R1' }, 'unik', '  ', 'prawa gałka: celowanie'], W / 2, 430, 14, '#e8f0e8');
-    hint(['Powalonego kolegę podnosisz, stojąc obok niego.'], W / 2, 458, 15, '#cfe');
+    if (net.on && net.ws && net.urls.length) hint(['Telefon lub komputer w tej samej sieci wifi: ' + net.urls[0]], W / 2, 458, 17, '#ffe066');
+    else if (net.on) hint(['Łączenie z serwerem gry…'], W / 2, 458, 15, '#fc6');
+    else hint(['Powalonego kolegę podnosisz, stojąc obok niego.'], W / 2, 458, 15, '#cfe');
     var np = countPads();
-    hint(['Wykryte pady: ' + np, '   ', { b: 'L1' }, '+', { b: 'R1' }, 'test pada'], W / 2, 496, 14, np ? '#9f9' : '#f99');
+    hint(['Wykryte pady: ' + np + (net.on ? ', przez sieć: ' + netCount() : ''), '   ', { b: 'L1' }, '+', { b: 'R1' }, 'test pada'], W / 2, 496, 14, (np || netCount()) ? '#9f9' : '#f99');
     text('Klawiatura: WASD + J (atak) K (obrót) I (strzał) L (unik), Enter = start  |  strzałki + numeryczne 1/2/5/3', W / 2, 522, 12, 'rgba(255,255,255,0.5)');
     hint([{ b: 'sq' }, 'muzyka: ' + (music.on ? 'wł.' : 'wył.')], 90, 20, 13, '#ddd');
     if (best > 0) text('Rekord: fala ' + best, W - 16, 20, 14, '#ffd34d', 'right');
@@ -5298,6 +5542,7 @@
     else if (state === 'pause') renderPause();
     else if (state === 'gameover') renderGameOver();
     renderDiffToast();
+    drawTouch();
   }
 
   // ---------------------------------------------------------------------------
@@ -5343,6 +5588,7 @@
       musicSetTrack(state === 'play' || state === 'pause' ? (isBoss(wave) && waveState !== 'travel' ? 'boss' : 'battle') : 'menu');
       musicUpdate();
       render();
+      netTick(dt);
     } catch (err) {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.fillStyle = '#400'; ctx.fillRect(0, H - 30, W, 30);

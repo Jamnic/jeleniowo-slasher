@@ -12,7 +12,7 @@ Zasady gry i sterowanie są w `README.md`; tutaj jest opisane, **jak to jest zbu
     Po każdej zmianie kod jest sprawdzany parserem `acorn` z `ecmaVersion: 5`.
   - **Bez bibliotek, bez plików graficznych i dźwiękowych**: wszystko jest rysowane kodem na Canvas 2D,
     a dźwięki i muzyka są generowane przez WebAudio.
-  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=15`).
+  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=16`).
 
 ## Pliki
 
@@ -20,7 +20,8 @@ Zasady gry i sterowanie są w `README.md`; tutaj jest opisane, **jak to jest zbu
 |----------------------------|------------------------------------------------------------------------------------|
 | `index.html`               | canvas `#game` i `<script src="game.js?v=N">`                                      |
 | `game.js`                  | cała gra (~4000 linii, jedna funkcja IIFE)                                         |
-| `serwer.js`, `uruchom.bat` | lokalny serwer Node na porcie 8080 (bez cache, wypisuje adresy IP w sieci domowej) |
+| `serwer.js`, `uruchom.bat` | wersja na komputer: serwer Node (tylko wbudowane moduły) na porcie 8080, bez cache, wypisuje adresy w sieci domowej, otwiera przeglądarkę; WebSocket `/ws` łączy grę z padami |
+| `pad.html`                 | strona pada dla telefonu / drugiego komputera (dotyk, klawiatura, pad, podgląd obrazu)  |
 | `README.md`                | instrukcja dla graczy: sterowanie, postacie, wrogowie, krainy                      |
 | `ARCHITECTURE.md`          | ten plik                                                                           |
 
@@ -48,6 +49,17 @@ Zasady gry i sterowanie są w `README.md`; tutaj jest opisane, **jak to jest zbu
    - Gamepad API w standardowym układzie (0=X, 1=O, 2=□, 3=△, 4=L1, 5=R1, 6=L2, 7=R2, 9=OPTIONS, 12–15=krzyżak)
      i dwa układy klawiatury do testów na PC.
    - Każde źródło (pad albo klawiatura) to `source` z przyciskami z `BTN_KEYS`; `pressed()` wykrywa moment naciśnięcia.
+   - Dotyk (telefon): źródło `touch` (zachowuje się jak pad). `onTouch` śledzi palce w `touches`; pierwszy palec na lewej
+     połowie ekranu to pływająca gałka `stickT` (promień `STICK_R`), pozostałe trafiają w przyciski `TBTNS`
+     (`touchBtnAt`, układ zależny od stanu gry). `pollTouch` zamienia to na `mx/my` i przyciski, `drawTouch` rysuje
+     przyciski na końcu `render` oraz prośbę o obrócenie telefonu. Nic się nie pokazuje, dopóki nikt nie dotknie ekranu
+     (`touchOn`), więc na PS4 nic się nie zmienia.
+   - Sieć domowa: serwer wstawia do `index.html` `window.JELENIOWO_LAN = 1`, wtedy gra łączy się z `/ws?host` (`net`,
+     `netConnect`). Pady (`pad.html`, `/ws?pad&cid=…`, `cid` zapamiętany w telefonie) wysyłają stan przycisków `{t:'in', s}`
+     przy każdej zmianie i co 250 ms; serwer przekazuje go do ostatnio otwartego okna gry. `pollNet` robi z tego źródła
+     `net<cid>` (z zatrzaskiem krótkich stuknięć). `netTick` co 0,3 s wysyła padom ich bohatera i życie (`info` → `me`),
+     a gdy któryś pad chce podgląd (`view`), wysyła klatki `canvas.toBlob` JPEG ok. 15/s (z kontrolą `bufferedAmount`;
+     serwer pomija klatki dla zapchanych połączeń). Bez serwera (GitHub Pages) ta część nic nie robi.
    - Sztuczka z `history.pushState`, żeby Kółko nie działało w przeglądarce PS4 jak „wstecz”.
 7. **Stan gry**: `state` przyjmuje wartości `lobby | test | play | pause | gameover`. W trakcie gry `waveState`
    to `intro | fight | clear | travel`.
@@ -160,6 +172,9 @@ Skrypty pomocnicze leżały w folderze tymczasowym sesji, poza repozytorium, i m
     bez szarego bloku, oczy ptaków widoczne z boku. Strzał znów bez ładowania (z limitem strzał), krety zniknęły.
 17. Owady (komar, ognista ważka, pająk), boss Bazyliszek w ciemnych ruinach, krainy Żabie Bagna i Czarne Moczary,
     obrona króla w Hienowym Lesie i Złotej Dolinie.
+18. Sterowanie dotykiem na telefonie: gałka pod lewym kciukiem, przyciski pod prawym, pauza i trudność w rogu.
+19. Wersja na komputer z graniem przez sieć: `serwer.js` z WebSocketem, `pad.html` jako pad na telefonie lub drugim
+    komputerze, podgląd obrazu gry na padzie.
 
 ## Znane problemy i plany
 

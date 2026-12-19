@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Jeleniowo Slash — pad</title>
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #14201a;
+    touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  #v { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; display: none; background: #000; }
+  #c { position: absolute; left: 0; top: 0; }
+</style>
+</head>
+<body>
+<img id="v" alt="">
+<canvas id="c"></canvas>
+<script>
+/*
+ * Pad przez sieć domową: telefon, tablet albo drugi komputer steruje bohaterem w grze
+ * uruchomionej na komputerze (server.js). Dotyk: gałka pod lewym kciukiem, przyciski pod prawym.
+ * Na komputerze działa klawiatura (WASD + J K I L) i pad. Przycisk TV włącza podgląd obrazu gry.
+ * ES5, żeby działało też na starszych telefonach.
+ */
+(function () {
+  'use strict';
+  var cv = document.getElementById('c'), ctx = cv.getContext('2d'), img = document.getElementById('v');
+  var FONT = 'Arial, Helvetica, sans-serif';
+  var BTN_COL = { x: '#8fb8ff', o: '#ff7070', sq: '#ff9ad5', tri: '#5ee0b5' };
+  var KEYS = ['atk', 'sp', 'dash', 'shot', 'opt', 'tri', 'l2', 'r2'];
+  var isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+  var w = 0, h = 0, u = 1, dpr = 1, STICK_R = 58;
+
+  var cid = '';
+  try { cid = localStorage.getItem('jeleniowo_cid') || ''; } catch (e) {}
+  if (!cid) {
+    cid = Math.random().toString(36).slice(2, 10);
+    try { localStorage.setItem('jeleniowo_cid', cid); } catch (e2) {}
+  }
+
+  var ws = null, connected = false, me = null, gstate = '', viewOn = !isTouch, lastHp = -1, flash = 0;
+  var keys = {}, touches = {}, stickT = null, latch = {}, touchOn = false;
+  var lastJs = '', lastSend = 0, curUrl = null;
+
+  var BTNS = [
+    { k: 'atk', b: 'x', r: 50, label: 'atak' },
+    { k: 'sp', b: 'sq', r: 36, label: 'obrót' },
+    { k: 'dash', b: 'o', r: 36, label: 'unik' },
+    { k: 'shot', b: 'tri', r: 36, label: 'strzał' },
+    { k: 'opt', b: 'II', r: 26 },
+    { k: 'l2', b: '−', r: 22 },
+    { k: 'r2', b: '+', r: 22 },
+    { k: 'view', b: 'TV', r: 22 }
+  ];
+  function layout() {
+    dpr = window.devicePixelRatio || 1;
+    w = window.innerWidth; h = window.innerHeight;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    cv.style.width = w + 'px'; cv.style.height = h + 'px';
+    u = Math.max(0.75, Math.min(1.6, Math.min(w, h) / 400));
+    var P = [[w - 92 * u, h - 88 * u], [w - 212 * u, h - 62 * u], [w - 66 * u, h - 210 * u], [w - 190 * u, h - 180 * u],
+      [w - 36 * u, 36 * u], [w - 150 * u, 36 * u], [w - 96 * u, 36 * u], [w - 216 * u, 36 * u]];
+    for (var i = 0; i < BTNS.length; i++) { BTNS[i].x = P[i][0]; BTNS[i].y = P[i][1]; BTNS[i].rr = BTNS[i].r * u; }
+  }
+  window.addEventListener('resize', layout);
+  layout();
+
+  function btnAt(x, y) {
+    for (var i = 0; i < BTNS.length; i++) {
+      var b = BTNS[i], rr = b.rr * 1.3 + 6, dx = x - b.x, dy = y - b.y;
+      if (dx * dx + dy * dy < rr * rr) return b;
+    }
+    return null;
+  }
+
+  // ---------------- połączenie z grą ----------------
+  function connect() {
+    try { ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws?pad&cid=' + cid); }
+    catch (e) { setTimeout(connect, 2000); return; }
+    ws.binaryType = 'blob';
+    ws.onopen = function () { connected = true; lastJs = ''; sendView(); };
+    ws.onclose = function () { connected = false; me = null; ws = null; setTimeout(connect, 1500); };
+    ws.onerror = function () {};
+    ws.onmessage = function (ev) {
+      if (typeof ev.data !== 'string') { showFrame(ev.data); return; }
+      var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (m.t === 'me') {
+        gstate = m.st || '';
+        me = m.p;
+        if (me && lastHp >= 0 && me.hp < lastHp) { flash = 0.4; try { if (navigator.vibrate) navigator.vibrate(120); } catch (e3) {} }
+        lastHp = me ? me.hp : -1;
+      }
+    };
+  }
+  function send(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
+  function sendView() {
+    send({ t: 'view', on: viewOn });
+    img.style.display = viewOn ? 'block' : 'none';
+  }
+  function showFrame(blob) {
+    if (!viewOn || !window.URL || !URL.createObjectURL) return;
+    var url = URL.createObjectURL(blob), old = curUrl;
+    curUrl = url;
+    img.onload = function () { if (old) URL.revokeObjectURL(old); };
+    img.src = url;
+  }
+  connect();
+
+  // ---------------- dotyk ----------------
+  var wantFull = true;
+  function goFullscreen() {
+    if (!wantFull) return;
+    wantFull = false;
+    try {
+      var el = document.documentElement, rf = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (rf) {
+        var pr = rf.call(el);
+        var lock = function () { try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').then(null, function () {}); } catch (e2) {} };
+        if (pr && pr.then) pr.then(lock, function () {}); else lock();
+      }
+    } catch (e) {}
+  }
+  function onTouch(e) {
+    touchOn = true;
+    var i, t, ch = e.changedTouches;
+    for (i = 0; i < ch.length; i++) {
+      t = ch[i];
+      var p = { x: t.clientX, y: t.clientY };
+      if (e.type === 'touchstart') {
+        touches[t.identifier] = p;
+        var b = btnAt(p.x, p.y);
+        if (b && b.k === 'view') { viewOn = !viewOn; sendView(); }
+        else if (b) latch[b.k] = true; // krótkie stuknięcie też się liczy
+        else if (!stickT && p.x < w * 0.5) stickT = { id: t.identifier, bx: p.x, by: p.y, x: p.x, y: p.y };
+      } else if (e.type === 'touchmove') {
+        touches[t.identifier] = p;
+        if (stickT && stickT.id === t.identifier) {
+          stickT.x = p.x; stickT.y = p.y;
+          var R = STICK_R * u, dx = p.x - stickT.bx, dy = p.y - stickT.by, d = Math.sqrt(dx * dx + dy * dy);
+          if (d > R) { stickT.bx = p.x - dx / d * R; stickT.by = p.y - dy / d * R; }
+        }
+      } else {
+        delete touches[t.identifier];
+        if (stickT && stickT.id === t.identifier) stickT = null;
+      }
+    }
+    if (e.type === 'touchend') goFullscreen();
+    if (e.cancelable) e.preventDefault();
+  }
+  var opts = false;
+  try { opts = { passive: false }; } catch (e) {}
+  ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(function (n) { document.addEventListener(n, onTouch, opts); });
+
+  // myszka (np. komputer bez klawiatury pod ręką): klik w TV
+  cv.addEventListener('mousedown', function (e) {
+    var b = btnAt(e.clientX, e.clientY);
+    if (b && b.k === 'view') { viewOn = !viewOn; sendView(); }
+    else if (b) latch[b.k] = true;
+  });
+
+  // ---------------- klawiatura ----------------
+  window.addEventListener('keydown', function (e) {
+    keys[e.keyCode] = true;
+    if (e.keyCode === 86) { viewOn = !viewOn; sendView(); } // V = podgląd
+    if ([8, 9, 32, 37, 38, 39, 40].indexOf(e.keyCode) >= 0) e.preventDefault();
+  });
+  window.addEventListener('keyup', function (e) { keys[e.keyCode] = false; });
+  window.addEventListener('blur', function () { keys = {}; });
+  function anyKey(l) { for (var i = 0; i < l.length; i++) if (keys[l[i]]) return true; return false; }
+
+  // ---------------- odczyt sterowania ----------------
+  function padBtn(p, n) { var b = p.buttons[n]; if (!b) return false; return typeof b === 'object' ? !!(b.pressed || b.value > 0.5) : b > 0.5; }
+  function readState() {
+    var s = { mx: 0, my: 0, ax: 0, ay: 0 }, i, k;
+    for (i = 0; i < KEYS.length; i++) s[KEYS[i]] = false;
+    // dotyk
+    if (stickT) {
+      var R = STICK_R * u, x = (stickT.x - stickT.bx) / R, y = (stickT.y - stickT.by) / R, m = Math.sqrt(x * x + y * y);
+      if (m > 1) { x /= m; y /= m; }
+      if (m > 0.15) { s.mx = x; s.my = y; }
+    }
+    for (k in touches) {
+      if (!touches.hasOwnProperty(k) || (stickT && String(stickT.id) === k)) continue;
+      var b = btnAt(touches[k].x, touches[k].y);
+      if (b && b.k !== 'view') s[b.k] = true;
+    }
+    // klawiatura
+    var kx = (anyKey([68, 39]) ? 1 : 0) - (anyKey([65, 37]) ? 1 : 0), ky = (anyKey([83, 40]) ? 1 : 0) - (anyKey([87, 38]) ? 1 : 0);
+    if ((kx || ky) && !s.mx && !s.my) { var km = Math.sqrt(kx * kx + ky * ky); s.mx = kx / km; s.my = ky / km; }
+    if (anyKey([74, 32, 97])) s.atk = true;
+    if (anyKey([75, 98])) s.sp = true;
+    if (anyKey([76, 16, 99])) s.dash = true;
+    if (anyKey([73, 101])) s.shot = true;
+    if (anyKey([13, 27, 80])) s.opt = true;
+    if (anyKey([81])) s.tri = true;
+    if (anyKey([189, 109, 173])) s.l2 = true;
+    if (anyKey([187, 107, 61])) s.r2 = true;
+    // pad podłączony do tego urządzenia
+    var pads = [];
+    try { pads = navigator.getGamepads ? navigator.getGamepads() : []; } catch (e) {}
+    for (i = 0; i < (pads ? pads.length : 0); i++) {
+      var p = pads[i];
+      if (!p || p.connected === false) continue;
+      var lx = p.axes[0] || 0, ly = p.axes[1] || 0;
+      var dx = (padBtn(p, 15) ? 1 : 0) - (padBtn(p, 14) ? 1 : 0), dy = (padBtn(p, 13) ? 1 : 0) - (padBtn(p, 12) ? 1 : 0);
+      if (dx || dy) { var dm = Math.sqrt(dx * dx + dy * dy); lx = dx / dm; ly = dy / dm; }
+      if (lx * lx + ly * ly > 0.06 && !s.mx && !s.my) { s.mx = lx; s.my = ly; }
+      var rx = p.axes[2] || 0, ry = p.axes[3] || 0;
+      if (rx * rx + ry * ry > 0.12) { s.ax = rx; s.ay = ry; }
+      if (padBtn(p, 0)) s.atk = true;
+      if (padBtn(p, 2)) s.sp = true;
+      if (padBtn(p, 1) || padBtn(p, 5)) s.dash = true;
+      if (padBtn(p, 3)) { s.shot = true; s.tri = true; }
+      if (padBtn(p, 4)) s.shot = true;
+      if (padBtn(p, 6)) s.l2 = true;
+      if (padBtn(p, 7)) s.r2 = true;
+      if (padBtn(p, 9)) s.opt = true;
+    }
+    for (k in latch) if (latch.hasOwnProperty(k)) s[k] = true;
+    latch = {};
+    s.mx = Math.round(s.mx * 100) / 100; s.my = Math.round(s.my * 100) / 100;
+    s.ax = Math.round(s.ax * 100) / 100; s.ay = Math.round(s.ay * 100) / 100;
+    return s;
+  }
+
+  // ---------------- rysowanie ----------------
+  function circle(x, y, r, fill, stroke, lw) {
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 2; ctx.stroke(); }
+  }
+  function text(str, x, y, size, col, align) {
+    ctx.font = 'bold ' + Math.round(size) + 'px ' + FONT;
+    ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = Math.max(3, size / 6); ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.strokeText(str, x, y);
+    ctx.fillStyle = col || '#fff'; ctx.fillText(str, x, y);
+  }
+  function heart(x, y, s, full) {
+    ctx.beginPath();
+    ctx.moveTo(x, y + s); ctx.lineTo(x - s, y);
+    ctx.arc(x - s / 2, y, s / 2, Math.PI, 0, false);
+    ctx.arc(x + s / 2, y, s / 2, Math.PI, 0, false);
+    ctx.closePath();
+    ctx.fillStyle = full ? '#ff4d6a' : 'rgba(255,255,255,0.18)'; ctx.fill();
+  }
+  function draw(s) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    var col = me ? me.col : '#8fb8ff';
+    if (!viewOn) { // tło pada w kolorze gracza
+      ctx.fillStyle = '#14201a'; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = col; ctx.globalAlpha = 0.12; ctx.fillRect(0, 0, w, h); ctx.globalAlpha = 1;
+    }
+    if (flash > 0) { ctx.fillStyle = 'rgba(255,40,40,' + flash + ')'; ctx.fillRect(0, 0, w, h); }
+    ctx.strokeStyle = col; ctx.lineWidth = 6; ctx.strokeRect(3, 3, w - 6, h - 6);
+
+    // kto gra i ile ma życia
+    var ty = 30 * u, i;
+    if (!connected) text('Łączenie z grą…', 16 * u, ty, 20 * u, '#ffe066', 'left');
+    else if (!me) text(isTouch ? 'Naciśnij X, aby dołączyć' : 'Naciśnij J (albo X na padzie), aby dołączyć', 16 * u, ty, 20 * u, '#ffe066', 'left');
+    else {
+      text(me.name, 16 * u, ty, 22 * u, col, 'left');
+      ctx.font = 'bold ' + Math.round(22 * u) + 'px ' + FONT;
+      var hx = 16 * u + ctx.measureText(me.name).width + 22 * u;
+      for (i = 0; i < me.max; i++) heart(hx + i * 22 * u, ty - 4 * u, 8 * u, i < me.hp);
+      var ax = hx + me.max * 22 * u + 8 * u;
+      text('strzały: ' + me.ammo, ax, ty, 15 * u, '#eee', 'left');
+      if (me.down) text('POWALONY — czekaj na kolegę!', 16 * u, ty + 30 * u, 17 * u, '#ff9090', 'left');
+    }
+    if (!viewOn && isTouch && touchOn === false) text('Gałka: dotknij lewej połowy ekranu', w * 0.27, h * 0.55, 16 * u, 'rgba(255,255,255,0.6)');
+    if (!isTouch) {
+      text('Klawiatura: WASD / strzałki — ruch,  J atak,  K obrót,  I strzał,  L unik,  Enter pauza,  - / = trudność,  V obraz', w / 2, h - 18, 14, 'rgba(255,255,255,0.75)');
+      if (!viewOn) text('Ten komputer steruje bohaterem w grze. Naciśnij V, żeby widzieć obraz gry.', w / 2, h / 2, 18, '#fff');
+    }
+
+    // gałka
+    var R = STICK_R * u;
+    if (stickT) {
+      circle(stickT.bx, stickT.by, R, 'rgba(255,255,255,0.10)', 'rgba(255,255,255,0.5)', 3);
+      circle(stickT.bx + s.mx * R, stickT.by + s.my * R, 26 * u, 'rgba(255,255,255,0.5)', 'rgba(0,0,0,0.4)', 2);
+    } else if (isTouch) {
+      ctx.globalAlpha = 0.35;
+      circle(130 * u, h - 120 * u, R, 'rgba(255,255,255,0.08)', 'rgba(255,255,255,0.5)', 3);
+      circle(130 * u, h - 120 * u, 26 * u, 'rgba(255,255,255,0.3)');
+      ctx.globalAlpha = 1;
+    }
+    // przyciski
+    for (i = 0; i < BTNS.length; i++) {
+      var b = BTNS[i];
+      if (!isTouch && b.k !== 'view') continue;
+      var on = b.k === 'view' ? viewOn : s[b.k], r = b.rr, q = r * 0.38;
+      ctx.globalAlpha = on ? 0.9 : 0.6;
+      circle(b.x, b.y, r, on ? 'rgba(255,255,255,0.35)' : 'rgba(20,20,28,0.55)', 'rgba(255,255,255,0.6)', 2.5);
+      ctx.strokeStyle = BTN_COL[b.b] || '#fff'; ctx.fillStyle = '#fff'; ctx.lineWidth = Math.max(3, r * 0.12);
+      ctx.beginPath();
+      if (b.b === 'x') { ctx.moveTo(b.x - q, b.y - q); ctx.lineTo(b.x + q, b.y + q); ctx.moveTo(b.x + q, b.y - q); ctx.lineTo(b.x - q, b.y + q); ctx.stroke(); }
+      else if (b.b === 'o') { ctx.arc(b.x, b.y, q * 1.1, 0, Math.PI * 2); ctx.stroke(); }
+      else if (b.b === 'sq') { ctx.rect(b.x - q, b.y - q, q * 2, q * 2); ctx.stroke(); }
+      else if (b.b === 'tri') { ctx.moveTo(b.x, b.y - q * 1.2); ctx.lineTo(b.x + q * 1.2, b.y + q * 0.9); ctx.lineTo(b.x - q * 1.2, b.y + q * 0.9); ctx.closePath(); ctx.stroke(); }
+      else if (b.b === 'II') {
+        if (gstate === 'lobby' || gstate === '') text('START', b.x, b.y, 10 * u, '#ffe066');
+        else { ctx.fillRect(b.x - 7 * u, b.y - 8 * u, 5 * u, 16 * u); ctx.fillRect(b.x + 2 * u, b.y - 8 * u, 5 * u, 16 * u); }
+      } else text(b.b, b.x, b.y + 1, (b.b === 'TV' ? 13 : 24) * u, '#fff');
+      if (b.label && !viewOn) { ctx.globalAlpha = 0.6; text(b.label, b.x, b.y + r + 12 * u, 12 * u, '#fff'); }
+    }
+    ctx.globalAlpha = 1;
+    if (isTouch && h > w * 1.1) {
+      ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fillRect(0, 0, w, h);
+      text('Obróć telefon poziomo', w / 2, h / 2, 28, '#ffe066');
+    }
+  }
+
+  // ---------------- pętla ----------------
+  var raf = window.requestAnimationFrame || function (f) { return setTimeout(f, 16); };
+  var prevT = Date.now();
+  function frame() {
+    raf(frame);
+    var t = Date.now(), dt = Math.min(0.1, (t - prevT) / 1000);
+    prevT = t;
+    if (flash > 0) flash = Math.max(0, flash - dt);
+    var s = readState(), js = JSON.stringify(s);
+    if (js !== lastJs || t - lastSend > 250) { send({ t: 'in', s: s }); lastJs = js; lastSend = t; }
+    draw(s);
+  }
+  raf(frame);
+})();
+</script>
+</body>
+</html>
