@@ -45,7 +45,14 @@
       fur: '#5cc84a', dark: '#2e7a24', light: '#c9f29a', whisk: '#1d4d17' },
     { name: 'Kotka Łatka', short: 'Łatka', desc: 'dwa sztylety i noże', kind: 'cat', rogue: true, r: 14, top: 28, speed: 205,
       atkTime: 0.2, atkCd: 0.24, reach: 54, arc: 1.2, dmg: 1, kb: 120, style: 'dual', shot: { charge: 0.8, kind: 'dagger', spd: 450, dmg: 1, cd: 0.55, kb: 100, n: 2, spread: 0.16 },
-      fur: '#2a2a31', dark: '#0b0b0f', light: '#eeeef2', whisk: 'rgba(235,235,240,0.85)', eye: '#ffd23a' }
+      fur: '#2a2a31', dark: '#0b0b0f', light: '#eeeef2', whisk: 'rgba(235,235,240,0.85)', eye: '#ffd23a' },
+    // inf = czary nigdy się nie kończą; splash = kula ognia parzy też wrogów obok
+    { name: 'Królik Archibald', short: 'Archibald', desc: 'kostur i czary ognia (bez końca)', kind: 'rabbit', r: 14, top: 40, speed: 178,
+      atkTime: 0.22, atkCd: 0.42, reach: 46, arc: 1.6, dmg: 1, kb: 110, style: 'swing', shot: { charge: 0.8, kind: 'fire', spd: 360, dmg: 1, cd: 0.42, kb: 140, inf: true, splash: 34 },
+      fur: '#e8e2da', dark: '#8a7e72', light: '#ffffff', whisk: 'rgba(80,60,60,0.7)' },
+    { name: 'Wiewiór Piotrek', short: 'Piotrek', desc: 'toporek i mocny łuk', kind: 'squirrel', r: 13, top: 34, speed: 200,
+      atkTime: 0.18, atkCd: 0.36, reach: 44, arc: 1.5, dmg: 1, kb: 100, style: 'swing', shot: { charge: 0.9, kind: 'arrow', spd: 640, dmg: 3, cd: 0.6, kb: 260, pierce: 2 },
+      fur: '#c0601e', dark: '#6e3208', light: '#f6dcb8', whisk: '#3a1a08' }
   ];
 
   var ETYPES = {
@@ -64,13 +71,20 @@
     mosquito:  { hp: 1,  speed: 125, r: 9,  mass: 0.4, dmg: 1, score: 10,  col: '#6b5a48', contact: false, fly: true }, // komar: brzęczy i kąsa w doskoku
     dragonfly: { hp: 3,  speed: 100, r: 13, mass: 0.8, dmg: 1, score: 25,  col: '#ff7a1a', contact: false, fly: true }, // ognista ważka: kule ognia
     spider:    { hp: 5,  speed: 88,  r: 15, mass: 1.2, dmg: 1, score: 30,  col: '#3d2a4f', contact: false },             // pająk: seria ciosów
-    basilisk:  { hp: 40, speed: 48,  r: 38, mass: 14,  dmg: 2, score: 700, col: '#4f8f3a', contact: true, name: 'BAZYLISZEK' } // boss: wzrok-kamień
+    basilisk:  { hp: 40, speed: 48,  r: 38, mass: 14,  dmg: 2, score: 700, col: '#4f8f3a', contact: true, name: 'BAZYLISZEK' }, // boss: wzrok-kamień
+    // Świnie i dziki (Droga na Zagórzu, Bitwa, Białe Drzewo); ai = zachowanie której hieny przejmują
+    pig:      { hp: 1,  speed: 132, r: 11, mass: 0.7, dmg: 1, score: 10,  col: '#f2a7b3', contact: true, ai: 'grey' },  // świnia z włóczniami: stado, rzuca
+    spearpig: { hp: 3,  speed: 80,  r: 14, mass: 1,   dmg: 1, score: 20,  col: '#eb9aa8', contact: false, ai: 'blue' }, // świnia z dzidą: długie pchnięcie
+    boar:     { hp: 4,  speed: 76,  r: 15, mass: 1.3, dmg: 1, score: 25,  col: '#6e5040', contact: false, ai: 'blue' }, // knur z pałą
+    tusker:   { hp: 14, speed: 52,  r: 21, mass: 3.2, dmg: 2, score: 80,  col: '#4b3b31', contact: false, ai: 'red' },  // odyniec z morgenszternem
+    warthog:  { hp: 40, speed: 50,  r: 40, mass: 16,  dmg: 2, score: 800, col: '#8c7c6a', contact: true, name: 'GUZIEC DWA KŁY' } // boss: maczuga i kamienie
   };
-  function isBossType(t) { return t === 'boss' || t === 'archgull' || t === 'basilisk'; }
-  // Co 4. fala jest wielka bitwa, po kolei: Sęp Czarnoksiężnik, Arcymewa, obrona zamku, Bazyliszek
-  function bossTypeFor(w) { return ['basilisk', 'boss', 'archgull', 'castle'][Math.floor(w / 4) % 4]; }
+  function isBossType(t) { return t === 'boss' || t === 'archgull' || t === 'basilisk' || t === 'warthog'; }
+  function aiOf(e) { var d = ETYPES[e.type]; return (d && d.ai) || e.type; } // świnie walczą jak hieny
+  // Co 4. fala jest wielka bitwa, po kolei: Sęp Czarnoksiężnik, Arcymewa, obrona zamku, Bazyliszek, Guziec Dwa Kły
+  function bossTypeFor(w) { return ['warthog', 'boss', 'archgull', 'castle', 'basilisk'][Math.floor(w / 4) % 5]; }
   function isCastle(w) { return isBoss(w) && bossTypeFor(w) === 'castle'; }
-  var BOSS_NAMES = { boss: 'Sęp Czarnoksiężnik', archgull: 'Arcymewa', castle: 'Obrona Zamku', basilisk: 'Bazyliszek' };
+  var BOSS_NAMES = { boss: 'Sęp Czarnoksiężnik', archgull: 'Arcymewa', castle: 'Obrona Zamku', basilisk: 'Bazyliszek', warthog: 'Guziec Dwa Kły' };
   var WATER_SLOW = 0.35, BUSH_SLOW = 0.55, RUBBLE_SLOW = 0.6; // spowolnienie w rzece, krzakach i na kamieniach
 
   // ---------------------------------------------------------------------------
@@ -750,7 +764,7 @@
   function startGame() {
     enemies = []; projectiles = []; particles = []; pickups = []; texts = []; marks = []; heroShots = []; hazards = [];
     for (var i = 0; i < players.length; i++) resetPlayer(players[i]);
-    wave = 0; castleLost = false; kingLost = false; king = null;
+    wave = 0; castleLost = false; kingLost = false; king = null; cartLost = ''; villageLost = false;
     setLand(1);
     state = 'play';
     nextWave();
@@ -764,6 +778,9 @@
     spawnTimer = 0;
     king = (landDef(wave).king && !isBoss(wave)) ? makeKing() : null;
     if (king) showBanner('OBRONA KRÓLA!', land.name, 'Król nie ma broni — chrońcie go przed potworami!');
+    else if (cart) showBanner('W DROGĘ!', land.name, 'Wsiadajcie na wóz — jedzie tylko, gdy ktoś na nim stoi!');
+    else if (allies.length) showBanner('BITWA!', land.name, 'Pomóżcie Lisiemu Legionowi! Podnoście rannych legionistów.');
+    else if (village) showBanner('POŻAR!', land.name, 'Wejdźcie do płonących domów i wynieście myszki na łąkę!');
     else if (isCastle(wave)) showBanner('OBRONA ZAMKU!', land.name, 'Nie dajcie zabrać flagi! Zrzucajcie drabiny!');
     else if (isBoss(wave)) showBanner('BOSS!', land.name, BOSS_NAMES[bossTypeFor(wave)] + ' nadchodzi!');
     else showBanner('FALA ' + wave, land.name, land.tip);
@@ -780,6 +797,8 @@
   var GULL_OF = { grey: 'gull', blue: 'flamingo', yellow: 'xbow', red: 'pelican' };
   // W krainach owadów (Żabie Bagna, Czarne Moczary) zamiast hien walczą owady
   var INSECT_OF = { grey: 'mosquito', blue: 'spider', yellow: 'dragonfly', red: 'spider' };
+  // Na Drodze na Zagórzu, w Bitwie i w Białym Drzewie walczą świnie i dziki
+  var PIG_OF = { grey: 'pig', blue: 'boar', yellow: 'spearpig', red: 'tusker' };
   function buildWave(n) { return scaleQueue(buildWaveBase(n), DIFF[diff].n); }
   function buildWaveBase(n) {
     var np = Math.max(1, players.length), q = [], i, k;
@@ -799,17 +818,20 @@
       for (i = 0; i < 2 + np; i++) {
         if (bt === 'archgull') q.push(i % 2 ? 'xbow' : 'gull');
         else if (bt === 'basilisk') q.push(i % 2 ? 'spider' : 'mosquito');
+        else if (bt === 'warthog') q.push(i % 2 ? 'boar' : 'pig');
         else q.push(n >= 8 ? 'blue' : 'grey');
       }
       return q;
     }
     var count = 2 + n * 2 + (np - 1) * 2;
+    if (L.battle) count = 16 + n + np * 4; // bitwa: dużo wrogów naraz
     if (L.calm) count = Math.ceil(count * 0.7); // Złota Dolina: spokojniej
     for (i = 0; i < count; i++) {
       var pool = [['blue', 3], ['grey', 2]];
       if (n >= 2) pool.push(['yellow', 1.5]);
       if (n >= 4) pool.push(['red', 0.6 + n * 0.05]);
       var t = pickWeighted(pool);
+      if (L.pigs) { var pg = randomPig(); q.push(pg); if (pg === 'pig') q.push('pig'); continue; } // świnie chodzą parami
       var gulls = !!L.gulls;
       if (n > 8 && Math.random() < 0.25) gulls = !gulls; // od drugiej wyprawy hieny i mewy trochę się mieszają
       var pack = t === 'grey' ? (n >= 3 ? 3 : 2) : 1; // szare chodzą (i latają) stadami
@@ -829,10 +851,11 @@
       speed: d.speed * (1 + Math.min(0.4, (wave - 1) * 0.02)) * DIFF[diff].spd,
       kx: 0, ky: 0, flash: 0, t: rand(0, 10), cd: rand(1, 3), mode: 'walk', modeT: 0, cx: 0, cy: 0,
       hits: {}, spawnT: 0.3, atkN: 0, dead: false, contact: d.contact, face: rand(0, Math.PI * 2),
-      hasSpear: type === 'grey', cover: null, blockT: 0, slideDir: 1, fly: !!d.fly, diveHit: [], orbit: Math.random() < 0.5 ? -1 : 1
+      hasSpear: (d.ai || type) === 'grey', cover: null, blockT: 0, slideDir: 1, fly: !!d.fly, diveHit: [], orbit: Math.random() < 0.5 ? -1 : 1
     };
     if (type === 'yellow' || type === 'xbow') en.cover = pickCover();
     en.huntKing = !!king && Math.random() < 0.3; // część potworów poluje na króla
+    en.huntCart = !!cart && Math.random() < 0.35; // część napada na wóz i konie
     if (castle) en.route = pickRoute(type);
     return en;
   }
@@ -845,7 +868,12 @@
     do {
       var side = Math.floor(Math.random() * 4);
       if (side === 1 && sea) side = 0; // na wybrzeżu nie wychodzą z morza
-      if (castle) { // pod zamkiem: z dołu albo z boków, zawsze przed murem
+      if (cart || allies.length || village) { // z przodu (z prawej), z góry i z dołu; na drodze rzadko z tyłu
+        var cr = Math.random();
+        if (cr < 0.5) { x = ARENA.x1 - 18; y = rand(ARENA.y0 + 30, ARENA.y1 - 30); }
+        else if (cr < (cart ? 0.85 : 1)) { x = rand(W / 2, ARENA.x1 - 30); y = Math.random() < 0.5 ? ARENA.y0 + 18 : ARENA.y1 - 18; }
+        else { x = ARENA.x0 + 18; y = rand(ARENA.y0 + 30, ARENA.y1 - 30); }
+      } else if (castle) { // pod zamkiem: z dołu albo z boków, zawsze przed murem
         if (side < 2) { x = rand(ARENA.x0 + 20, ARENA.x1 - 20); y = ARENA.y1 - 18; }
         else { x = side === 2 ? ARENA.x0 + 18 : ARENA.x1 - 18; y = rand(castle.y1 + 50, ARENA.y1 - 20); }
       }
@@ -885,7 +913,7 @@
     return bestP;
   }
   function shoot(x, y, ux, uy, spd, kind, dmg) {
-    projectiles.push({ x: x, y: y, vx: ux * spd, vy: uy * spd, r: (kind === 'arrow' || kind === 'bolt') ? 4 : ((kind === 'magic' || kind === 'water') ? 7 : 6), kind: kind, dmg: dmg, life: 5 });
+    projectiles.push({ x: x, y: y, vx: ux * spd, vy: uy * spd, r: kind === 'rock' ? 9 : ((kind === 'arrow' || kind === 'bolt') ? 4 : ((kind === 'magic' || kind === 'water') ? 7 : 6)), kind: kind, dmg: dmg, life: 5 });
   }
 
   // ---------------------------------------------------------------------------
@@ -893,6 +921,8 @@
   // ---------------------------------------------------------------------------
   function hurtPlayer(p, dmg, fx, fy) {
     if (p.king) { hurtKing(p, dmg, fx, fy); return; }
+    if (p.cartPart) { hurtCart(p, dmg, fx, fy); return; }
+    if (p.ally) { hurtAlly(p, dmg, fx, fy); return; }
     if (p.down || p.inv > 0 || p.dashT > 0) return;
     var D = DIFF[diff];
     if (D.soft && Math.random() < D.soft) { // łatwiej: tylko odepchnięcie
@@ -979,12 +1009,12 @@
     }
     // Strzał albo rzut (trójkąt / L1): od razu, bez ładowania, ale każdy zabiera jedną strzałę
     p.charge = 0;
-    if (inp.shot && p.ammo > 0 && p.shotCd <= 0 && p.spT <= 0 && p.dashT <= 0) {
+    if (inp.shot && (p.ammo > 0 || p.hero.shot.inf) && p.shotCd <= 0 && p.spT <= 0 && p.dashT <= 0) {
       if (!aiming) autoAim(p, 420, 0.6);
       p.shotCd = p.hero.shot.cd; p.shotT = 0.25;
-      p.ammo--;
+      if (!p.hero.shot.inf) p.ammo--;
       heroShoot(p);
-      SND.toss();
+      if (p.hero.shot.kind === 'fire') { sfx(300, 0.25, 'sawtooth', 0.04, 90); sfx(900, 0.12, 'triangle', 0.03, 400); } else SND.toss();
     } else {
       if (inp.shot && p.ammo <= 0 && pressed(inp, 'shot')) { // pusto: trzeba zebrać kołczan od hien-strzelców
         addText(p.x, p.y - p.hero.top - 14, 'brak strzał!', '#ffb0b0', 14);
@@ -1015,7 +1045,7 @@
     for (var k = 0; k < n; k++) {
       var a = p.face + (n > 1 ? (k - (n - 1) / 2) * (sh.spread || 0.15) : 0), c = Math.cos(a), sn = Math.sin(a);
       heroShots.push({ x: p.x + c * (p.r + 4), y: p.y - 4 + sn * (p.r + 4), vx: c * sh.spd, vy: sn * sh.spd, r: sh.kind === 'javelin' ? 6 : 5,
-        kind: sh.kind, dmg: sh.dmg, kb: sh.kb || 120, pierce: sh.pierce || 1, life: 1.5, p: p, hit: [], rot: 0 });
+        kind: sh.kind, dmg: sh.dmg, kb: sh.kb || 120, pierce: sh.pierce || 1, splash: sh.splash || 0, life: 1.5, p: p, hit: [], rot: 0 });
     }
   }
   function damageBarricade(idx, dmg, p, x, y) {
@@ -1064,11 +1094,13 @@
           if (dist2(hs.x, hs.y, e.x, e.y) < rr * rr) {
             hs.hit.push(e);
             damageEnemy(e, hs.dmg, hs.x - hs.vx * 0.05, hs.y - hs.vy * 0.05, hs.kb, hs.p);
+            if (hs.splash) fireSplash(hs, e);
             hs.pierce--;
             if (hs.pierce <= 0) { gone = true; break; }
           }
         }
       }
+      if (gone && hs.splash && !hs.hit.length) burst(hs.x, hs.y, 8, '#ff8a1a', 120, 3); // kula ognia gaśnie
       if (gone) heroShots.splice(i, 1);
     }
   }
@@ -1178,7 +1210,7 @@
       projectiles = [];
       hazards = [];
     } else {
-      if (e.type === 'yellow' || e.type === 'xbow' || e.type === 'dragonfly' || ((e.type === 'grey' || e.type === 'gull' || e.type === 'mosquito') && Math.random() < 0.35)) dropPickup(e.x, e.y, 'ammo');
+      if (e.type === 'yellow' || e.type === 'xbow' || e.type === 'dragonfly' || ((e.type === 'grey' || e.type === 'pig' || e.type === 'gull' || e.type === 'mosquito') && Math.random() < 0.35)) dropPickup(e.x, e.y, 'ammo');
       var r = Math.random();
       if (r < 0.10) dropPickup(e.x, e.y, 'heart');
       else if (r < 0.45) dropPickup(e.x, e.y, 'coin');
@@ -1459,6 +1491,683 @@
     }
   }
 
+
+  // --- Droga na Zagórzu: wóz zaprzężony w dwa konie. Jedzie, gdy ktoś na nim stoi.
+  // Wóz zostaje na środku ekranu, a las, wrogowie i wszystko na ziemi przesuwa się w lewo.
+  var cart = null, cartLost = '';
+  var ROAD_Y = 300, ROAD_HW = 52, CART_SPEED = 72, CART_GOAL = 4300;
+  function forestY(u, v) { // miejsce w lesie nad albo pod drogą
+    if (u < 0.5) return ARENA.y0 + 26 + v * (ROAD_Y - ROAD_HW - 36 - ARENA.y0 - 26);
+    return ROAD_Y + ROAD_HW + 38 + v * (ARENA.y1 - 16 - ROAD_Y - ROAD_HW - 38);
+  }
+  function cartTarget(x, y, r, kind) { // część zaprzęgu, którą wrogowie mogą atakować jak bohatera
+    return { cartPart: true, npc: true, kind: kind, x: x, y: y, r: r, hp: 1, down: false, inv: 0, dashT: 0, spT: 0, kx: 0, ky: 0, face: 0, walk: 0,
+      ammo: 99, score: 0, kills: 0, revive: 0, stoneT: 0, col: { main: '#8b5a2b', light: '#ffd34d' }, hero: { shield: false, top: 20 } };
+  }
+  function makeCart() {
+    var c = { x: W / 2 - 110, y: ROAD_Y, dist: 0, goal: CART_GOAL, speed: 0, time: 0, wheel: 0, gait: 0, inv: 0, hurtT: 0,
+      done: false, aboard: 0, rolling: false, neighT: 0, parts: [], horses: [] };
+    c.hp = c.maxhp = 20 + Math.max(1, players.length) * 5;
+    c.limit = Math.round(c.goal / CART_SPEED * [2.3, 2.0, 1.75, 1.6, 1.45][diff]);
+    var hx = c.x + 160, k;
+    c.horses.push({ horse: true, x: hx - 6, y: c.y - 12, col: '#8a5530', dark: '#4a2a14', mane: '#2e1a0c', blaze: false, ph: 0, hurtT: 0 });
+    c.horses.push({ horse: true, x: hx + 6, y: c.y + 26, col: '#5e3a22', dark: '#2e1a0c', mane: '#1a0f08', blaze: true, ph: 1.7, hurtT: 0 });
+    for (k = -1; k <= 1; k++) c.parts.push(cartTarget(c.x + k * 44, c.y, 26, 'wagon'));
+    for (k = 0; k < 2; k++) {
+      var hh = c.horses[k], tp = cartTarget(hh.x, hh.y - 6, 22, 'horse');
+      tp.horseRef = hh; c.parts.push(tp);
+      obstacles.push({ kind: 'horseob', cartOb: true, x: hh.x - 18, y: hh.y - 4, r: 14 });
+      obstacles.push({ kind: 'horseob', cartOb: true, x: hh.x + 20, y: hh.y - 4, r: 14 });
+    }
+    obstacles.push({ kind: 'wagon', cartOb: true, wagon: true, x: c.x, y: c.y - 2, w: 128, h: 50 }); // bohaterowie mogą wejść, wrogowie nie
+    return c;
+  }
+  function nearestCartPart(x, y) {
+    var best = null, bd = 1e12;
+    for (var i = 0; i < cart.parts.length; i++) { var d = dist2(x, y, cart.parts[i].x, cart.parts[i].y); if (d < bd) { bd = d; best = cart.parts[i]; } }
+    return best;
+  }
+  function allHeroesDown() { for (var i = 0; i < players.length; i++) if (!players[i].npc && !players[i].king) { players[i].down = true; players[i].hp = 0; } }
+  function hurtCart(part, dmg, fx, fy) {
+    var c = cart;
+    if (!c || c.done || c.inv > 0) return;
+    var d = dmg >= 2 ? 2 : 1;
+    c.hp = Math.max(0, c.hp - d); c.inv = 0.8; c.hurtT = 0.35;
+    if (part.horseRef) { // koń rży
+      part.horseRef.hurtT = 0.35;
+      if (c.neighT <= 0) { c.neighT = 1.2; sfx(950, 0.35, 'sawtooth', 0.035, 520); sfx(700, 0.25, 'sawtooth', 0.03, 900, 0.18); }
+    }
+    burst(part.x, part.y - 10, 8, part.horseRef ? '#c08050' : '#9b6b3a', 150);
+    addText(part.x, part.y - 44, '-' + d, '#ff5050', 18);
+    SND.wood(); shake = Math.max(shake, 4);
+    if (c.hp <= 0 && state === 'play') { cartLost = 'broken'; allHeroesDown(); }
+  }
+  function updateCart(dt) {
+    var c = cart, i, p, X0 = ARENA.x0, SPAN = ARENA.x1 - ARENA.x0 + 110;
+    function freeSpot(o) {
+      for (var q = 0; q < obstacles.length; q++) { var b = obstacles[q]; if (b !== o && b.scroll && dist2(o.x, o.y, b.x, b.y) < 50 * 50) return false; }
+      return true;
+    }
+    function recycle(o) { // drzewo, które wyjechało z lewej, wraca z prawej w nowym miejscu
+      if (o.x >= X0 - 50) return;
+      o.x += SPAN;
+      for (var t = 0; t < 8; t++) { o.y = forestY(Math.random(), Math.random()); if (freeSpot(o)) break; }
+      o.v = Math.random();
+    }
+    c.inv = Math.max(0, c.inv - dt); c.hurtT = Math.max(0, c.hurtT - dt); c.neighT -= dt;
+    for (i = 0; i < c.horses.length; i++) c.horses[i].hurtT = Math.max(0, c.horses[i].hurtT - dt);
+    for (i = 0; i < c.parts.length; i++) c.parts[i].inv = c.inv;
+    c.aboard = 0;
+    for (i = 0; i < players.length; i++) {
+      p = players[i];
+      p.onCart = !p.down && Math.abs(p.x - c.x) < 60 && p.y > c.y - 27 && p.y < c.y + 24;
+      if (p.onCart) c.aboard++;
+    }
+    var go = c.aboard > 0 && waveState === 'fight' && !c.done;
+    c.speed += ((go ? CART_SPEED : 0) - c.speed) * Math.min(1, dt * (go ? 1.5 : 3));
+    if (!go && c.speed < 0.5) c.speed = 0;
+    if (go && !c.rolling) { SND.wood(); sfx(300, 0.3, 'triangle', 0.04, 180); } // wóz rusza, koła skrzypią
+    c.rolling = go;
+    if (waveState === 'fight' && !c.done) {
+      c.time += dt;
+      if (c.time >= c.limit && state === 'play') { cartLost = 'late'; allHeroesDown(); }
+    }
+    var dx = c.speed * dt;
+    if (dx <= 0) return;
+    c.dist += dx; c.wheel += dx; c.gait += dx;
+    if (c.dist >= c.goal) { c.dist = c.goal; c.done = true; c.speed = 0; }
+    for (i = 0; i < players.length; i++) { // kto nie jest na wozie, zostaje w tyle
+      p = players[i];
+      if (!p.onCart) { p.x -= dx; if (p.x < X0 + p.r) p.x = X0 + p.r; }
+    }
+    for (i = enemies.length - 1; i >= 0; i--) {
+      var e = enemies[i];
+      e.x -= dx;
+      if (e.x < X0 + e.r + 2 && !isBossType(e.type)) { // zostali w tyle: wrócą później z przodu
+        if (!e.dead) spawnQueue.push(e.type);
+        enemies.splice(i, 1);
+      }
+    }
+    for (i = 0; i < marks.length; i++) marks[i].x -= dx;
+    for (i = 0; i < projectiles.length; i++) projectiles[i].x -= dx;
+    for (i = 0; i < heroShots.length; i++) heroShots[i].x -= dx;
+    for (i = 0; i < particles.length; i++) particles[i].x -= dx;
+    for (i = 0; i < texts.length; i++) texts[i].x -= dx;
+    for (i = 0; i < hazards.length; i++) hazards[i].x -= dx;
+    for (i = pickups.length - 1; i >= 0; i--) { pickups[i].x -= dx; if (pickups[i].x < X0 + 14) pickups.splice(i, 1); }
+    for (i = 0; i < obstacles.length; i++) if (obstacles[i].scroll) { obstacles[i].x -= dx; recycle(obstacles[i]); }
+    for (i = 0; i < slows.length; i++) if (slows[i].scroll) { slows[i].x -= dx; recycle(slows[i]); }
+  }
+  function randomPig() {
+    return pickWeighted([['pig', 3], ['boar', 2.4], ['spearpig', 1.6], ['tusker', 0.25 + Math.min(wave, 40) * 0.01]]);
+  }
+
+  // --- rysowanie drogi, wozu i koni
+  function drawPine(t) { // świerk
+    shadow(t.x, t.y + 6, t.r + 8);
+    ctx.fillStyle = '#5a3a1e'; ctx.fillRect(t.x - 4, t.y - 12, 8, 16);
+    var hgt = 64 + t.v * 18, wd = t.r + 16 + t.v * 5;
+    for (var k = 0; k < 3; k++) {
+      var ty = t.y - 8 - k * hgt * 0.24, w2 = wd * (1 - k * 0.24);
+      ctx.beginPath(); ctx.moveTo(t.x - w2, ty); ctx.lineTo(t.x, ty - hgt * 0.42); ctx.lineTo(t.x + w2, ty); ctx.closePath();
+      ctx.fillStyle = k % 2 ? '#25542b' : '#1d4623'; ctx.fill(); ctx.strokeStyle = '#112c16'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(t.x - w2 * 0.55, ty - 3); ctx.lineTo(t.x, ty - hgt * 0.38); ctx.lineTo(t.x - w2 * 0.1, ty - 3); ctx.closePath();
+      ctx.fillStyle = 'rgba(120,180,100,0.3)'; ctx.fill();
+    }
+  }
+  function drawWagon(c) {
+    var x = c.x, y = c.y, fl = c.hurtT > 0, wood = fl ? '#f0d0b0' : '#9b6b3a', woodD = '#5a3a1e', woodL = '#b98a56', k;
+    var wa = c.wheel / 17;
+    function wheel(wx, wy, r, near) {
+      circle(wx, wy, r, near ? '#4a2e12' : '#2e1c0c', '#1e1208', 2);
+      circle(wx, wy, r - 4, near ? '#8b5a2b' : '#5e3e1e');
+      ctx.strokeStyle = near ? '#4a2e12' : '#2e1c0c'; ctx.lineWidth = 2.5;
+      for (var s = 0; s < 6; s++) { var a = wa + s * Math.PI / 3; ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx + Math.cos(a) * (r - 3), wy + Math.sin(a) * (r - 3)); ctx.stroke(); }
+      circle(wx, wy, 4, '#3a3a3a', '#111', 1);
+    }
+    ellipsePath(x + 60, y + 36, 150, 12); ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fill(); // cień wozu i zaprzęgu
+    ctx.fillStyle = woodD; ctx.fillRect(x + 60, y - 3, 84, 6); ctx.fillRect(x + 128, y - 22, 6, 46); // dyszel i orczyk
+    wheel(x - 40, y - 24, 15, false); wheel(x + 40, y - 24, 15, false); // dalsze koła
+    ctx.fillStyle = wood; ctx.fillRect(x - 64, y - 28, 128, 42); // dno skrzyni
+    ctx.strokeStyle = woodD; ctx.lineWidth = 1.5;
+    for (k = 1; k < 4; k++) { ctx.beginPath(); ctx.moveTo(x - 64, y - 28 + k * 10.5); ctx.lineTo(x + 64, y - 28 + k * 10.5); ctx.stroke(); }
+    ctx.fillStyle = 'rgba(230,200,90,0.8)'; // trochę siana
+    for (k = 0; k < 9; k++) ctx.fillRect(x - 60 + (k * 13) % 30, y - 24 + (k * 7) % 30, 9, 2);
+    ctx.fillStyle = woodL; ctx.fillRect(x - 66, y - 34, 132, 6); ctx.strokeRect(x - 66, y - 34, 132, 6); // dalsza burta
+    ctx.fillStyle = woodD; ctx.fillRect(x - 68, y - 34, 5, 49); ctx.fillRect(x + 63, y - 34, 5, 49);
+    ctx.fillStyle = woodL; ctx.fillRect(x + 44, y - 26, 14, 36); ctx.strokeRect(x + 44, y - 26, 14, 36); // kozioł woźnicy
+    ctx.fillStyle = wood; ctx.fillRect(x - 68, y + 14, 136, 14); // bliższa burta
+    ctx.strokeStyle = woodD; ctx.lineWidth = 2; ctx.strokeRect(x - 68, y + 14, 136, 14);
+    ctx.beginPath(); ctx.moveTo(x - 68, y + 21); ctx.lineTo(x + 68, y + 21); ctx.stroke();
+    wheel(x - 40, y + 30, 17, true); wheel(x + 40, y + 30, 17, true); // bliższe koła
+  }
+  function drawHorse(h) { // zwykły koń, widziany z boku, biegnie w prawo
+    var c = cart, x = h.x, y = h.y, fl = h.hurtT > 0, mov = !!c && c.speed > 3;
+    var col = fl ? '#ffffff' : h.col, dk = h.dark, mane = h.mane;
+    var g = c ? c.gait * 0.11 + h.ph : 0, amp = mov ? Math.min(1, c.speed / CART_SPEED) : 0;
+    var bob = mov ? Math.abs(Math.sin(g)) * 2.5 * amp : Math.sin(time * 1.5 + h.ph) * 0.6;
+    var by = y - 34 - bob;
+    function leg(lx, phase, far) {
+      var sw = mov ? Math.sin(g + phase) * 0.55 * amp : 0;
+      var kx = lx + Math.sin(sw) * 9, ky = by + 22;
+      var lift = mov ? Math.max(0, Math.sin(g + phase)) : 0;
+      var fx = kx + Math.sin(sw + lift * 0.9 * amp) * 9, fy = y - lift * 5 * amp;
+      ctx.strokeStyle = far ? dk : col; ctx.lineCap = 'round'; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(lx, by + 6); ctx.lineTo(kx, ky); ctx.lineTo(fx, fy - 3); ctx.stroke();
+      ctx.lineCap = 'butt';
+      if (!far && h.blaze) { ctx.fillStyle = '#f4f0e8'; ctx.fillRect(fx - 3.5, fy - 10, 7, 6); } // białe skarpetki
+      ctx.fillStyle = '#222'; ctx.fillRect(fx - 4, fy - 4, 8, 4); // kopyto
+    }
+    ellipsePath(x, y + 2, 40, 7); ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fill();
+    leg(x - 22, Math.PI, true); leg(x + 20, 0, true);
+    var tsw = Math.sin(time * 4 + h.ph) * 4 + (mov ? -6 : 0); // ogon
+    ctx.strokeStyle = mane; ctx.lineWidth = 6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x - 32, by - 6); ctx.quadraticCurveTo(x - 46 + tsw, by + 4, x - 42 + tsw, by + 24); ctx.stroke();
+    ctx.lineCap = 'butt';
+    ellipsePath(x, by, 34, 15); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = dk; ctx.lineWidth = 2; ctx.stroke(); // tułów
+    var nod = mov ? Math.sin(g * 2) * 3 * amp : Math.sin(time * 1.2 + h.ph) * 1.5;
+    var hx = x + 46, hy = by - 26 + nod;
+    ctx.beginPath(); ctx.moveTo(x + 16, by - 11); ctx.lineTo(hx - 8, hy - 6); ctx.lineTo(hx + 2, hy + 6); ctx.lineTo(x + 30, by + 7); ctx.closePath(); // szyja
+    ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = dk; ctx.stroke();
+    ctx.save(); ctx.translate(hx + 4, hy + 4); ctx.rotate(0.75); // głowa
+    ellipsePath(0, 0, 14, 7.5); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = dk; ctx.stroke();
+    ellipsePath(9, 0, 5, 6); ctx.fillStyle = fl ? '#fff' : dk; ctx.fill();
+    if (h.blaze) { ctx.fillStyle = '#f4f0e8'; ctx.fillRect(-9, -2, 15, 3.5); } // strzałka na czole
+    ctx.restore();
+    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(hx - 8, hy - 6); ctx.lineTo(hx - 6, hy - 17); ctx.lineTo(hx - 2, hy - 7); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = dk; ctx.lineWidth = 1.5; ctx.stroke();
+    circle(hx, hy - 1, 2, '#111');
+    ctx.strokeStyle = mane; ctx.lineWidth = 4; ctx.lineCap = 'round'; // grzywa
+    ctx.beginPath(); ctx.moveTo(hx - 8, hy - 6); ctx.lineTo(x + 14, by - 12); ctx.stroke();
+    for (var m = 0; m < 4; m++) {
+      var mx = hx - 8 + (x + 14 - hx + 8) * m / 4, my = hy - 6 + (by - 12 - hy + 6) * m / 4;
+      ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx - 4, my + 7 + Math.sin(time * 6 + m) * 1.5); ctx.stroke();
+    }
+    ctx.lineCap = 'butt';
+    ctx.strokeStyle = '#3a2412'; ctx.lineWidth = 4; // chomąto i popręg
+    ctx.beginPath(); ctx.arc(x + 24, by - 4, 10, -1.9, 1.2, false); ctx.stroke();
+    ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + 2, by - 15); ctx.lineTo(x + 4, by + 15); ctx.stroke();
+    circle(x + 24, by - 14, 2.5, '#d8b040');
+    if (c) { // lejce do kozła woźnicy
+      ctx.strokeStyle = '#2a1a0c'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(hx + 4, hy + 6); ctx.quadraticCurveTo(x - 20, by - 30, c.x + 52, c.y - 16); ctx.stroke();
+    }
+    leg(x - 16, 0, false); leg(x + 26, Math.PI, false);
+  }
+  function drawRoadFinish(top) { // meta: biało-czarna linia na drodze, słupy i tablica
+    var c = cart, fx = c.x + 230 + (c.goal - c.dist);
+    if (fx > W + 90) return;
+    var y0 = ROAD_Y - ROAD_HW - 4, y1 = ROAD_Y + ROAD_HW + 4, n = 12, hh = (y1 - y0) / n, k;
+    if (!top) {
+      for (k = 0; k < n; k++) {
+        ctx.fillStyle = k % 2 ? '#ffffff' : '#222222'; ctx.fillRect(fx - 7, y0 + k * hh, 7, hh + 0.5);
+        ctx.fillStyle = k % 2 ? '#222222' : '#ffffff'; ctx.fillRect(fx, y0 + k * hh, 7, hh + 0.5);
+      }
+      return;
+    }
+    ctx.fillStyle = '#5a3a1e'; ctx.fillRect(fx - 4, y0 - 86, 8, 86); ctx.fillRect(fx - 4, y1 - 70, 8, 74);
+    ctx.fillStyle = '#c0392b'; ctx.fillRect(fx - 66, y0 - 100, 132, 30);
+    ctx.strokeStyle = '#f7c948'; ctx.lineWidth = 3; ctx.strokeRect(fx - 66, y0 - 100, 132, 30);
+    text('META: ZAGÓRZE', fx, y0 - 85, 15, '#fff');
+  }
+  function drawCartHint() {
+    if (cart.done || cart.aboard > 0 || (waveState !== 'fight' && waveState !== 'intro')) return;
+    if (Math.floor(time * 3) % 3 === 0) return;
+    text('WSIADAJCIE NA WÓZ!', cart.x, cart.y - 74, 20, '#ffe066');
+  }
+  function drawRoadBg(b, L, sr) { // tło da się przesuwać w kółko (lewa krawędź pasuje do prawej)
+    var X0 = ARENA.x0, Y0 = ARENA.y0, Y1 = ARENA.y1, G = L.ground, T = 32, i, k, x, y, o;
+    function dup(fn) { for (o = -W; o <= W; o += W) fn(o); }
+    b.fillStyle = '#16290f'; b.fillRect(0, 0, W, H);
+    for (y = Y0; y < Y1; y += T) for (x = 0; x < W; x += T) {
+      var v = Math.floor(sr() * 8) + (((x / T) + (y - Y0) / T) % 2 === 0 ? 3 : -3);
+      b.fillStyle = 'rgb(' + (G[0] + v) + ',' + (G[1] + v) + ',' + (G[2] + v) + ')';
+      b.fillRect(x, y, T, Math.min(T, Y1 - y));
+    }
+    for (i = 0; i < 70; i++) { // cienie koron drzew na ziemi
+      x = sr() * W; y = sr() < 0.5 ? Y0 + sr() * (ROAD_Y - ROAD_HW - Y0) : ROAD_Y + ROAD_HW + sr() * (Y1 - ROAD_Y - ROAD_HW);
+      var rr = 14 + sr() * 26;
+      dup(function (oo) { b.fillStyle = 'rgba(10,30,8,0.18)'; b.beginPath(); b.arc(x + oo, y, rr, 0, Math.PI * 2); b.fill(); });
+    }
+    b.lineWidth = 1.5;
+    for (i = 0; i < 260; i++) { // trawa, paprocie i liście
+      x = sr() * W; y = Y0 + sr() * (Y1 - Y0);
+      if (Math.abs(y - ROAD_Y) < ROAD_HW + 4) continue;
+      var kind = sr();
+      dup(function (oo) {
+        if (kind < 0.7) { b.strokeStyle = 'rgba(25,60,20,0.55)'; b.beginPath(); b.moveTo(x + oo - 3, y - 4); b.lineTo(x + oo, y); b.lineTo(x + oo + 3, y - 5); b.stroke(); }
+        else if (kind < 0.85) { b.strokeStyle = 'rgba(60,120,45,0.8)'; for (var f = -2; f <= 2; f++) { b.beginPath(); b.moveTo(x + oo, y); b.lineTo(x + oo + f * 4, y - 9 + Math.abs(f) * 2); b.stroke(); } }
+        else { b.fillStyle = sr() < 0.5 ? 'rgba(170,120,40,0.7)' : 'rgba(150,70,30,0.6)'; b.fillRect(x + oo - 2.5, y - 1.5, 5, 3); }
+      });
+    }
+    // droga: ubita ziemia, koleiny i trawa pośrodku
+    b.fillStyle = '#6f5a36'; b.fillRect(0, ROAD_Y - ROAD_HW - 4, W, ROAD_HW * 2 + 8);
+    b.fillStyle = '#9a7a4e'; b.fillRect(0, ROAD_Y - ROAD_HW, W, ROAD_HW * 2);
+    b.fillStyle = 'rgba(80,60,30,0.45)'; b.fillRect(0, ROAD_Y - 28, W, 12); b.fillRect(0, ROAD_Y + 16, W, 12);
+    b.fillStyle = 'rgba(90,130,50,0.5)'; b.fillRect(0, ROAD_Y - 6, W, 12);
+    for (i = 0; i < 90; i++) { // kamyczki i grudki
+      x = sr() * W; y = ROAD_Y - ROAD_HW + 3 + sr() * (ROAD_HW * 2 - 6);
+      var pr = 1.5 + sr() * 2.5, pc = sr() < 0.5 ? '#7a6644' : '#b9a27a';
+      dup(function (oo) { b.fillStyle = pc; b.beginPath(); b.arc(x + oo, y, pr, 0, Math.PI * 2); b.fill(); });
+    }
+    for (i = 0; i < 80; i++) { // kępki trawy na brzegach drogi
+      x = sr() * W; y = ROAD_Y + (sr() < 0.5 ? -1 : 1) * (ROAD_HW + 2 - sr() * 6);
+      dup(function (oo) { b.strokeStyle = '#3c6b2a'; b.beginPath(); b.moveTo(x + oo - 3, y); b.lineTo(x + oo - 4, y - 7); b.moveTo(x + oo + 1, y); b.lineTo(x + oo + 2, y - 8); b.stroke(); });
+    }
+    // gęsty las na górze i na dole
+    function btree(tx, ty, tr, pine) {
+      dup(function (oo) {
+        if (pine) {
+          b.fillStyle = '#132a15'; b.beginPath(); b.moveTo(tx + oo - tr, ty + tr * 0.6); b.lineTo(tx + oo, ty - tr * 1.3); b.lineTo(tx + oo + tr, ty + tr * 0.6); b.closePath(); b.fill();
+          b.fillStyle = '#1f4423'; b.beginPath(); b.moveTo(tx + oo - tr * 0.6, ty + tr * 0.2); b.lineTo(tx + oo, ty - tr * 1.1); b.lineTo(tx + oo + tr * 0.2, ty + tr * 0.2); b.closePath(); b.fill();
+        } else {
+          b.fillStyle = '#1b3315'; b.beginPath(); b.arc(tx + oo, ty, tr, 0, Math.PI * 2); b.fill();
+          b.fillStyle = '#2f5a24'; b.beginPath(); b.arc(tx + oo - tr * 0.25, ty - tr * 0.25, tr * 0.7, 0, Math.PI * 2); b.fill();
+          b.fillStyle = '#3f7230'; b.beginPath(); b.arc(tx + oo - tr * 0.4, ty - tr * 0.4, tr * 0.33, 0, Math.PI * 2); b.fill();
+        }
+      });
+    }
+    for (k = 0; k < 2; k++) for (x = 0; x < W; x += 26) {
+      btree(x + sr() * 10, Y0 - 10 - k * 18 + sr() * 8, 18 + sr() * 7, sr() < 0.45);
+      btree(x + 13 + sr() * 10, H - 4 + k * 0 + sr() * 6 - k * 14, 17 + sr() * 6, sr() < 0.45);
+    }
+  }
+
+  // --- Bitwa!: Lisi Legion (lisy jak rzymscy legioniści) walczy razem z bohaterami przeciw świniom
+  var allies = [], ALLY_HP = 10;
+  function makeLegionary(x, y) {
+    return { ally: true, npc: true, x: x, y: y, hx: x, hy: y, r: 14, hp: ALLY_HP, maxhp: ALLY_HP, inv: 0.5, dashT: 0, spT: 0, down: false,
+      kx: 0, ky: 0, face: 0, walk: 0, atkT: 0, cd: rand(0.3, 1.2), hurtT: 0, revive: 0, ammo: 99, score: 0, kills: 0, stoneT: 0, t: rand(0, 5),
+      col: { main: '#c0392b', light: '#ffb36b' }, hero: { shield: true, top: 30 } };
+  }
+  function makeLegion() {
+    var list = [], n = 8, cy = (ARENA.y0 + ARENA.y1) / 2;
+    for (var i = 0; i < n; i++) list.push(makeLegionary(ARENA.x0 + 200 + (i % 2) * 46, cy - 165 + Math.floor(i / 2) * 110 + (i % 2) * 55));
+    return list;
+  }
+  function hurtAlly(a, dmg, fx, fy) {
+    if (a.down || a.inv > 0) return;
+    a.hp -= dmg; a.inv = 0.6; a.hurtT = 0.3;
+    var ang = Math.atan2(a.y - fy, a.x - fx);
+    a.kx = Math.cos(ang) * 200; a.ky = Math.sin(ang) * 200;
+    burst(a.x, a.y, 6, '#e07b2e', 140);
+    if (a.hp <= 0) { a.hp = 0; a.down = true; a.revive = 0; addText(a.x, a.y - 34, 'RANNY LEGIONISTA!', '#ffb36b', 14); SND.down(); }
+  }
+  function updateAllies(dt) {
+    var i, j, a, e;
+    for (i = 0; i < allies.length; i++) {
+      a = allies[i];
+      a.t += dt; a.inv = Math.max(0, a.inv - dt); a.hurtT = Math.max(0, a.hurtT - dt); a.atkT = Math.max(0, a.atkT - dt);
+      if (a.down) { // ranny: bohater stojący obok stawia go na nogi
+        var helper = null;
+        for (j = 0; j < players.length; j++) {
+          var q = players[j], rr = a.r + q.r + 24;
+          if (!q.down && dist2(a.x, a.y, q.x, q.y) < rr * rr) { helper = q; break; }
+        }
+        if (helper) {
+          a.revive += dt;
+          if (a.revive >= REVIVE_TIME) {
+            a.down = false; a.hp = 4; a.inv = 1.5; a.revive = 0; helper.score += 30;
+            addText(a.x, a.y - 34, 'DO BOJU!', '#7dffb0', 16); burst(a.x, a.y, 14, '#ffb36b', 160); SND.revive();
+          }
+        } else a.revive = Math.max(0, a.revive - dt);
+        continue;
+      }
+      var best = null, bd = 1e12;
+      for (j = 0; j < enemies.length; j++) {
+        e = enemies[j];
+        if (e.dead || e.spawnT > 0) continue;
+        var d2 = dist2(a.x, a.y, e.x, e.y);
+        if (d2 < bd) { bd = d2; best = e; }
+      }
+      var mvx = 0, mvy = 0, tx, ty, d;
+      if (best && bd < 420 * 420) { tx = best.x; ty = best.y; } else { tx = a.hx; ty = a.hy; best = null; }
+      var dx = tx - a.x, dy = ty - a.y;
+      d = Math.sqrt(dx * dx + dy * dy) || 1;
+      if (best) {
+        a.face += angDiff(Math.atan2(dy, dx), a.face) * Math.min(1, dt * 8);
+        if (d > a.r + best.r + 10) { mvx = dx / d * 95; mvy = dy / d * 95; }
+        a.cd -= dt;
+        if (a.cd <= 0 && d < a.r + best.r + 26) { // pchnięcie gladiusem
+          a.atkT = 0.22; a.cd = rand(0.5, 0.8);
+          damageEnemy(best, 1, a.x, a.y, 130, null);
+        }
+      } else if (d > 10) {
+        mvx = dx / d * 70; mvy = dy / d * 70;
+        a.face += angDiff(Math.atan2(dy, dx), a.face) * Math.min(1, dt * 6);
+      } else a.face += angDiff(0, a.face) * Math.min(1, dt * 3); // w szyku: twarzą do wroga
+      for (j = 0; j < allies.length; j++) { // nie wchodzą na siebie
+        var o = allies[j];
+        if (o === a || o.down) continue;
+        var sx = a.x - o.x, sy = a.y - o.y, sd = sx * sx + sy * sy;
+        if (sd < 900 && sd > 0.01) { var s = Math.sqrt(sd); mvx += sx / s * 60; mvy += sy / s * 60; }
+      }
+      if (mvx || mvy) a.walk += dt * 10;
+      a.x += (mvx + a.kx) * dt; a.y += (mvy + a.ky) * dt;
+      a.kx -= a.kx * Math.min(1, dt * 8); a.ky -= a.ky * Math.min(1, dt * 8);
+      clampToArena(a); pushOut(a);
+    }
+  }
+  function alliesUp() { var n = 0; for (var i = 0; i < allies.length; i++) if (!allies[i].down) n++; return n; }
+  function drawScutum(x, y, face, front) { // prostokątna, wygięta tarcza legionisty
+    var wdt = 7 + 15 * Math.abs(Math.sin(face)), hgt = 26;
+    ctx.fillStyle = '#a8241c'; ctx.fillRect(x - wdt / 2, y - hgt / 2, wdt, hgt);
+    ctx.strokeStyle = '#e0b23a'; ctx.lineWidth = 2; ctx.strokeRect(x - wdt / 2, y - hgt / 2, wdt, hgt);
+    if (wdt > 12 && front) {
+      ctx.strokeStyle = '#e0b23a'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(x - wdt / 2 + 3, y - hgt / 2 + 4); ctx.lineTo(x + wdt / 2 - 3, y + hgt / 2 - 4); ctx.moveTo(x + wdt / 2 - 3, y - hgt / 2 + 4); ctx.lineTo(x - wdt / 2 + 3, y + hgt / 2 - 4); ctx.stroke();
+      circle(x, y, 3.5, '#f2d060', '#8a6a10', 1);
+    }
+  }
+  function drawLegionary(a) {
+    var x = a.x, y = a.y, r = a.r, fl = a.hurtT > 0, k;
+    var fur = fl ? '#ffffff' : '#e07b2e', furD = '#8a4310', white = '#fff4e6';
+    if (a.down) { // ranny: leży, tarcza obok; kółko pokazuje, jak długo trwa podnoszenie
+      shadow(x, y + 6, r + 4);
+      ellipsePath(x, y + 2, r + 6, r * 0.6); ctx.fillStyle = '#a8241c'; ctx.fill(); ctx.strokeStyle = '#5a120e'; ctx.lineWidth = 1.5; ctx.stroke();
+      circle(x + r + 4, y - 2, r * 0.55, fur, furD, 1.5);
+      ctx.fillStyle = '#9aa2a8'; ctx.beginPath(); ctx.arc(x + r + 4, y - 4, r * 0.55, Math.PI, 0, false); ctx.fill();
+      drawScutum(x - r - 6, y + 4, Math.PI / 2, true);
+      if (a.revive > 0) {
+        ctx.strokeStyle = '#7dffb0'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(x, y - 4, r + 10, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * a.revive / REVIVE_TIME, false); ctx.stroke();
+      } else if (Math.floor(time * 2) % 2 === 0) text('!', x, y - 26, 16, '#ffb36b');
+      return;
+    }
+    var fx = Math.cos(a.face), fy = Math.sin(a.face), away = fy < -0.3;
+    var by = y - Math.abs(Math.sin(a.walk)) * 2;
+    shadow(x, y + r - 2, r);
+    var sx = x + Math.cos(a.face - 0.9) * r * 0.9, sy = by + 2 + Math.sin(a.face - 0.9) * r * 0.55; // tarcza po lewej
+    var swA = a.atkT > 0 ? a.face : a.face + 0.8, swD = a.atkT > 0 ? r * 0.9 + 8 * Math.sin((1 - a.atkT / 0.22) * Math.PI) : r * 0.8;
+    var hx2 = x + Math.cos(swA) * swD * 0.6, hy2 = by + Math.sin(swA) * swD * 0.5;
+    var sword = function () {
+      drawBlade(hx2, hy2, swA, 2, r + 8, 3.5, '#3a3f45', '#e3e8ec', 0, 'small');
+      circle(hx2, hy2, r * 0.2, fur, furD, 1);
+    };
+    var shieldBack = sy < by;
+    if (!away) { // puszysty ogon z białym końcem
+      var tsw = Math.sin(a.t * 5) * 3, tx = x - fx * r * 1.05 + tsw, ty = by + r * 0.5 - fy * r * 0.3;
+      ellipsePath(tx, ty, r * 0.45, r * 0.28); ctx.fillStyle = fur; ctx.fill(); ctx.strokeStyle = furD; ctx.lineWidth = 1.2; ctx.stroke();
+      circle(tx - fx * r * 0.3, ty, r * 0.16, white);
+    }
+    if (shieldBack) drawScutum(sx, sy, a.face, !away);
+    if (away || sy < by) sword();
+    var st = Math.sin(a.walk) * 2.5; // nogi w sandałach
+    ctx.fillStyle = '#5a3a1e';
+    ellipsePath(x - r * 0.4, by + r - 1 + st, r * 0.27, r * 0.2); ctx.fill();
+    ellipsePath(x + r * 0.4, by + r - 1 - st, r * 0.27, r * 0.2); ctx.fill();
+    circle(x, by + 3, r - 1, fl ? '#fff' : '#b8322a', '#5a120e', 2); // czerwona tunika
+    ctx.strokeStyle = '#7e868c'; ctx.lineWidth = 3.2; // lorica: stalowe paski na piersi
+    for (k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(x, by + 3, r * (0.45 + k * 0.17), Math.PI * 1.15, Math.PI * 1.85, false); ctx.stroke(); }
+    ctx.strokeStyle = '#c8ced3'; ctx.lineWidth = 1.2;
+    for (k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(x, by + 3, r * (0.45 + k * 0.17), Math.PI * 1.2, Math.PI * 1.5, false); ctx.stroke(); }
+    ctx.fillStyle = '#5a3a1e'; ctx.fillRect(x - r * 0.7, by + r * 0.45, r * 1.4, 3); // pas
+    if (!shieldBack) drawScutum(sx, sy, a.face, !away);
+    if (!(away || sy < by)) sword();
+    // głowa: rude futro, biały pyszczek, uszy spod hełmu, hełm z czerwonym grzebieniem
+    var hr = r * 0.66, hx = x + fx * 3, hy = by - r * 0.72 + fy * 2;
+    for (k = -1; k <= 1; k += 2) {
+      ctx.beginPath(); ctx.moveTo(hx + k * hr * 0.35, hy - hr * 0.6); ctx.lineTo(hx + k * hr * 0.95, hy - hr * 1.35); ctx.lineTo(hx + k * hr * 0.85, hy - hr * 0.3); ctx.closePath();
+      ctx.fillStyle = fur; ctx.fill(); ctx.strokeStyle = furD; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(hx + k * hr * 0.88, hy - hr * 1.2); ctx.lineTo(hx + k * hr * 0.95, hy - hr * 1.35); ctx.lineTo(hx + k * hr * 0.75, hy - hr * 1.15); ctx.closePath(); ctx.fillStyle = '#2a1a0c'; ctx.fill();
+    }
+    circle(hx, hy, hr, fur, furD, 2);
+    if (!away) {
+      var mx = hx + fx * hr * 0.55, my = hy + hr * 0.3 + Math.max(0, fy) * hr * 0.15;
+      ellipsePath(mx, my, hr * 0.5 + Math.abs(fx) * hr * 0.2, hr * 0.38); ctx.fillStyle = white; ctx.fill();
+      circle(mx + fx * hr * 0.42, my - hr * 0.05, hr * 0.13, '#1a1008');
+      var ox = fx * hr * 0.3;
+      for (k = -1; k <= 1; k += 2) { circle(hx + ox + k * hr * 0.36, hy - hr * 0.12, hr * 0.13, '#ffcf40'); circle(hx + ox + k * hr * 0.36 + fx * hr * 0.04, hy - hr * 0.12, hr * 0.07, '#111'); }
+    }
+    ctx.beginPath(); ctx.arc(hx, hy - 1, hr + 1.5, Math.PI * 1.05, Math.PI * 1.95, false); ctx.closePath(); // hełm
+    ctx.fillStyle = fl ? '#fff' : '#a9b1b7'; ctx.fill(); ctx.strokeStyle = '#4a5258'; ctx.lineWidth = 1.5; ctx.stroke();
+    ellipsePath(hx - fx * 2, hy - hr - 3, hr * 0.22 + Math.abs(fx) * hr * 0.55, hr * 0.32); // grzebień
+    ctx.fillStyle = '#d0281e'; ctx.fill(); ctx.strokeStyle = '#7a120c'; ctx.lineWidth = 1; ctx.stroke();
+    if (a.hp < a.maxhp) {
+      var bw = r * 2;
+      ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(x - bw / 2, y + r + 4, bw, 4);
+      ctx.fillStyle = '#ffb36b'; ctx.fillRect(x - bw / 2, y + r + 4, bw * a.hp / a.maxhp, 4);
+    }
+  }
+
+  // --- Białe Drzewo: domy myszek płoną. Bohater staje w drzwiach, wynosi myszkę i zanosi ją na bezpieczną łąkę.
+  var village = null, villageLost = false, RESCUE_T = 0.7;
+  function makeVillage() {
+    var v = { houses: [], ground: [], saved: 0, lost: 0, total: 0, done: false, safe: { x: ARENA.x0 + 100, y: (ARENA.y0 + ARENA.y1) / 2, r: 78 } };
+    var mult = [1.5, 1.25, 1, 0.9, 0.8][diff];
+    for (var i = 0; i < obstacles.length; i++) if (obstacles[i].kind === 'house') {
+      var h = obstacles[i];
+      h.mice = 2 + (v.houses.length % 2); h.burnT = 0; h.maxT = (55 + v.houses.length * 14) * mult; h.gone = false;
+      v.total += h.mice; v.houses.push(h);
+    }
+    return v;
+  }
+  function doorOf(h) { return { x: h.x, y: h.y + h.h / 2 + 12 }; }
+  function updateVillage(dt) {
+    var v = village, i, j, p, h;
+    for (i = 0; i < v.houses.length; i++) {
+      h = v.houses[i];
+      if (h.gone) continue;
+      if (waveState === 'fight' && !v.done) h.burnT += dt;
+      if (Math.random() < dt * (4 + 10 * h.burnT / h.maxT) && particles.length < 380) // dym i iskry
+        particles.push({ x: h.x + rand(-h.w * 0.4, h.w * 0.4), y: h.y - h.h / 2 - 40 - rand(0, 20), vx: rand(-10, 10), vy: -rand(30, 60), life: 1.2, max: 1.2, col: Math.random() < 0.6 ? 'rgba(70,70,70,0.6)' : 'rgba(255,150,40,0.85)', size: rand(4, 8) });
+      if (h.burnT >= h.maxT) { // dom się zawalił; myszki, które w nim zostały, uciekły do lasu
+        h.gone = true;
+        if (h.mice > 0) { v.lost += h.mice; addText(h.x, h.y - 70, h.mice === 1 ? 'Myszka uciekła do lasu!' : h.mice + ' myszki uciekły do lasu!', '#ffb0b0', 15); }
+        h.mice = 0; burst(h.x, h.y - 20, 30, '#3a3a3a', 220, 6); shake = Math.max(shake, 6); SND.slam();
+      }
+    }
+    for (i = 0; i < players.length; i++) {
+      p = players[i];
+      if (p.carry && p.down) { v.ground.push({ x: p.x, y: p.y + 10, t: 0 }); p.carry = false; addText(p.x, p.y - 40, 'Myszka spadła!', '#ffe9a0', 14); }
+      if (p.down) { p.rescueT = 0; continue; }
+      if (p.carry && dist2(p.x, p.y, v.safe.x, v.safe.y) < v.safe.r * v.safe.r) { // na bezpiecznej łące
+        p.carry = false; v.saved++; p.score += 40;
+        addText(p.x, p.y - 48, 'URATOWANA! +40', '#7dffb0', 16); SND.heart();
+        continue;
+      }
+      if (p.carry) continue;
+      for (j = v.ground.length - 1; j >= 0; j--) { // myszka na ziemi: wystarczy podejść
+        if (dist2(p.x, p.y, v.ground[j].x, v.ground[j].y) < 28 * 28) { v.ground.splice(j, 1); p.carry = true; sfx(1800, 0.08, 'square', 0.03, 2400); break; }
+      }
+      if (p.carry) continue;
+      var nearH = null;
+      for (j = 0; j < v.houses.length; j++) {
+        h = v.houses[j];
+        if (h.gone || h.mice <= 0) continue;
+        var dr = doorOf(h);
+        if (dist2(p.x, p.y, dr.x, dr.y) < 32 * 32) { nearH = h; break; }
+      }
+      if (nearH) { // wchodzi do środka po myszkę
+        p.rescueT = (p.rescueT || 0) + dt;
+        if (p.rescueT >= RESCUE_T) {
+          p.rescueT = 0; nearH.mice--; p.carry = true;
+          addText(p.x, p.y - 48, 'MAM CIĘ!', '#ffe066', 15);
+          sfx(1800, 0.08, 'square', 0.03, 2400); sfx(2200, 0.06, 'square', 0.03, 2600, 0.08);
+        }
+      } else p.rescueT = 0;
+    }
+    for (i = 0; i < v.ground.length; i++) v.ground[i].t += dt;
+    var left = v.ground.length;
+    for (i = 0; i < v.houses.length; i++) left += v.houses[i].mice;
+    for (i = 0; i < players.length; i++) if (players[i].carry) left++;
+    if (left === 0 && !v.done && !villageLost) {
+      if (v.saved * 2 >= v.total) v.done = true;
+      else if (state === 'play') { villageLost = true; allHeroesDown(); }
+    }
+  }
+  function drawMouse(x, y, s, waving) { // myszka z Białego Drzewa: duże uszy i czerwona chustka
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+    ctx.strokeStyle = '#c98a8a'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(4, 7); ctx.quadraticCurveTo(15, 9, 12, -2); ctx.stroke();
+    circle(0, 5, 7, '#9a9aa2', '#55555c', 1.2);
+    ctx.fillStyle = '#d0302a'; ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(6, 0); ctx.lineTo(0, 7); ctx.closePath(); ctx.fill();
+    if (waving) {
+      var wv = Math.sin(time * 10 + x) * 3;
+      ctx.strokeStyle = '#8a8a92'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(-6, 3); ctx.lineTo(-11, -4 + wv); ctx.moveTo(6, 3); ctx.lineTo(11, -4 - wv); ctx.stroke();
+    }
+    for (var k = -1; k <= 1; k += 2) { circle(k * 6, -10, 4.8, '#9a9aa2', '#55555c', 1.2); circle(k * 6, -10, 2.7, '#f2b0b8'); }
+    circle(0, -4, 6, '#a8a8b0', '#55555c', 1.2);
+    circle(-2.2, -5, 1.1, '#111'); circle(2.2, -5, 1.1, '#111'); circle(0, -1.6, 1.3, '#f08a9a');
+    ctx.restore();
+  }
+  function flame(x, y, hgt) {
+    ctx.fillStyle = 'rgba(255,90,20,0.85)';
+    ctx.beginPath(); ctx.moveTo(x - 9, y); ctx.quadraticCurveTo(x - 8, y - hgt * 0.6, x, y - hgt); ctx.quadraticCurveTo(x + 8, y - hgt * 0.6, x + 9, y); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,220,80,0.9)';
+    ctx.beginPath(); ctx.moveTo(x - 4.5, y); ctx.quadraticCurveTo(x - 4, y - hgt * 0.4, x, y - hgt * 0.6); ctx.quadraticCurveTo(x + 4, y - hgt * 0.4, x + 4.5, y); ctx.closePath(); ctx.fill();
+  }
+  function drawHouse(h) { // biały domek z szachulcem i strzechą; płonie coraz mocniej
+    var x0 = h.x - h.w / 2, x1 = h.x + h.w / 2, y1 = h.y + h.h / 2, top = h.y - h.h / 2 - 8, f = h.gone ? 1 : (h.burnT || 0) / (h.maxT || 1), k;
+    shadow(h.x, y1 + 2, h.w * 0.55);
+    if (h.gone) { // zgliszcza
+      ctx.fillStyle = '#2a2622'; ctx.fillRect(x0, top + 20, h.w, y1 - top - 20);
+      ctx.fillStyle = '#3d3630';
+      for (k = 0; k < 5; k++) ctx.fillRect(x0 + k * h.w / 5 + 3, top + (k % 2) * 14, 9, y1 - top - (k % 2) * 14);
+      ctx.fillStyle = 'rgba(255,120,30,' + (0.3 + 0.2 * Math.sin(time * 6 + h.x)) + ')'; ctx.fillRect(x0 + 10, y1 - 12, h.w - 20, 6);
+      return;
+    }
+    ctx.fillStyle = '#f4f1ea'; ctx.fillRect(x0, top, h.w, y1 - top); // białe ściany
+    ctx.strokeStyle = '#6b4423'; ctx.lineWidth = 4;
+    ctx.strokeRect(x0, top, h.w, y1 - top);
+    ctx.beginPath();
+    ctx.moveTo(x0, (top + y1) / 2); ctx.lineTo(x1, (top + y1) / 2);
+    ctx.moveTo(x0 + h.w * 0.27, top); ctx.lineTo(x0 + h.w * 0.27, y1); ctx.moveTo(x1 - h.w * 0.27, top); ctx.lineTo(x1 - h.w * 0.27, y1);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(30,25,20,' + (f * 0.55) + ')'; ctx.fillRect(x0, top, h.w, y1 - top); // osmalone
+    ctx.fillStyle = '#4a2e12'; // drzwi
+    ctx.beginPath(); ctx.moveTo(h.x - 11, y1); ctx.lineTo(h.x - 11, y1 - 22); ctx.arc(h.x, y1 - 22, 11, Math.PI, 0, false); ctx.lineTo(h.x + 11, y1); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,140,40,' + (0.25 + 0.3 * Math.abs(Math.sin(time * 7 + h.x))) + ')'; ctx.fillRect(h.x - 8, y1 - 24, 16, 24);
+    for (k = 0; k < 2; k++) { // okna (w jednym woła myszka)
+      var wx = k ? x1 - h.w * 0.13 - 16 : x0 + h.w * 0.13, wy = top + 7;
+      ctx.fillStyle = '#ffb040'; ctx.fillRect(wx, wy, 16, 14); ctx.strokeStyle = '#6b4423'; ctx.lineWidth = 2; ctx.strokeRect(wx, wy, 16, 14);
+      if (k === 0 && h.mice > 0) drawMouse(wx + 8, wy + 10, 0.75, true);
+    }
+    ctx.fillStyle = f > 0.6 ? '#5a4a30' : '#c9a24e'; // strzecha
+    ctx.beginPath(); ctx.moveTo(x0 - 10, top + 2); ctx.lineTo(h.x - h.w * 0.3, top - 40); ctx.lineTo(h.x + h.w * 0.3, top - 40); ctx.lineTo(x1 + 10, top + 2); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#7a5a20'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.strokeStyle = 'rgba(120,90,30,0.6)'; ctx.lineWidth = 1.2;
+    for (k = 1; k < 4; k++) { ctx.beginPath(); ctx.moveTo(x0 - 10 + k * 7, top + 2 - k * 10); ctx.lineTo(x1 + 10 - k * 7, top + 2 - k * 10); ctx.stroke(); }
+    var n = 3 + Math.floor(f * 5); // płomienie na dachu
+    for (k = 0; k < n; k++) {
+      var fxp = x0 + 4 + (k + 0.5) * (h.w - 8) / n, roofY = top - 6 - (1 - Math.abs(fxp - h.x) / (h.w * 0.62)) * 30;
+      flame(fxp, roofY, 14 + f * 26 + Math.sin(time * 9 + k * 1.7 + h.x) * 6);
+    }
+    if (h.mice > 0) { // ile myszek czeka w środku
+      ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(h.x - 30, top - 78, 60, 18);
+      text('×' + h.mice, h.x + 12, top - 69, 13, '#fff');
+      drawMouse(h.x - 10, top - 68, 0.7, false);
+    }
+    ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(x0, y1 + 4, h.w, 5); // ile jeszcze wytrzyma dom
+    ctx.fillStyle = f > 0.7 ? '#ff3b2a' : '#ff9a2a'; ctx.fillRect(x0, y1 + 4, h.w * (1 - f), 5);
+  }
+  function drawWhiteTree(t) { // Białe Drzewo: biały pień i białe kwiaty
+    shadow(t.x, t.y + 8, t.r + 30);
+    ctx.fillStyle = '#f2f0ea'; ctx.fillRect(t.x - 9, t.y - 48, 18, 52);
+    ctx.strokeStyle = '#8a8680'; ctx.lineWidth = 1.5; ctx.strokeRect(t.x - 9, t.y - 48, 18, 52);
+    ctx.fillStyle = '#2a2a2a';
+    for (var k = 0; k < 5; k++) ctx.fillRect(t.x - 9 + (k % 2) * 9, t.y - 42 + k * 9, 8, 2);
+    var cy = t.y - 76;
+    circle(t.x, cy, 48, '#dfe9da', '#98a898', 2);
+    circle(t.x - 20, cy - 14, 28, '#f3f8ef'); circle(t.x + 22, cy - 4, 25, '#e6eee1'); circle(t.x + 4, cy + 18, 22, '#eef4ea');
+    for (k = 0; k < 18; k++) { var a = k * 2.4 + t.v, d = 10 + (k * 7) % 36; circle(t.x + Math.cos(a) * d, cy + Math.sin(a) * d * 0.8, 2.6, '#ffffff', '#f2c6d0', 1); }
+  }
+  function drawVillageGround() { // łąka bezpieczeństwa, drzwi do wejścia i myszki czekające na ziemi
+    var v = village, s = v.safe, k;
+    ctx.fillStyle = 'rgba(150,230,120,0.28)'; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(130,255,150,' + (0.5 + 0.3 * Math.sin(time * 3)) + ')'; ctx.lineWidth = 3; ctx.stroke();
+    for (k = 0; k < 18; k++) { var pa = k / 18 * Math.PI * 2; ctx.fillStyle = '#8b5a2b'; ctx.fillRect(s.x + Math.cos(pa) * s.r - 2, s.y + Math.sin(pa) * s.r - 8, 4, 10); }
+    text('BEZPIECZNIE', s.x, s.y - s.r - 10, 13, '#c8ffc8');
+    for (k = 0; k < Math.min(v.saved, 15); k++) { // uratowane myszki skaczą z radości
+      var ma = k * 2.4, md = 16 + (k % 3) * 20;
+      drawMouse(s.x + Math.cos(ma) * md, s.y + Math.sin(ma) * md * 0.7 - Math.abs(Math.sin(time * 6 + k)) * 4, 0.9, k % 2 === 0);
+    }
+    for (k = 0; k < v.houses.length; k++) {
+      var h = v.houses[k];
+      if (h.gone || h.mice <= 0) continue;
+      var dr = doorOf(h);
+      ctx.strokeStyle = 'rgba(255,230,80,' + (0.4 + 0.4 * Math.abs(Math.sin(time * 4))) + ')'; ctx.lineWidth = 3;
+      ellipsePath(dr.x, dr.y, 22, 10); ctx.stroke();
+    }
+    for (k = 0; k < v.ground.length; k++) {
+      var g = v.ground[k];
+      drawMouse(g.x, g.y - 6 - Math.abs(Math.sin(time * 8 + k)) * 3, 0.95, true);
+      if (Math.floor(time * 3) % 2 === 0) text('!', g.x, g.y - 30, 14, '#ffe066');
+    }
+    for (k = 0; k < players.length; k++) { // ile jeszcze do wyniesienia myszki
+      var p = players[k];
+      if (!p.rescueT || p.carry) continue;
+      ctx.strokeStyle = '#ffe066'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(p.x, p.y - 10, p.r + 12, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p.rescueT / RESCUE_T, false); ctx.stroke();
+    }
+  }
+
+  // --- Guziec Dwa Kły (boss w Ruinach Zamku): olbrzymia maczuga, uderzenie w ziemię i rzut kamieniami
+  var WH_REACH = 122, WH_ARC = 2.6, WH_SMASH_OFF = 58, WH_SMASH_R = 72;
+  function drawBigClub(x, y, ang, r) { // maczuga nabijana żelaznymi ćwiekami
+    var c = Math.cos(ang), s = Math.sin(ang), px = -s, py = c, len = r + 42, k;
+    var x0 = x + c * r * 0.2, y0 = y + s * r * 0.2, x1 = x + c * len, y1 = y + s * len;
+    ctx.beginPath();
+    ctx.moveTo(x0 + px * 4, y0 + py * 4); ctx.lineTo(x1 + px * 12, y1 + py * 12);
+    ctx.lineTo(x1 - px * 12, y1 - py * 12); ctx.lineTo(x0 - px * 4, y0 - py * 4); ctx.closePath();
+    ctx.fillStyle = '#6e4826'; ctx.fill(); ctx.strokeStyle = '#2e1a0c'; ctx.lineWidth = 2; ctx.stroke();
+    circle(x1, y1, 13, '#6e4826', '#2e1a0c', 2);
+    for (k = 0; k < 7; k++) { // ćwieki
+      var a = ang - 1.6 + k * 0.53, sx = x1 + Math.cos(a) * 12, sy = y1 + Math.sin(a) * 12;
+      ctx.beginPath(); ctx.moveTo(sx + Math.cos(a + 1.57) * 3, sy + Math.sin(a + 1.57) * 3); ctx.lineTo(sx + Math.cos(a) * 7, sy + Math.sin(a) * 7); ctx.lineTo(sx - Math.cos(a + 1.57) * 3, sy - Math.sin(a + 1.57) * 3); ctx.closePath();
+      ctx.fillStyle = '#c9ced3'; ctx.fill(); ctx.strokeStyle = '#3a3f44'; ctx.lineWidth = 1; ctx.stroke();
+    }
+    ctx.strokeStyle = '#3b2412'; ctx.lineWidth = 2; // owinięta rękojeść
+    for (k = 0; k < 3; k++) { var hx = x0 + c * (6 + k * 6), hy = y0 + s * (6 + k * 6); ctx.beginPath(); ctx.moveTo(hx + px * 4, hy + py * 4); ctx.lineTo(hx - px * 4 + c * 3, hy - py * 4 + s * 3); ctx.stroke(); }
+  }
+  function drawRuinWall(b) { // rozwalony mur zamku: niższy, z dziurami i mchem
+    var x0 = b.x - b.w / 2, x1 = b.x + b.w / 2, y0 = b.y - b.h / 2, y1 = b.y + b.h / 2, k;
+    wallBody(x0, x1, y0, y1);
+    for (k = 0; k < 3; k++) { // wyłamane blanki
+      var gx = x0 + 8 + ((b.v * 97 + k * 53) % Math.max(10, b.w - 30));
+      ctx.fillStyle = '#6f685b'; ctx.fillRect(gx, y0 - 17, 18, 14);
+      circle(gx + 4, y0 - 3, 4, '#8e8676', '#5d564a', 1); circle(gx + 13, y0 - 1, 3, '#a39b8a', '#5d564a', 1);
+    }
+    ctx.fillStyle = 'rgba(70,120,50,0.75)'; // mech
+    for (k = 0; k < 4; k++) { ellipsePath(x0 + (k + 0.5) * b.w / 4 + ((b.v * 31 * (k + 1)) % 14) - 7, y1 + 6, 9, 4); ctx.fill(); }
+    ctx.strokeStyle = 'rgba(40,35,30,0.7)'; ctx.lineWidth = 1.5; // pęknięcie
+    ctx.beginPath(); ctx.moveTo(b.x - 4, y0 + 12); ctx.lineTo(b.x + 3, y0 + 20); ctx.lineTo(b.x - 2, y1 + 4); ctx.stroke();
+  }
+  function drawTower(t) { // połowa okrągłej baszty
+    var x = t.x, y = t.y, r = t.r, hgt = 46, k;
+    shadow(x, y + 4, r + 6);
+    ctx.fillStyle = '#8e8676'; ctx.fillRect(x - r, y - hgt, r * 2, hgt);
+    ellipsePath(x, y, r, r * 0.4); ctx.fill();
+    ctx.strokeStyle = 'rgba(50,45,38,0.55)'; ctx.lineWidth = 1.2;
+    for (k = 1; k < 6; k++) { ctx.beginPath(); ctx.moveTo(x - r, y - hgt + k * 8); ctx.lineTo(x + r, y - hgt + k * 8); ctx.stroke(); }
+    ellipsePath(x, y - hgt, r, r * 0.4); ctx.fillStyle = '#b9b2a3'; ctx.fill(); ctx.strokeStyle = '#5d564a'; ctx.lineWidth = 2; ctx.stroke();
+    ellipsePath(x, y - hgt, r * 0.7, r * 0.26); ctx.fillStyle = '#3e3a33'; ctx.fill();
+    for (k = 0; k < 8; k++) { // resztki blanek (części brakuje)
+      if ((k + Math.floor(t.v * 5)) % 3 === 0) continue;
+      var a = Math.PI + k / 8 * Math.PI, bx = x + Math.cos(a) * r * 0.88, byy = y - hgt + Math.sin(a) * r * 0.35;
+      ctx.fillStyle = '#a39b8a'; ctx.fillRect(bx - 5, byy - 11, 10, 11); ctx.strokeStyle = '#5d564a'; ctx.lineWidth = 1.2; ctx.strokeRect(bx - 5, byy - 11, 10, 11);
+    }
+    ctx.strokeStyle = '#5d564a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - r, y - hgt); ctx.lineTo(x - r, y); ctx.moveTo(x + r, y - hgt); ctx.lineTo(x + r, y); ctx.stroke();
+    ctx.fillStyle = 'rgba(70,120,50,0.7)'; ellipsePath(x - r * 0.5, y - 4, 10, 5); ctx.fill();
+  }
+  // Twarz bossa na mapie wyprawy (zamiast kryształu)
+  var badgeCache = {}, BADGE_HEAD = { boss: 1.45, archgull: 1.3, basilisk: 0.55, warthog: 0.85 };
+  function drawBossBadge(type, x, y) {
+    var e = badgeCache[type];
+    if (!e) e = badgeCache[type] = makeEnemy(type, 0, 0);
+    e.spawnT = 0; e.mode = 'walk'; e.face = Math.PI / 2; e.flash = 0; e.t = time; e.hp = e.maxhp; e.atk = '';
+    var R = 22, s = 34 / e.r;
+    circle(x, y, R + 2, '#fff3d6', '#5a3a1e', 3);
+    ctx.save();
+    ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2); ctx.clip();
+    ctx.fillStyle = type === 'basilisk' ? '#2c3a2c' : (type === 'archgull' ? '#bfe3ff' : (type === 'warthog' ? '#d9c79a' : '#f0c8a0'));
+    ctx.fillRect(x - R, y - R, R * 2, R * 2);
+    ctx.translate(x, y + (BADGE_HEAD[type] || 1) * e.r * s); ctx.scale(s, s);
+    drawEnemy(e);
+    ctx.restore();
+  }
+
   var CASTLE_STORM = { grey: 1, blue: 1, red: 1, flamingo: 1, pelican: 1 }; // strzelcy i mewy walczą zwykle
   function updateEnemy(e, dt) {
     e.t += dt;
@@ -1466,12 +2175,13 @@
     if (e.spawnT > 0) { e.spawnT -= dt; return; }
     var tgt = nearestPlayer(e.x, e.y);
     if (king && !king.down && e.huntKing) tgt = king;
+    if (cart && !cart.done && e.huntCart) tgt = nearestCartPart(e.x, e.y) || tgt;
     if (castle && CASTLE_STORM[e.type]) tgt = castleTarget(e, tgt); // szturm: brama, drabiny, flaga
     var mvx = 0, mvy = 0;
     if (tgt) {
       var dx = tgt.x - e.x, dy = tgt.y - e.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
       var ux = dx / d, uy = dy / d, ta = Math.atan2(dy, dx);
-      switch (e.type) {
+      switch (aiOf(e)) {
         case 'grey': // szybka, w stadzie: najpierw rzuca oszczepem, potem gryzie
           if (e.mode === 'wind') {
             turnTo(e, ta, dt, 8);
@@ -1489,16 +2199,17 @@
           }
           break;
 
-        case 'blue': // szabla: zamach, potem cięcie
+        case 'blue': // szabla: zamach, potem cięcie (świnia z dzidą: dalej i wąsko)
+          var pike = e.type === 'spearpig' ? 22 : 0;
           if (e.mode === 'walk') {
             turnTo(e, ta, dt, 8);
-            if (d > e.r + tgt.r + 14) { mvx = ux * e.speed; mvy = uy * e.speed; }
+            if (d > e.r + tgt.r + 14 + pike) { mvx = ux * e.speed; mvy = uy * e.speed; }
             e.cd -= dt;
-            if (e.cd <= 0 && d < e.r + tgt.r + 30) { e.mode = 'wind'; e.modeT = 0.45; }
+            if (e.cd <= 0 && d < e.r + tgt.r + 30 + pike) { e.mode = 'wind'; e.modeT = 0.45; }
           } else if (e.mode === 'wind') {
             turnTo(e, ta, dt, 4);
             e.modeT -= dt;
-            if (e.modeT <= 0) { e.mode = 'strike'; e.modeT = 0.18; enemyStrike(e, e.r + 32, 1.9); SND.enemySwing(); }
+            if (e.modeT <= 0) { e.mode = 'strike'; e.modeT = 0.18; enemyStrike(e, e.r + 32 + pike, pike ? 1.0 : 1.9); SND.enemySwing(); }
           } else {
             e.modeT -= dt;
             if (e.modeT <= 0) { e.mode = 'walk'; e.cd = rand(0.9, 1.5); }
@@ -1672,7 +2383,7 @@
                   if (gd2 > GAZE_REACH || Math.abs(angDiff(Math.atan2(gdy2, gdx2), e.face)) > GAZE_ARC / 2) continue;
                   var wasInv = gp2.inv > 0;
                   hurtPlayer(gp2, 1, e.x, e.y);
-                  if (!wasInv && !gp2.king) { gp2.stoneT = 1.6; addText(gp2.x, gp2.y - 34, 'KAMIEŃ!', '#d0d0d0', 16); }
+                  if (!wasInv && !gp2.king && !gp2.npc) { gp2.stoneT = 1.6; addText(gp2.x, gp2.y - 34, 'KAMIEŃ!', '#d0d0d0', 16); }
                 }
                 e.gazeT = 0.35;
                 shake = Math.max(shake, 5);
@@ -1837,6 +2548,48 @@
               SND.spell();
               e.mode = 'walk'; e.cd = rand(1.0, 1.8);
             }
+          }
+          break;
+
+        case 'warthog': // Guziec Dwa Kły: olbrzymia maczuga, uderzenie w ziemię, rzut kamieniami, woła świnie
+          if (e.mode === 'walk') {
+            turnTo(e, ta, dt, 4);
+            if (d > e.r + tgt.r + 24) { mvx = ux * e.speed; mvy = uy * e.speed; }
+            e.cd -= dt;
+            if (e.cd <= 0) {
+              e.atkN++;
+              if (d < 165) { e.atk = e.atkN % 3 === 0 ? 'smash' : 'sweep'; e.mode = 'wind'; e.modeT = e.atk === 'smash' ? 1.0 : 0.8; }
+              else if (e.atkN % 4 === 0 && enemies.length < 9) {
+                for (var wk = 0; wk < 2 + Math.floor(players.length / 2); wk++) {
+                  var wsa = Math.random() * Math.PI * 2;
+                  marks.push({ x: clamp(e.x + Math.cos(wsa) * 110, ARENA.x0 + 20, ARENA.x1 - 20), y: clamp(e.y + Math.sin(wsa) * 110, ARENA.y0 + 20, ARENA.y1 - 20), type: wk % 2 ? 'boar' : 'pig', t: 0.9, max: 0.9 });
+                }
+                SND.roar(); addText(e.x, e.y - e.r * 2.2, 'DO MNIE, ŚWINIE!', '#ffb0b0', 16); e.cd = 1.2;
+              } else { e.atk = 'rock'; e.mode = 'wind'; e.modeT = 0.75; }
+            }
+          } else if (e.mode === 'wind') {
+            turnTo(e, ta, dt, e.atk === 'rock' ? 6 : 2.2);
+            e.modeT -= dt;
+            if (e.modeT <= 0) {
+              if (e.atk === 'sweep') { e.mode = 'strike'; e.modeT = 0.3; enemyStrike(e, WH_REACH, WH_ARC); shake = Math.max(shake, 6); SND.slam(); }
+              else if (e.atk === 'smash') {
+                e.mode = 'strike'; e.modeT = 0.5;
+                var smx = e.x + Math.cos(e.face) * WH_SMASH_OFF, smy = e.y + Math.sin(e.face) * WH_SMASH_OFF;
+                for (var wi = 0; wi < players.length; wi++) {
+                  var wp = players[wi], wrr = WH_SMASH_R + wp.r;
+                  if (!wp.down && dist2(wp.x, wp.y, smx, smy) < wrr * wrr) hurtPlayer(wp, 2, smx, smy);
+                }
+                burst(smx, smy, 30, '#8a7a60', 260, 5); shake = Math.max(shake, 14); SND.slam();
+              } else {
+                e.mode = 'throw'; e.modeT = 0.45;
+                var rn = wave >= 30 ? 5 : 3;
+                for (var rk = 0; rk < rn; rk++) { var rka = e.face + (rk - (rn - 1) / 2) * 0.2; shoot(e.x + Math.cos(e.face) * e.r, e.y - e.r * 0.6, Math.cos(rka), Math.sin(rka), 240, 'rock', 1); }
+                SND.toss();
+              }
+            }
+          } else {
+            e.modeT -= dt;
+            if (e.modeT <= 0) { e.mode = 'walk'; e.cd = rand(0.9, 1.6); }
           }
           break;
 
@@ -2049,6 +2802,9 @@
     }
 
     for (i = 0; i < players.length; i++) updatePlayer(players[i], dt);
+    if (cart) updateCart(dt);
+    if (allies.length) updateAllies(dt);
+    if (village) updateVillage(dt);
     if (pools.length) for (i = 0; i < players.length; i++) { // jadowita sadzawka parzy
       var pz = players[i];
       if (!pz.down && terrainAt(pz.x, pz.y) === 'poison') {
@@ -2080,7 +2836,10 @@
       } else p.revive = Math.max(0, p.revive - dt);
     }
 
-    if (king) { updateKing(dt); if (!king.down) players.push(king); } // na chwilę: wrogowie widzą króla jak bohatera
+    var realN = players.length; // na chwilę: wrogowie widzą króla, wóz z końmi i legionistów jak bohaterów
+    if (king) { updateKing(dt); if (!king.down) players.push(king); }
+    if (cart && !cart.done) for (i = 0; i < cart.parts.length; i++) players.push(cart.parts[i]);
+    for (i = 0; i < allies.length; i++) if (!allies[i].down) players.push(allies[i]);
     for (i = 0; i < enemies.length; i++) updateEnemy(enemies[i], dt);
     separateEnemies();
     for (i = enemies.length - 1; i >= 0; i--) if (enemies[i].dead) enemies.splice(i, 1);
@@ -2135,7 +2894,7 @@
       }
       if (hz.t < -0.4) hazards.splice(i, 1);
     }
-    if (king && players[players.length - 1] === king) players.pop();
+    players.length = realN;
     updateSea(dt);
     if (castle) updateCastle(dt);
 
@@ -2177,14 +2936,31 @@
       if (waveTimer <= 0) waveState = 'fight';
     } else if (waveState === 'fight') {
       spawnTimer -= dt;
-      var cap = 10 + players.length * 3;
+      var cap = (allies.length ? 22 : 10) + players.length * 3;
+      var endless = (cart && !cart.done) || (village && !village.done); // wrogowie nadchodzą, dopóki trwa zadanie
+      if (endless && spawnQueue.length < 1) spawnQueue.push(randomPig());
+      if ((cart && cart.done) || (village && village.done)) spawnQueue.length = 0;
       if (spawnQueue.length && spawnTimer <= 0 && enemies.length + marks.length < cap) {
         spawnFromQueue();
-        spawnTimer = Math.max(0.3, 1.0 - wave * 0.04);
+        spawnTimer = endless ? Math.max(0.8, 1.7 - wave * 0.03) / DIFF[diff].n : (allies.length ? 0.45 : Math.max(0.3, 1.0 - wave * 0.04));
       }
-      if (!spawnQueue.length && !marks.length && !enemies.length) {
+      var finished = cart ? cart.done : (village ? village.done : (!spawnQueue.length && !marks.length && !enemies.length));
+      if (finished) {
         waveState = 'clear'; waveTimer = 2.5;
-        if (castle) { // nagroda za obronę zamku
+        if (cart || village) { // reszta wrogów ucieka do lasu
+          for (i = 0; i < enemies.length; i++) burst(enemies[i].x, enemies[i].y, 10, ETYPES[enemies[i].type].col, 150);
+          enemies = []; marks = []; projectiles = [];
+        }
+        if (cart) {
+          showBanner('DOJECHALIŚCIE!', 'Zagórze czeka na was!', '+60 dla każdego bohatera');
+          for (i = 0; i < players.length; i++) players[i].score += 60;
+        } else if (village) {
+          showBanner('MYSZKI URATOWANE!', 'Uratowaliście ' + village.saved + ' z ' + village.total + ' myszek', 'Białe Drzewo dziękuje!');
+        } else if (allies.length) {
+          var up = alliesUp();
+          showBanner('ZWYCIĘSTWO!', 'Lisi Legion dziękuje!', '+10 za każdego legionistę na nogach (' + up + ')');
+          for (i = 0; i < players.length; i++) players[i].score += up * 10;
+        } else if (castle) { // nagroda za obronę zamku
           showBanner('ZAMEK OBRONIONY!', 'Flaga wciąż powiewa!', '+100 dla każdego bohatera');
           for (i = 0; i < players.length; i++) players[i].score += 100;
           for (i = 0; i < 6; i++) dropPickup(castle.flag.x, castle.flag.y + 20, 'coin');
@@ -2238,7 +3014,13 @@
     { name: 'Czarne Moczary', bugs: true, ground: [52, 64, 46], marsh: true, deco: 'marsh', border: 'marsh', icon: 'marsh', tip: 'Wszędzie grzęzawisko — walczcie na suchych wyspach!' }
   ];
   // Kolejność krain w 16-falowej wyprawie (numery w LANDS; -1 = specjalna: zamek albo ruiny)
-  var ROUTE = [0, 1, 2, 3, 4, 5, 6, 7, 0, 1, 3, -1, 8, 9, 2, -1];
+  // -2 = Droga na Zagórzu, -3 = Bitwa (Pole Bitwy), -4 = Białe Drzewo
+  var ROUTE = [0, 1, 2, 3, 4, 5, 6, 7, 0, 1, -2, -1, 8, 9, 2, -1, 3, -3, -4, -1];
+  var ROAD_LAND = { name: 'Droga na Zagórzu', ground: [70, 116, 50], road: true, pigs: true, icon: 'road', tip: 'Wsiadajcie na wóz! Jedzie tylko, gdy ktoś na nim stoi.' };
+  var BATTLE_LAND = { name: 'Pole Bitwy', ground: [112, 150, 72], battle: true, pigs: true, bushes: 2, rocks: 2, deco: 'battle', icon: 'battle', tip: 'Pomóżcie Lisiemu Legionowi! Podnoście rannych legionistów.' };
+  var VILLAGE_LAND = { name: 'Białe Drzewo', ground: [100, 158, 72], village: true, pigs: true, bushes: 2, icon: 'village', tip: 'Wynoście myszki z płonących domów na łąkę!' };
+  // Guziec Dwa Kły czeka w ruinach starego zamku
+  var RUINCASTLE_LAND = { name: 'Ruiny Zamku', ground: [104, 132, 78], ruinCastle: true, pigs: true, rubble: 3, bushes: 3, icon: 'ruincastle', tip: 'Chowajcie się za murami przed kamieniami Guźca!' };
   // Bazyliszek czeka w podziemnych ruinach, gdzie jest ciemno (światło dają tylko pochodnie bohaterów)
   var RUINS_LAND = { name: 'Ruiny Bazyliszka', ground: [62, 58, 52], ruins: true, dark: true, deco: 'ruins', border: 'ruins', icon: 'ruins', tip: 'Ciemno! Światło dają tylko wasze pochodnie.' };
   // Obrona zamku zastępuje zwykłą krainę w falach, w których wypada (12, 28, ...)
@@ -2246,7 +3028,11 @@
   function landDef(n) {
     if (isCastle(n)) return CASTLE_LAND;
     if (isBoss(n) && bossTypeFor(n) === 'basilisk') return RUINS_LAND;
+    if (isBoss(n) && bossTypeFor(n) === 'warthog') return RUINCASTLE_LAND;
     var r = ROUTE[(Math.max(1, n) - 1) % ROUTE.length];
+    if (r === -2) return ROAD_LAND;
+    if (r === -3) return BATTLE_LAND;
+    if (r === -4) return VILLAGE_LAND;
     return LANDS[r < 0 ? 0 : r];
   }
 
@@ -2326,6 +3112,8 @@
     var hit = false;
     for (var i = 0; i < obstacles.length; i++) {
       var b = obstacles[i];
+      if (b.wagon && o.hero) continue; // bohater może wejść na wóz
+      if (b.scroll && b.x < ARENA.x0 + 30) continue; // drzewo wyjeżdżające z lewej nie przyciska do krawędzi
       if (b.w) {
         if (b.open) continue; // rozbita brama, stojąca drabina
         var hw = b.w / 2, hh = b.h / 2;
@@ -2365,7 +3153,12 @@
   function projectileBlocked(pr) {
     for (var i = 0; i < obstacles.length; i++) {
       var b = obstacles[i];
-      if (b.w || b.kind === 'molehill' || b.kind === 'flag') continue;
+      if (b.kind === 'ruinwall') { // za murem ruin można się schować przed kamieniami
+        var qx = clamp(pr.x, b.x - b.w / 2, b.x + b.w / 2), qy = clamp(pr.y, b.y - b.h / 2 - 10, b.y + b.h / 2);
+        if (dist2(pr.x, pr.y, qx, qy) < pr.r * pr.r) return b;
+        continue;
+      }
+      if (b.w || b.cartOb || b.kind === 'molehill' || b.kind === 'flag') continue;
       if (dist2(pr.x, pr.y, b.x, b.y) < (b.r + pr.r) * (b.r + pr.r)) return b;
     }
     return null;
@@ -2436,6 +3229,27 @@
         if (sr() < 0.2) continue;
         obs.push({ kind: 'column', x: x + (k ? 70 : 0), y: k ? Y1 - 95 : Y0 + 115, r: 15, broken: sr() < 0.35 });
       }
+    }
+    if (L.road) { // gęsty las nad i pod drogą: drzewa i krzaki przesuwają się, gdy wóz jedzie
+      for (i = 0; i < 24; i++) for (tries = 0; tries < 40; tries++) {
+        x = X0 - 40 + sr() * (X1 - X0 + 100); y = forestY(sr(), sr());
+        var okr = true;
+        for (k = 0; k < obs.length; k++) if (dist2(x, y, obs[k].x, obs[k].y) < 52 * 52) okr = false;
+        if (okr) { obs.push({ kind: sr() < 0.55 ? 'pine' : 'tree', x: x, y: y, r: 13, v: sr(), scroll: true }); break; }
+      }
+      for (i = 0; i < 9; i++) sl.push({ kind: 'bush', x: X0 + sr() * (X1 - X0 + 60), y: forestY(sr(), sr()), r: 22 + sr() * 8, v: sr(), scroll: true });
+    }
+    if (L.village) { // płonące domy myszek i Białe Drzewo pośrodku wioski
+      var HP = [[X0 + 330, Y0 + 110], [X0 + 640, Y0 + 110], [X0 + 470, Y1 - 75], [X0 + 780, Y1 - 75]];
+      for (k = 0; k < HP.length; k++) obs.push({ kind: 'house', x: HP[k][0], y: HP[k][1], w: 104, h: 56, v: sr() });
+      obs.push({ kind: 'whitetree', x: X0 + 565, y: (Y0 + Y1) / 2 + 12, r: 18, v: sr() });
+    }
+    if (L.ruinCastle) { // rozwalone mury i baszty starego zamku
+      var RW = [[X0 + 290, Y0 + 95, 150], [X1 - 210, Y0 + 125, 130], [X0 + 330, Y1 - 90, 130], [X1 - 280, Y1 - 75, 160], [X0 + 600, (Y0 + Y1) / 2 - 10, 90]];
+      for (k = 0; k < RW.length; k++) obs.push({ kind: 'ruinwall', x: RW[k][0], y: RW[k][1], w: RW[k][2], h: 24, v: sr() });
+      obs.push({ kind: 'tower', x: X1 - 80, y: (Y0 + Y1) / 2 + 40, r: 30, v: sr() });
+      obs.push({ kind: 'tower', x: X0 + 520, y: Y0 + 60, r: 26, v: sr() });
+      obs.push({ kind: 'column', x: X0 + 250, y: (Y0 + Y1) / 2 + 30, r: 14, broken: true });
     }
     var cs = null;
     if (L.castle) { // mur przez cały ekran z bramą w środku i drabinami; flaga za murem
@@ -2508,6 +3322,7 @@
 
     // --- tło krainy
     var b = target.getContext('2d'), G = L.ground, T = 32, deco = L.deco || 'grass';
+    if (L.road) { drawRoadBg(b, L, sr); return { obstacles: obs, stream: null, land: L, slows: sl, castle: null, pools: [], islands: [] }; }
     var outside = { rocks: '#4a4842', sea: '#2a6aa3', coast: '#cdb57e' }[L.border] || '#24401c';
     b.fillStyle = outside; b.fillRect(0, 0, W, H);
     if (deco === 'deck') { // deski pokładu
@@ -2655,6 +3470,23 @@
         b.save(); b.translate(x, y); b.rotate(sr() * 3); b.fillRect(-3, -1.5, 6, 3); b.restore();
       }
     }
+    if (deco === 'battle') { // zdeptane pole: błoto, połamane włócznie i tarcze
+      for (i = 0; i < 14; i++) { x = rx0(); y = ry0(); b.save(); b.translate(x, y); b.scale(30 + sr() * 40, 12 + sr() * 14); b.beginPath(); b.arc(0, 0, 1, 0, Math.PI * 2); b.restore(); b.fillStyle = 'rgba(110,80,45,0.35)'; b.fill(); }
+      for (i = 0; i < 10; i++) { x = rx0(); y = ry0(); var sa2 = sr() * 3; b.strokeStyle = '#6b4423'; b.lineWidth = 2.5; b.beginPath(); b.moveTo(x, y); b.lineTo(x + Math.cos(sa2) * 22, y + Math.sin(sa2) * 22); b.stroke(); }
+      for (i = 0; i < 4; i++) { x = rx0(); y = ry0(); b.fillStyle = '#a8241c'; b.fillRect(x - 7, y - 9, 14, 18); b.strokeStyle = '#e0b23a'; b.lineWidth = 1.5; b.strokeRect(x - 7, y - 9, 14, 18); }
+    }
+    if (L.village) { // ścieżki od łąki do drzwi domów
+      b.strokeStyle = 'rgba(160,125,80,0.75)'; b.lineWidth = 20; b.lineCap = 'round';
+      for (i = 0; i < obs.length; i++) if (obs[i].kind === 'house') { b.beginPath(); b.moveTo(X0 + 100, (Y0 + Y1) / 2); b.quadraticCurveTo(obs[i].x - 60, (Y0 + Y1) / 2, obs[i].x, obs[i].y + obs[i].h / 2 + 12); b.stroke(); }
+      b.lineCap = 'butt';
+    }
+    if (L.ruinCastle) { // resztki kamiennej posadzki w trawie
+      for (i = 0; i < 9; i++) {
+        var fx0 = X0 + 60 + sr() * (X1 - X0 - 160), fy0 = Y0 + 30 + sr() * (Y1 - Y0 - 90);
+        for (k = 0; k < 8; k++) { var fv = Math.floor(sr() * 18); b.fillStyle = 'rgb(' + (140 + fv) + ',' + (134 + fv) + ',' + (118 + fv) + ')'; b.fillRect(fx0 + (k % 4) * 24 + sr() * 4, fy0 + Math.floor(k / 4) * 18, 22, 16); }
+      }
+      for (i = 0; i < 30; i++) { x = rx0(); y = ry0(); b.fillStyle = sr() < 0.5 ? '#8f8b82' : '#6a675f'; b.beginPath(); b.arc(x, y, 2 + sr() * 4, 0, Math.PI * 2); b.fill(); }
+    }
     for (i = 0; i < pl.length; i++) { // sadzawki: błotny brzeg, woda, liście grzybieni (jadowita: zielona)
       var P0 = pl[i];
       b.save(); b.translate(P0.x, P0.y); b.scale(P0.rx + 7, P0.ry + 6); b.beginPath(); b.arc(0, 0, 1, 0, Math.PI * 2); b.restore(); b.fillStyle = '#5a4a30'; b.fill();
@@ -2761,6 +3593,10 @@
     var res = buildLand(n, bg);
     obstacles = res.obstacles; stream = res.stream; land = res.land; slows = res.slows; castle = res.castle; pools = res.pools; islands = res.islands;
     sea = land.coast ? { surge: 0, drift: 0 } : null;
+    cart = land.road ? makeCart() : null;
+    allies = land.battle ? makeLegion() : [];
+    village = land.village ? makeVillage() : null;
+    for (var sp = 0; sp < players.length; sp++) { players[sp].onCart = false; players[sp].carry = false; players[sp].rescueT = 0; }
     seaT = SEA_PERIOD * 0.7; // pierwsza fala przychodzi po chwili
   }
   buildLand(1, lobbyBg);
@@ -2768,6 +3604,11 @@
 
   // Gracze wchodzą do krainy z lewej strony
   function placeAtEntry(p) {
+    if (cart) { // drużyna stoi przy wozie
+      p.x = cart.x - 50 + (p.slot % 2) * 70; p.y = cart.y + (p.slot < 2 ? -66 : 66);
+      p.face = 0; p.kx = 0; p.ky = 0; p.atkT = 0; p.spT = 0; p.dashT = 0;
+      return;
+    }
     if (castle) { // obrońcy stoją na dziedzińcu przy fladze
       p.x = W / 2 - 150 + p.slot * 100; p.y = castle.y0 - 60;
       p.face = Math.PI / 2; p.kx = 0; p.ky = 0; p.atkT = 0; p.spT = 0; p.dashT = 0;
@@ -3234,10 +4075,27 @@
       ctx.fillStyle = '#c0392b'; ctx.beginPath(); ctx.moveTo(x, y - 6); ctx.lineTo(x, y - 24); ctx.lineTo(x + 11, y - 19); ctx.lineTo(x, y - 14); ctx.fill();
       return;
     }
-    var bgc = { bog: '#7fae7a', marsh: '#3e5040', ruins: '#4a443c', flower: '#9ad07a', tree: '#4f9a45', water: '#7fc3f0', camp: '#d9b27a', crown: '#e9c45a', rocks: '#b9b5aa', ship: '#7fc3f0', fruit: '#e6d870', wave: '#ecd9a6' }[L.icon];
+    var bgc = { road: '#6a9a50', battle: '#c9a26a', village: '#9ad07a', ruincastle: '#a9b48a', bog: '#7fae7a', marsh: '#3e5040', ruins: '#4a443c', flower: '#9ad07a', tree: '#4f9a45', water: '#7fc3f0', camp: '#d9b27a', crown: '#e9c45a', rocks: '#b9b5aa', ship: '#7fc3f0', fruit: '#e6d870', wave: '#ecd9a6' }[L.icon];
     circle(x, y, 30, bgc, '#5a3a1e', 3);
     var i;
-    if (L.icon === 'bog') { // grzyb przy sadzawce
+    if (L.icon === 'road') { // droga przez las i koło od wozu
+      ctx.fillStyle = '#a07a4a'; ctx.fillRect(x - 27, y - 5, 54, 14);
+      circle(x - 14, y - 15, 9, '#2f5a24'); circle(x + 13, y - 17, 8, '#24502a'); circle(x + 14, y + 19, 7, '#2f5a24');
+      circle(x - 4, y + 3, 10, '#5a3a1e'); circle(x - 4, y + 3, 7, '#b98a56');
+      ctx.strokeStyle = '#5a3a1e'; ctx.lineWidth = 2; for (i = 0; i < 3; i++) { var wa = i * Math.PI / 3; ctx.beginPath(); ctx.moveTo(x - 4 - Math.cos(wa) * 7, y + 3 - Math.sin(wa) * 7); ctx.lineTo(x - 4 + Math.cos(wa) * 7, y + 3 + Math.sin(wa) * 7); ctx.stroke(); }
+    } else if (L.icon === 'battle') { // skrzyżowane miecze i czerwona tarcza
+      ctx.fillStyle = '#a8241c'; ctx.fillRect(x - 9, y - 12, 18, 24); ctx.strokeStyle = '#e0b23a'; ctx.lineWidth = 2; ctx.strokeRect(x - 9, y - 12, 18, 24);
+      ctx.strokeStyle = '#dfe5ea'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(x - 20, y - 18); ctx.lineTo(x + 20, y + 18); ctx.moveTo(x + 20, y - 18); ctx.lineTo(x - 20, y + 18); ctx.stroke();
+    } else if (L.icon === 'village') { // płonący domek
+      ctx.fillStyle = '#f4f1ea'; ctx.fillRect(x - 14, y - 4, 28, 18); ctx.strokeStyle = '#6b4423'; ctx.lineWidth = 2; ctx.strokeRect(x - 14, y - 4, 28, 18);
+      ctx.fillStyle = '#c9a24e'; ctx.beginPath(); ctx.moveTo(x - 18, y - 3); ctx.lineTo(x, y - 18); ctx.lineTo(x + 18, y - 3); ctx.closePath(); ctx.fill();
+      flame(x - 6, y - 10, 14); flame(x + 7, y - 8, 11);
+    } else if (L.icon === 'ruincastle') { // rozwalona baszta
+      ctx.fillStyle = '#968e7d'; ctx.strokeStyle = '#4a443a'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(x - 14, y + 14); ctx.lineTo(x - 14, y - 14); ctx.lineTo(x - 6, y - 10); ctx.lineTo(x, y - 18); ctx.lineTo(x + 5, y - 6); ctx.lineTo(x + 14, y - 10); ctx.lineTo(x + 14, y + 14); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#3e3a33'; ctx.fillRect(x - 4, y + 2, 8, 12);
+      circle(x + 16, y + 14, 4, '#8f8b82'); circle(x - 17, y + 15, 3, '#8f8b82');
+    } else if (L.icon === 'bog') { // grzyb przy sadzawce
       ellipsePath(x + 6, y + 10, 16, 7); ctx.fillStyle = '#3f7a8a'; ctx.fill();
       ctx.fillStyle = '#efe6d2'; ctx.fillRect(x - 10, y - 4, 7, 14);
       ctx.beginPath(); ctx.arc(x - 6.5, y - 4, 12, Math.PI, 0, false); ctx.closePath(); ctx.fillStyle = '#c8302a'; ctx.fill();
@@ -3318,11 +4176,7 @@
         ctx.beginPath(); ctx.arc(np[0], np[1], 38 + Math.sin(time * 6) * 2, 0, Math.PI * 2); ctx.stroke();
       }
       landIcon(L, np[0], np[1]);
-      if (isBoss(i) && !isCastle(i)) { // kryształ: tu czeka boss (czerwony: Sęp, niebieski: Arcymewa)
-        var sea2 = bossTypeFor(i) === 'archgull', bas2 = bossTypeFor(i) === 'basilisk';
-        ctx.beginPath(); ctx.moveTo(np[0] - 24, np[1] - 40); ctx.lineTo(np[0] - 17, np[1] - 29); ctx.lineTo(np[0] - 24, np[1] - 18); ctx.lineTo(np[0] - 31, np[1] - 29); ctx.closePath();
-        ctx.fillStyle = bas2 ? '#4caf50' : (sea2 ? '#2f9be8' : '#e3262b'); ctx.fill(); ctx.strokeStyle = bas2 ? '#1b5e20' : (sea2 ? '#0d3d6e' : '#6e0a0d'); ctx.lineWidth = 2; ctx.stroke();
-      }
+      if (isBoss(i) && !isCastle(i)) drawBossBadge(bossTypeFor(i), np[0] - 30, np[1] - 30); // twarz bossa, który tu czeka
       text(i + '. ' + L.name, np[0], np[1] + 48, 13, i === sel ? '#8a2a10' : '#5a3a1e', 'center', false);
       if (i <= wave) { // już pokonana
         ctx.strokeStyle = '#2e8b3a'; ctx.lineWidth = 4;
@@ -3958,6 +4812,8 @@
     if (h.kind === 'cat') { catEar(x, y + 4, -1, h, true); catEar(x, y + 4, 1, h, true); }
     else if (h.kind === 'gerbil') { circle(x - 8, y - 4, 4.5, h.fur, h.dark, 1.5); circle(x + 8, y - 4, 4.5, h.fur, h.dark, 1.5); }
     else if (h.kind === 'deer') { ctx.save(); ctx.translate(x, y + 2); ctx.scale(0.6, 0.6); deerAntlers(0, 0); ctx.restore(); }
+    else if (h.kind === 'rabbit') { ellipsePath(x - 7, y - 8, 3.5, 9); ctx.fillStyle = h.fur; ctx.fill(); ctx.strokeStyle = h.dark; ctx.lineWidth = 1.5; ctx.stroke(); ellipsePath(x + 7, y - 8, 3.5, 9); ctx.fill(); ctx.stroke(); }
+    else if (h.kind === 'squirrel') { circle(x - r - 6, y - 2, 8, h.fur, h.dark, 1.5); circle(x - 7, y - 4, 4, h.fur, h.dark, 1.5); circle(x + 7, y - 4, 4, h.fur, h.dark, 1.5); }
     else { circle(x - 6, y - 3, 4, h.fur, h.dark, 1.5); circle(x + 6, y - 3, 4, h.fur, h.dark, 1.5); }
     ctx.strokeStyle = h.whisk; ctx.lineWidth = 2;
     ctx.beginPath();
@@ -3990,6 +4846,8 @@
     if (h.kind === 'cat') drawCatHero(p, h, x, by, fx, fy, away, r);
     else if (h.kind === 'gerbil') drawGerbilHero(p, h, x, by, fx, fy, away, r);
     else if (h.kind === 'deer') drawDeerHero(p, h, x, by, fx, fy, away, r);
+    else if (h.kind === 'rabbit') drawRabbitHero(p, h, x, by, fx, fy, away, r);
+    else if (h.kind === 'squirrel') drawSquirrelHero(p, h, x, by, fx, fy, away, r);
     else drawFrogHero(p, h, x, by, fx, fy, away, r);
     if ((p.shotT > 0 || p.charge > 0) && h.shot) drawHeroRanged(p, h, x, by, r);
     if (p.charge > 0) { // kółko ładowania strzału
@@ -4022,13 +4880,18 @@
   var LEATHER = '#8b5a2b', LEATHER_DARK = '#4a2e12';
 
   function hyenaWeaponAngle(e) {
-    var f = e.face;
-    if (e.type === 'blue') {
+    var f = e.face, ai = aiOf(e);
+    if (e.type === 'warthog') { // maczuga Guźca
+      if (e.mode === 'wind') return e.atk === 'smash' ? f + Math.PI * 0.95 : (e.atk === 'sweep' ? f - 1.9 : f + 1.3);
+      if (e.mode === 'strike') return e.atk === 'sweep' ? f - 1.9 + 3.6 * Math.min(1, (1 - e.modeT / 0.3) * 2) : f;
+      return f + 1.0;
+    }
+    if (ai === 'blue') {
       if (e.mode === 'wind') return f - 1.7;
       if (e.mode === 'strike') return f - 1.7 + 3.4 * (1 - e.modeT / 0.18);
       return f + 1.0;
     }
-    if (e.type === 'red' || e.type === 'boss') {
+    if (ai === 'red' || e.type === 'boss') {
       if (e.mode === 'wind') return f + Math.PI;
       if (e.mode === 'slam') return f;
       return f + 1.0;
@@ -4121,16 +4984,22 @@
 
   // Gdzie są łapy hieny (jedna trzyma broń, druga z boku albo też na broni)
   function hyHandPoints(e, x, by, r) {
-    var f = e.face, ang = hyenaWeaponAngle(e), h1, h2;
+    var f = e.face, ang = hyenaWeaponAngle(e), ai = aiOf(e), h1, h2;
     function at(a, d) { return [x + Math.cos(a) * d, by + Math.sin(a) * d]; }
-    if (e.type === 'yellow') {
+    if (e.type === 'spearpig') { // dzida w obu rękach
+      var sa = (e.mode === 'wind' || e.mode === 'strike') ? f : f + 0.5, push = e.mode === 'strike' ? 6 : (e.mode === 'wind' ? -5 : 0);
+      h1 = at(sa, r * 0.85 + push); h2 = at(sa, r * 0.3 + push);
+      return [h1, h2];
+    }
+    if (e.type === 'warthog' && e.mode === 'wind' && e.atk === 'rock') return [[x - r * 0.35, by - r * 1.05], [x + r * 0.35, by - r * 1.05]]; // kamień nad głową
+    if (ai === 'yellow') {
       var bowA = (e.mode === 'wind' || e.mode === 'throw') ? f : f + 0.9;
       h1 = at(bowA, r + 2);
       h2 = e.mode === 'wind' ? at(f, r * 0.55 - (1 - e.modeT / 0.6) * 6) : at(f - 1.3, r * 0.85);
-    } else if (e.type === 'grey') {
+    } else if (ai === 'grey') {
       if (e.hasSpear) { h1 = at(e.mode === 'wind' ? f : ang, r * 0.75); h2 = at(f - 1.2, r * 0.85); }
       else { h1 = at(f + 0.6, r * 0.95); h2 = at(f - 0.6, r * 0.95); } // pazury do przodu
-    } else if (e.type === 'red' || e.type === 'boss') {
+    } else if (ai === 'red' || ai === 'warthog' || e.type === 'boss') {
       h1 = at(ang, r * 0.85); h2 = at(ang, r * 0.5); // młot w obu łapach
     } else {
       h1 = at(ang, r * 0.8); h2 = at(f - 1.3, r * 0.85);
@@ -4138,7 +5007,7 @@
     return [h1, h2];
   }
 
-  function drawHyArms(e, x, by, r, armCol, armDark) {
+  function drawHyArms(e, x, by, r, armCol, armDark, handCol) {
     var hs = hyHandPoints(e, x, by, r);
     var px = -Math.sin(e.face), py = Math.cos(e.face), sides = [];
     for (var i = 0; i < 2; i++) sides.push((hs[i][0] - x) * px + (hs[i][1] - by) * py >= 0 ? 1 : -1);
@@ -4152,7 +5021,7 @@
       ctx.strokeStyle = armCol; ctx.lineWidth = r * 0.25;
       ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(hx, hy); ctx.stroke();
       ctx.lineCap = 'butt';
-      circle(hx, hy, r * 0.18, HY_MUZZLE);
+      circle(hx, hy, r * 0.18, handCol || HY_MUZZLE);
     }
   }
 
@@ -4405,6 +5274,7 @@
   }
 
   function drawEnemy(e) {
+    if (PIG[e.type]) { drawPig(e); return; }
     if (e.type === 'boss') { drawVulture(e); return; }
     if (e.type === 'basilisk') { drawBasilisk(e); return; }
     if (e.type === 'mosquito' || e.type === 'dragonfly' || e.type === 'spider') { drawInsect(e); return; }
@@ -4542,6 +5412,198 @@
       ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(x - bw / 2, y + r + 4, bw, 4);
       ctx.fillStyle = '#ff5252'; ctx.fillRect(x - bw / 2, y + r + 4, bw * Math.max(0, e.hp) / e.maxhp, 4);
     }
+    ctx.globalAlpha = 1;
+  }
+
+
+  // ---------------------------------------------------------------------------
+  // Świnie i dziki (Droga na Zagórzu): chodzą na dwóch nogach jak hieny
+  // ---------------------------------------------------------------------------
+  var PIG = {
+    pig:      { skin: '#f2a7b3', dark: '#b8606f', snout: '#f8c6cd', ear: '#e58a99' },                                   // świnia z włóczniami
+    spearpig: { skin: '#eb9aa8', dark: '#a8505f', snout: '#f5bcc5', ear: '#d97a8a', armor: 'leather' },                  // świnia z dzidą
+    boar:     { skin: '#6e5040', dark: '#3a271b', snout: '#a5806a', ear: '#4e3628', armor: 'leather', tusk: 1, bristle: '#2a1c14' }, // knur z pałą
+    tusker:   { skin: '#4b3b31', dark: '#21170f', snout: '#8f6e5a', ear: '#33251b', armor: 'plate', tusk: 1.7, bristle: '#15100b' }, // odyniec z morgenszternem
+    warthog:  { skin: '#8c7c6a', dark: '#3e342a', snout: '#a89480', ear: '#6a5a4a', tusk: 2.3, bristle: '#d9c7a0', boss: true } // Guziec Dwa Kły
+  };
+  function drawClub(x, y, ang, r) { // pała knura: gruba na końcu, z sękami
+    var c = Math.cos(ang), s = Math.sin(ang), px = -s, py = c, len = r + 20;
+    var x0 = x + c * r * 0.25, y0 = y + s * r * 0.25, x1 = x + c * len, y1 = y + s * len;
+    ctx.beginPath();
+    ctx.moveTo(x0 + px * 2.5, y0 + py * 2.5); ctx.lineTo(x1 + px * 7, y1 + py * 7);
+    ctx.lineTo(x1 - px * 7, y1 - py * 7); ctx.lineTo(x0 - px * 2.5, y0 - py * 2.5); ctx.closePath();
+    ctx.fillStyle = '#7a5230'; ctx.fill(); ctx.strokeStyle = '#3b2412'; ctx.lineWidth = 1.5; ctx.stroke();
+    circle(x1, y1, 7, '#7a5230', '#3b2412', 1.5);
+    circle(x0 + (x1 - x0) * 0.55 + px * 3, y0 + (y1 - y0) * 0.55 + py * 3, 1.6, '#3b2412');
+    circle(x1 - c * 2 - px * 3, y1 - s * 2 - py * 3, 2, '#3b2412');
+  }
+  function drawMorningStar(x, y, ang, r) { // morgenszterni odyńca: drzewce i kolczasta kula
+    var c = Math.cos(ang), s = Math.sin(ang), len = r + 22;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#2a1a0c'; ctx.lineWidth = 6.5;
+    ctx.beginPath(); ctx.moveTo(x + c * r * 0.2, y + s * r * 0.2); ctx.lineTo(x + c * len, y + s * len); ctx.stroke();
+    ctx.strokeStyle = '#6a4424'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(x + c * r * 0.2, y + s * r * 0.2); ctx.lineTo(x + c * len, y + s * len); ctx.stroke();
+    ctx.lineCap = 'butt';
+    var bx = x + c * (len + 7), by = y + s * (len + 7), R = 9, k;
+    ctx.fillStyle = '#c9ced3'; ctx.strokeStyle = '#3a3f44'; ctx.lineWidth = 1.2;
+    for (k = 0; k < 10; k++) {
+      var a = k / 10 * Math.PI * 2 + ang;
+      ctx.beginPath();
+      ctx.moveTo(bx + Math.cos(a - 0.25) * R * 0.85, by + Math.sin(a - 0.25) * R * 0.85);
+      ctx.lineTo(bx + Math.cos(a) * (R + 7), by + Math.sin(a) * (R + 7));
+      ctx.lineTo(bx + Math.cos(a + 0.25) * R * 0.85, by + Math.sin(a + 0.25) * R * 0.85);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    circle(bx, by, R, '#6f767d', '#2c3136', 2);
+    circle(bx - R * 0.3, by - R * 0.3, R * 0.3, 'rgba(255,255,255,0.5)');
+  }
+  function drawPigWeapon(e, x, by, r) {
+    var ang = hyenaWeaponAngle(e);
+    if (e.type === 'pig') { // włócznie do rzucania
+      if (!e.hasSpear) return;
+      if (e.mode === 'wind') drawHySpear(x, by, e.face, r, 10 * (1 - e.modeT / 0.4));
+      else drawHySpear(x, by, ang, r, 0);
+    } else if (e.type === 'spearpig') { // długa dzida: cofa ją i pcha do przodu
+      var a = e.face + 0.5, back = 0;
+      if (e.mode === 'wind') { a = e.face; back = 10 * (1 - e.modeT / 0.45); }
+      else if (e.mode === 'strike') { a = e.face; back = -20 * Math.sin((1 - e.modeT / 0.18) * Math.PI); }
+      drawHySpear(x, by, a, r * 1.6, back);
+    } else if (e.type === 'boar') {
+      if (e.mode === 'strike') {
+        ctx.fillStyle = 'rgba(255,255,255,0.3)';
+        ctx.beginPath(); ctx.moveTo(x, by); ctx.arc(x, by, r + 32, e.face - 0.95, ang, false); ctx.closePath(); ctx.fill();
+      }
+      drawClub(x, by, ang, r);
+    } else if (e.type === 'warthog') {
+      if (e.mode === 'strike' && e.atk === 'sweep') {
+        ctx.fillStyle = 'rgba(255,255,255,0.3)';
+        ctx.beginPath(); ctx.moveTo(x, by); ctx.arc(x, by, WH_REACH, e.face - 1.3, ang, false); ctx.closePath(); ctx.fill();
+      }
+      drawBigClub(x, by, ang, r * 0.8);
+    } else drawMorningStar(x, by, ang, r);
+  }
+  function drawPig(e) {
+    var P = PIG[e.type], x = e.x, y = e.y, r = e.r, fl = e.flash > 0, ai = aiOf(e), k;
+    if (e.spawnT > 0) ctx.globalAlpha = 1 - e.spawnT / 0.3;
+    shadow(x, y + r - 2, r);
+    if (e.mode === 'wind' && ai === 'red') x += rand(-1.5, 1.5);
+    var by = y - Math.abs(Math.sin(e.t * (ai === 'grey' ? 16 : 9))) * 2;
+    var fx = Math.cos(e.face), fy = Math.sin(e.face), away = fy < -0.3;
+    var skin = fl ? '#ffffff' : P.skin, dark = P.dark;
+    var plate = P.armor === 'plate', leather = P.armor === 'leather';
+    var met = fl ? '#ffffff' : '#8d949a', metD = '#33393e', metL = '#c8ced3';
+    var armCol = plate ? met : (leather ? (fl ? '#fff' : LEATHER) : skin);
+    var armDark = plate ? metD : (leather ? LEATHER_DARK : dark);
+    var hand = fl ? '#ffffff' : (P.tusk ? '#2a1e18' : P.dark); // racice
+    var weaponAndArms = function () { drawPigWeapon(e, x, by, r); drawHyArms(e, x, by, r, armCol, armDark, hand); };
+    var tail = function () { // zakręcony ogonek
+      var tx = x - fx * r * 0.92, ty = by + r * 0.3 - fy * r * 0.3;
+      ctx.strokeStyle = fl ? '#fff' : dark; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(tx, ty, r * 0.17, 0, Math.PI * 1.7 + Math.sin(e.t * 7) * 0.3, false); ctx.stroke();
+      if (P.bristle) circle(tx + r * 0.17, ty, 2.2, P.bristle);
+    };
+    if (away) weaponAndArms(); else tail();
+    var st = Math.sin(e.t * 12) * 2.5; // nogi z kopytkami
+    ctx.fillStyle = '#2a1e18';
+    ellipsePath(x - r * 0.42, by + r - 1 + st, r * 0.28, r * 0.2); ctx.fill();
+    ellipsePath(x + r * 0.42, by + r - 1 - st, r * 0.28, r * 0.2); ctx.fill();
+    circle(x, by + 3, r - 1, plate ? met : skin, plate ? metD : dark, 2); // tułów
+    if (!plate && !leather) { // jasny brzuszek i sznurek zamiast pasa
+      ellipsePath(x + fx * 2, by + r * 0.38, r * 0.5, r * 0.38); ctx.fillStyle = fl ? '#fff' : P.snout; ctx.fill();
+      ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x - r * 0.9, by + r * 0.1); ctx.quadraticCurveTo(x, by + r * 0.32, x + r * 0.9, by + r * 0.1); ctx.stroke();
+    }
+    if (leather) {
+      ellipsePath(x + fx * 1.5, by + 4, r * 0.66, r * 0.6);
+      ctx.fillStyle = fl ? '#fff' : LEATHER; ctx.fill(); ctx.strokeStyle = LEATHER_DARK; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.strokeStyle = '#5a3818'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(x - r * 0.55, by - 2); ctx.lineTo(x + r * 0.55, by + r * 0.6); ctx.stroke();
+      ctx.fillStyle = '#5a3818'; ctx.fillRect(x - r * 0.62, by + r * 0.55, r * 1.24, r * 0.16);
+    } else if (plate) { // żelazny pancerz z ćwiekami
+      circle(x - r * 0.3, by - r * 0.05, r * 0.14, 'rgba(255,255,255,0.55)');
+      ctx.fillStyle = '#4a3a2a'; ctx.fillRect(x - r + 3, by + r * 0.4, 2 * r - 6, r * 0.2);
+      for (k = -2; k <= 2; k++) circle(x + k * r * 0.3, by + r * 0.5, 1.6, metL);
+    }
+    if (P.bristle && away && !plate) { // szczecina wzdłuż grzbietu
+      ctx.strokeStyle = P.bristle; ctx.lineWidth = 1.6;
+      for (k = 0; k < 6; k++) { var bry = by - r * 0.5 + k * r * 0.22; ctx.beginPath(); ctx.moveTo(x - 3, bry + 3); ctx.lineTo(x, bry - 3); ctx.lineTo(x + 3, bry + 3); ctx.stroke(); }
+    }
+    if (away) tail(); else weaponAndArms();
+    if (leather) { // naramienniki
+      circle(x - r + 2, by - 1, r * 0.3, fl ? '#fff' : LEATHER, LEATHER_DARK, 1.5);
+      circle(x + r - 2, by - 1, r * 0.3, fl ? '#fff' : LEATHER, LEATHER_DARK, 1.5);
+    } else if (plate) {
+      for (var sd = -1; sd <= 1; sd += 2) {
+        var px = x + sd * (r - 3), py = by - 2;
+        ctx.beginPath(); ctx.moveTo(px - 3, py - r * 0.25); ctx.lineTo(px + sd * 3, py - r * 0.75); ctx.lineTo(px + 3, py - r * 0.25); ctx.closePath();
+        ctx.fillStyle = metL; ctx.fill(); ctx.strokeStyle = metD; ctx.lineWidth = 1.2; ctx.stroke();
+        circle(px, py, r * 0.32, metL, metD, 1.5);
+      }
+    }
+    // głowa
+    var hr = r * 0.68, hx = x + fx * 3, hy = by - r * 0.7 + fy * 2;
+    var ridge = function () { // szczecina na czubku głowy dzika
+      for (k = -1; k <= 1; k++) {
+        var ma = -Math.PI / 2 - fx * 0.7 + k * 0.4;
+        var bx0 = hx + Math.cos(ma) * hr * 0.6, by0 = hy + Math.sin(ma) * hr * 0.6;
+        var tx0 = hx + Math.cos(ma) * (hr + r * 0.3), ty0 = hy + Math.sin(ma) * (hr + r * 0.3);
+        var qx = -Math.sin(ma) * r * 0.12, qy = Math.cos(ma) * r * 0.12;
+        ctx.beginPath(); ctx.moveTo(bx0 + qx, by0 + qy); ctx.lineTo(tx0, ty0); ctx.lineTo(bx0 - qx, by0 - qy); ctx.closePath();
+        ctx.fillStyle = fl ? '#fff' : P.bristle; ctx.fill();
+      }
+    };
+    if (P.bristle && !away) ridge();
+    for (k = -1; k <= 1; k += 2) { // uszy: u świni oklapnięte, u dzików sterczące
+      var e0x = hx + k * hr * 0.5, e0y = hy - hr * 0.6;
+      var tipx = hx + k * hr * (P.tusk ? 0.85 : 1.05), tipy = hy - hr * (P.tusk ? 1.25 : 0.95);
+      ctx.beginPath(); ctx.moveTo(e0x - k * hr * 0.32, e0y - hr * 0.1); ctx.lineTo(tipx, tipy); ctx.lineTo(e0x + k * hr * 0.25, e0y + hr * 0.18); ctx.closePath();
+      ctx.fillStyle = fl ? '#fff' : P.ear; ctx.fill(); ctx.strokeStyle = dark; ctx.lineWidth = 1.3; ctx.stroke();
+    }
+    circle(hx, hy, hr, skin, dark, 2);
+    if (P.bristle && away) ridge();
+    if (plate) { // hełm
+      ctx.beginPath(); ctx.arc(hx, hy - 0.5, hr + 1.5, Math.PI * 1.08, Math.PI * 1.92, false); ctx.closePath();
+      ctx.fillStyle = met; ctx.fill(); ctx.strokeStyle = metD; ctx.lineWidth = 2; ctx.stroke();
+    }
+    if (!away) {
+      var mx = hx + fx * hr * 0.62, my = hy + hr * 0.22 + Math.max(0, fy) * hr * 0.2;
+      var srx = hr * 0.42 - Math.abs(fx) * hr * 0.12, sry = hr * 0.3;
+      if (P.tusk) for (k = -1; k <= 1; k += 2) { // kły wystające spod ryja
+        var kx0 = mx + k * srx * 0.75, ky0 = my + sry * 0.4, tk = P.tusk;
+        ctx.beginPath(); ctx.moveTo(kx0 - k * 1.5, ky0);
+        ctx.quadraticCurveTo(kx0 + k * hr * 0.3 * tk, ky0 + 2, kx0 + k * hr * 0.22 * tk, ky0 - hr * 0.38 * tk);
+        ctx.lineTo(kx0 + k * 2, ky0 - 1); ctx.closePath();
+        ctx.fillStyle = '#f4efe0'; ctx.fill(); ctx.strokeStyle = '#8a8070'; ctx.lineWidth = 1; ctx.stroke();
+      }
+      ellipsePath(mx, my, srx, sry); ctx.fillStyle = fl ? '#ddd' : P.snout; ctx.fill(); ctx.strokeStyle = dark; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = dark; // dziurki w ryjku
+      ellipsePath(mx - srx * 0.36 + fx * srx * 0.2, my, srx * 0.15, sry * 0.4); ctx.fill();
+      ellipsePath(mx + srx * 0.36 + fx * srx * 0.2, my, srx * 0.15, sry * 0.4); ctx.fill();
+      var ox = fx * hr * 0.3;
+      for (k = -1; k <= 1; k += 2) {
+        var ex = hx + ox + k * hr * 0.36, ey = hy - hr * 0.24;
+        circle(ex, ey, hr * 0.13, P.tusk ? '#ffb040' : '#fff');
+        circle(ex + fx * hr * 0.04, ey, hr * 0.08, '#111');
+      }
+      if (P.tusk || ai === 'blue') { // groźne brwi
+        ctx.strokeStyle = '#1a1008'; ctx.lineWidth = Math.max(1.2, hr * 0.11);
+        ctx.beginPath();
+        ctx.moveTo(hx + ox - hr * 0.6, hy - hr * 0.52); ctx.lineTo(hx + ox - hr * 0.18, hy - hr * 0.36);
+        ctx.moveTo(hx + ox + hr * 0.6, hy - hr * 0.52); ctx.lineTo(hx + ox + hr * 0.18, hy - hr * 0.36);
+        ctx.stroke();
+      }
+    }
+    if (P.boss) { // Guziec: brodawki na pysku, żelazna korona; nad głową kamień do rzutu
+      if (!away) for (k = -1; k <= 1; k += 2) { circle(hx + fx * hr * 0.3 + k * hr * 0.62, hy + hr * 0.1, hr * 0.12, P.skin, dark, 1.2); circle(hx + fx * hr * 0.3 + k * hr * 0.5, hy + hr * 0.32, hr * 0.09, P.skin, dark, 1); }
+      var cy0 = hy - hr * 0.85, cw = hr * 0.62;
+      ctx.fillStyle = '#9aa0a6'; ctx.strokeStyle = '#3a3f44'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(hx - cw, cy0 + 5); ctx.lineTo(hx - cw, cy0 - 8); ctx.lineTo(hx - cw / 2, cy0 - 2); ctx.lineTo(hx, cy0 - 14); ctx.lineTo(hx + cw / 2, cy0 - 2); ctx.lineTo(hx + cw, cy0 - 8); ctx.lineTo(hx + cw, cy0 + 5); ctx.closePath(); ctx.fill(); ctx.stroke();
+      circle(hx, cy0, 3, '#c0392b');
+      if (e.mode === 'wind' && e.atk === 'rock') { circle(hx, hy - hr - 26, 16, '#7d7a72', '#3a3833', 2.5); circle(hx - 5, hy - hr - 31, 5, '#a5a198'); }
+    }
+    if (e.mode === 'wind') text('!', x, hy - hr - r * 0.5 - 8, P.boss ? 26 : 18, '#ff4040');
+    if (!P.boss) enemyHpBar(e, x, y + r + 4);
     ctx.globalAlpha = 1;
   }
 
@@ -5067,11 +6129,139 @@
   // ---------------------------------------------------------------------------
   // Pociski bohaterów: bełt, strzała, oszczep, shuriken, nóż
   // ---------------------------------------------------------------------------
+
+  // ---------------------------------------------------------------------------
+  // Królik Archibald (czarodziej: kostur i kule ognia) i Wiewiór Piotrek (toporek i mocny łuk)
+  // ---------------------------------------------------------------------------
+  function rabbitEars(hx, hy, h, away, p) {
+    var flop = Math.sin(time * 3 + p.slot) * 0.08;
+    for (var sd = -1; sd <= 1; sd += 2) {
+      ctx.save(); ctx.translate(hx + sd * 4.5, hy - 8); ctx.rotate(sd * (0.22 + (sd > 0 ? 0.35 : 0)) + flop); // jedno ucho klapnięte
+      ellipsePath(0, -9, 3.8, 10); ctx.fillStyle = h.fur; ctx.fill(); ctx.strokeStyle = h.dark; ctx.lineWidth = 1.6; ctx.stroke();
+      if (!away) { ellipsePath(0, -9, 2, 7.5); ctx.fillStyle = '#f5b5c5'; ctx.fill(); }
+      ctx.restore();
+    }
+  }
+  function drawWizardStaff(p, x, by, ang, r, glow) {
+    var c = Math.cos(ang), s = Math.sin(ang), tx = x + c * (r + 16), ty = by + s * (r + 16) - 8;
+    ctx.lineCap = 'round'; ctx.strokeStyle = '#3a2412'; ctx.lineWidth = 4.5;
+    ctx.beginPath(); ctx.moveTo(x - c * 6, by - s * 6 + 8); ctx.lineTo(tx, ty); ctx.stroke();
+    ctx.strokeStyle = '#8b5a2b'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(x - c * 6, by - s * 6 + 8); ctx.lineTo(tx, ty); ctx.stroke();
+    ctx.lineCap = 'butt';
+    var gl = 0.5 + 0.3 * Math.sin(time * 8) + glow;
+    circle(tx, ty, 9 + glow * 5, 'rgba(255,120,30,' + Math.min(0.55, gl * 0.35) + ')');
+    circle(tx, ty, 4.5, '#ffb020', '#a34d00', 1.2);
+    circle(tx - 1.2, ty - 1.2, 1.5, '#fff6c0');
+  }
+  function drawRabbitHero(p, h, x, by, fx, fy, away, r) {
+    var o = weaponPose(p, h, 0.9, r + 10, 0), glow = p.shotT > 0 ? p.shotT / 0.25 : 0;
+    var staff = function () { drawSwoosh(p, h, x, by, o); drawWizardStaff(p, x, by, o.ang, r, glow); };
+    var tail = function () { circle(x - fx * r * 0.9, by + 6 - fy * r * 0.4, 4.5, '#ffffff', '#cfc6bd', 1.2); };
+    var body = function () {
+      var step = Math.sin(p.walk) * 2.5;
+      ellipsePath(x - 6, by + r - 1 + step, 5, 3); ctx.fillStyle = h.fur; ctx.fill(); ctx.strokeStyle = h.dark; ctx.lineWidth = 1.3; ctx.stroke();
+      ellipsePath(x + 6, by + r - 1 - step, 5, 3); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); // szata czarodzieja w kolorze gracza
+      ctx.moveTo(x - r * 0.55, by - 7); ctx.lineTo(x + r * 0.55, by - 7); ctx.lineTo(x + r + 1, by + r - 1); ctx.lineTo(x - r - 1, by + r - 1); ctx.closePath();
+      ctx.fillStyle = p.col.main; ctx.fill(); ctx.strokeStyle = p.col.dark; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#f7c948'; ctx.fillRect(x - r * 0.8, by + 3, r * 1.6, 2.5); // złoty pas
+      if (!away) { circle(x - 4, by + 10, 1.6, '#f7c948'); circle(x + 5, by - 1, 1.3, '#f7c948'); }
+    };
+    var head = function () {
+      var hx = x + fx * 3, hy = by - 11 + fy * 2, hr = 10;
+      rabbitEars(hx, hy, h, away, p);
+      circle(hx, hy, hr, h.fur, h.dark, 2);
+      ctx.beginPath(); // spiczasty kapelusz czarodzieja
+      ctx.moveTo(hx - hr - 3, hy - 5); ctx.lineTo(hx + 6 - fx * 4, hy - hr - 20); ctx.lineTo(hx + hr + 3, hy - 5); ctx.closePath();
+      ctx.fillStyle = '#3b3f9a'; ctx.fill(); ctx.strokeStyle = '#1c1f5a'; ctx.lineWidth = 1.6; ctx.stroke();
+      ellipsePath(hx, hy - 5, hr + 5, 3.5); ctx.fillStyle = '#2e3180'; ctx.fill(); ctx.stroke();
+      circle(hx + 1 - fx * 2, hy - hr - 6, 1.8, '#ffe066'); circle(hx - 3, hy - 9, 1.3, '#ffe066');
+      if (away) return;
+      var ox = fx * 4, oy = fy * 2 + 2;
+      ellipsePath(hx + ox, hy + oy + 3, 5.5, 4); ctx.fillStyle = h.light; ctx.fill();
+      for (var sd = -1; sd <= 1; sd += 2) { circle(hx + ox + sd * 4, hy + oy - 1, 2.6, '#2a1a3a'); circle(hx + ox + sd * 4 - 0.8, hy + oy - 2, 0.9, '#fff'); }
+      circle(hx + ox, hy + oy + 1.5, 1.6, '#f37a9a');
+      ctx.fillStyle = '#fff'; ctx.fillRect(hx + ox - 1.6, hy + oy + 3.5, 3.2, 2.6); // ząbki
+      ctx.strokeStyle = 'rgba(80,60,60,0.7)'; ctx.lineWidth = 1; // wąsy i siwa bródka mędrca
+      ctx.beginPath(); ctx.moveTo(hx + ox - 3, hy + oy + 3); ctx.lineTo(hx + ox - 12, hy + oy + 1); ctx.moveTo(hx + ox + 3, hy + oy + 3); ctx.lineTo(hx + ox + 12, hy + oy + 1); ctx.stroke();
+      ctx.fillStyle = '#eeeeee'; ctx.beginPath(); ctx.moveTo(hx + ox - 3, hy + oy + 6); ctx.lineTo(hx + ox, hy + oy + 13); ctx.lineTo(hx + ox + 3, hy + oy + 6); ctx.closePath(); ctx.fill();
+    };
+    if (away) { staff(); body(); tail(); head(); }
+    else { tail(); body(); staff(); head(); }
+  }
+  function drawHatchet(x, by, ang, from, len) { // mały toporek
+    var c = Math.cos(ang), s = Math.sin(ang), hx = x + c * from, hy = by + s * from, tx = x + c * len, ty = by + s * len;
+    ctx.lineCap = 'round'; ctx.strokeStyle = '#4a2e12'; ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(tx, ty); ctx.stroke(); ctx.lineCap = 'butt';
+    var px = -s, py = c, bx = tx - c * 3, byy = ty - s * 3;
+    ctx.beginPath(); ctx.moveTo(bx + px * 2, byy + py * 2); ctx.lineTo(bx + px * 10 + c * 5, byy + py * 10 + s * 5); ctx.lineTo(bx + px * 10 - c * 7, byy + py * 10 - s * 7); ctx.lineTo(bx - c * 2, byy - s * 2); ctx.closePath();
+    ctx.fillStyle = '#d6dde2'; ctx.fill(); ctx.strokeStyle = '#4f5a64'; ctx.lineWidth = 1.3; ctx.stroke();
+  }
+  function drawSquirrelHero(p, h, x, by, fx, fy, away, r) {
+    var o = weaponPose(p, h, 1.1, r + 10, 0);
+    var axe = function () { drawSwoosh(p, h, x, by, o); drawHatchet(x, by, o.ang, r * 0.5, o.len); };
+    var tail = function () { // wielki puszysty ogon w kształcie S
+      var sw = Math.sin(time * 4 + p.slot) * 3 + Math.sin(p.walk) * 2;
+      var tx = x - fx * (r + 4), ty = by + 2 - fy * 4;
+      ctx.beginPath(); ctx.moveTo(tx, ty + 8);
+      ctx.bezierCurveTo(tx - fx * 16 + sw, ty + 4, tx - fx * 22 + sw, ty - 26, tx - fx * 6 + sw, ty - 30);
+      ctx.bezierCurveTo(tx + fx * 4 + sw, ty - 32, tx + fx * 8 + sw, ty - 18, tx - fx * 2 + sw, ty - 14);
+      ctx.lineCap = 'round'; ctx.strokeStyle = h.dark; ctx.lineWidth = 13; ctx.stroke();
+      ctx.strokeStyle = h.fur; ctx.lineWidth = 9.5; ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,220,170,0.45)'; ctx.lineWidth = 3; ctx.stroke(); ctx.lineCap = 'butt';
+    };
+    var body = function () {
+      var step = Math.sin(p.walk) * 2.5;
+      ellipsePath(x - 5, by + r - 1 + step, 4, 3); ctx.fillStyle = h.dark; ctx.fill();
+      ellipsePath(x + 5, by + r - 1 - step, 4, 3); ctx.fill();
+      circle(x, by + 3, r - 1, '#7a4a22', '#2e1a08', 2); // skórzana kamizelka
+      ctx.fillStyle = h.light; ellipsePath(x + fx * 2, by + 5, r * 0.45, r * 0.6); ctx.fill(); // jasny brzuszek
+      ctx.fillStyle = p.col.main; ctx.fillRect(x - r + 3, by + 6, 2 * r - 6, 3); // pas w kolorze gracza
+      ctx.strokeStyle = '#3a2010'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + r * 0.6, by - 6); ctx.lineTo(x - r * 0.6, by + r * 0.6); ctx.stroke(); // pas kołczanu
+      if (!away) return;
+      ctx.fillStyle = '#8b5a2b'; ctx.fillRect(x + 2, by - 10, 6, 15); // kołczan na plecach
+      for (var k = 0; k < 3; k++) { ctx.fillStyle = '#e05a3a'; ctx.fillRect(x + 2 + k * 2, by - 14, 1.8, 4); }
+    };
+    var head = function () {
+      var hx = x + fx * 3, hy = by - 10 + fy * 2, hr = 10, sd;
+      for (sd = -1; sd <= 1; sd += 2) { // spiczaste uszy z pędzelkami
+        ctx.beginPath(); ctx.moveTo(hx + sd * 3, hy - 7); ctx.lineTo(hx + sd * 8, hy - 19); ctx.lineTo(hx + sd * 10, hy - 5); ctx.closePath();
+        ctx.fillStyle = h.fur; ctx.fill(); ctx.strokeStyle = h.dark; ctx.lineWidth = 1.4; ctx.stroke();
+        ctx.strokeStyle = h.dark; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(hx + sd * 8, hy - 19); ctx.lineTo(hx + sd * 9, hy - 23); ctx.stroke();
+      }
+      circle(hx, hy, hr, h.fur, h.dark, 2);
+      ctx.strokeStyle = p.col.main; ctx.lineWidth = 3; // opaska
+      ctx.beginPath(); ctx.arc(hx, hy + 1, hr - 1, Math.PI * 1.15, Math.PI * 1.85, false); ctx.stroke();
+      if (away) return;
+      var ox = fx * 4, oy = fy * 2 + 2;
+      ellipsePath(hx + ox, hy + oy + 3, 6, 4.5); ctx.fillStyle = h.light; ctx.fill(); // pucołowate policzki
+      for (sd = -1; sd <= 1; sd += 2) { circle(hx + ox + sd * 4.2, hy + oy - 1.5, 2.8, '#141418'); circle(hx + ox + sd * 4.2 - 0.8, hy + oy - 2.5, 0.9, '#fff'); }
+      circle(hx + ox, hy + oy + 1.2, 1.8, '#3a2412');
+      ctx.fillStyle = '#fff'; ctx.fillRect(hx + ox - 1.5, hy + oy + 3.5, 3, 2.4);
+    };
+    if (away) { axe(); body(); head(); tail(); }
+    else { tail(); body(); axe(); head(); }
+  }
+  function fireSplash(s, hitE) { // kula ognia wybucha i parzy wrogów obok
+    burst(s.x, s.y, 14, '#ff8a1a', 170, 4);
+    for (var j = 0; j < enemies.length; j++) {
+      var e = enemies[j];
+      if (e === hitE || e.dead || e.spawnT > 0) continue;
+      var rr = s.splash + e.r;
+      if (dist2(s.x, s.y, e.x, e.y) < rr * rr) damageEnemy(e, 1, s.x, s.y, 120, s.p);
+    }
+  }
+
   function drawHeroShot(s) {
     var a = Math.atan2(s.vy, s.vx), k;
     var fc = s.p && s.p.col ? s.p.col.main : '#fff';
     ctx.save(); ctx.translate(s.x, s.y);
-    if (s.kind === 'shuriken') {
+    if (s.kind === 'fire') { // kula ognia z ognistym ogonem
+      ctx.rotate(a);
+      for (k = 4; k >= 1; k--) circle(-k * 5, Math.sin(time * 30 + k) * 1.5, 7 - k * 1.2, 'rgba(255,' + (90 + k * 25) + ',20,' + (0.55 - k * 0.1) + ')');
+      circle(0, 0, 9, 'rgba(255,120,20,0.45)'); circle(0, 0, 6, '#ff9a1a'); circle(1, -1, 3.2, '#fff3a0');
+    } else if (s.kind === 'shuriken') {
       ctx.rotate(s.rot);
       ctx.beginPath();
       for (k = 0; k < 8; k++) { var rr = k % 2 ? 2.8 : 9, ang = k / 8 * Math.PI * 2; ctx.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr); }
@@ -5110,12 +6300,13 @@
   // Broń dystansowa w łapach przez chwilę po strzale
   function drawHeroRanged(p, h, x, by, r) {
     var k = p.shotT / 0.25, c = Math.cos(p.face), s = Math.sin(p.face), kind = h.shot.kind, ch = p.charge || 0;
-    if (ch > 0 && kind !== 'bolt') {
+    if (ch > 0 && kind !== 'bolt' && kind !== 'fire') {
       if (kind === 'arrow') { drawHyBow(x, by + 2, p.face, r - 3, ch, true); return; }
       var back = 3 + ch * 7; // ręka cofa się do rzutu
       drawHeroShot({ x: x - c * back - s * r * 0.7, y: by - r * 0.45 - s * back * 0.5 + c * r * 0.4, vx: c, vy: s, kind: kind, rot: kind === 'javelin' ? 0 : time * (kind === 'shuriken' ? 6 : 0) + p.face, p: p });
       return;
     }
+    if (kind === 'fire') return; // Archibald czaruje kosturem: kula rośnie na jego końcu
     if (kind === 'bolt') { // kusza Witka
       var cx = x + c * (r + 4), cy = by + 3 + s * (r + 4) * 0.8;
       ctx.lineCap = 'round';
@@ -5175,6 +6366,11 @@
   }
 
   function drawProjectile(pr) {
+    if (pr.kind === 'rock') { // kamień Guźca
+      ellipsePath(pr.x, pr.y + 14, 8, 3); ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fill();
+      circle(pr.x, pr.y, 9, '#7d7a72', '#3a3833', 2); circle(pr.x - 3, pr.y - 3, 3, '#a5a198');
+      return;
+    }
     if (pr.kind === 'fire' || pr.kind === 'poison') { // kula ognia ważki / jad bazyliszka
       var fire = pr.kind === 'fire', fa = Math.atan2(pr.vy, pr.vx);
       var g = ctx.createRadialGradient(pr.x, pr.y, 1, pr.x, pr.y, 13);
@@ -5256,6 +6452,8 @@
     drawHazards();
     if (pools.length) drawPoolFx();
     if (castle && castle.gate.open) drawGateFloor();
+    if (cart && waveState !== 'travel') drawRoadFinish(false);
+    if (village && waveState !== 'travel') drawVillageGround();
     for (i = 0; i < marks.length; i++) {
       var mk = marks[i], k = 1 - mk.t / mk.max, rr = (isBossType(mk.type) ? 46 : 16) * (0.5 + k * 0.6);
       ctx.strokeStyle = 'rgba(255,60,60,' + (0.4 + 0.5 * Math.abs(Math.sin(time * 12))) + ')';
@@ -5292,7 +6490,14 @@
         }
         continue;
       }
-      if (te.type !== 'red') continue;
+      if (te.type === 'warthog') { // ostrzeżenie przed maczugą Guźca
+        if (te.atk === 'sweep') { ctx.beginPath(); ctx.moveTo(te.x, te.y); ctx.arc(te.x, te.y, WH_REACH, te.face - WH_ARC / 2, te.face + WH_ARC / 2, false); ctx.closePath(); }
+        else if (te.atk === 'smash') { ctx.beginPath(); ctx.arc(te.x + Math.cos(te.face) * WH_SMASH_OFF, te.y + Math.sin(te.face) * WH_SMASH_OFF, WH_SMASH_R, 0, Math.PI * 2); }
+        else continue;
+        ctx.fillStyle = 'rgba(255,40,40,' + (0.1 + 0.12 * pulse) + ')'; ctx.fill(); ctx.strokeStyle = 'rgba(255,60,60,0.7)'; ctx.lineWidth = 2; ctx.stroke();
+        continue;
+      }
+      if (aiOf(te) !== 'red') continue;
       var tsx = te.x + Math.cos(te.face) * SLAM_OFF, tsy = te.y + Math.sin(te.face) * SLAM_OFF;
       ctx.beginPath(); ctx.arc(tsx, tsy, SLAM_R, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(255,40,40,' + (0.12 + 0.12 * Math.abs(Math.sin(time * 10))) + ')'; ctx.fill();
@@ -5300,20 +6505,34 @@
     }
     var list = [];
     for (i = 0; i < pickups.length; i++) list.push({ y: pickups[i].y - 20, k: 0, o: pickups[i] });
-    for (i = 0; i < players.length; i++) list.push({ y: players[i].down ? players[i].y - 30 : players[i].y, k: 1, o: players[i] });
+    for (i = 0; i < players.length; i++) list.push({ y: (players[i].onCart && cart) ? cart.y + 21 + (players[i].y - cart.y) * 0.01 : (players[i].down ? players[i].y - 30 : players[i].y), k: 1, o: players[i] });
     if (king && waveState !== 'travel') list.push({ y: king.y, k: 5, o: king });
+    if (cart && waveState !== 'travel') {
+      list.push({ y: cart.y + 20, k: 6, o: cart });
+      for (i = 0; i < cart.horses.length; i++) list.push({ y: cart.horses[i].y, k: 7, o: cart.horses[i] });
+    }
+    for (i = 0; i < allies.length; i++) list.push({ y: allies[i].down ? allies[i].y - 20 : allies[i].y, k: 8, o: allies[i] });
     for (i = 0; i < enemies.length; i++) {
       var le = enemies[i], ly = le.y + (le.fly ? 30 : 0); // latające są wyżej
       if (castle && !le.fly && castleBand(le)) ly = castle.y1 + 2; // na drabinie albo w bramie: przed murem
       list.push({ y: ly, k: 2, o: le });
     }
-    for (i = 0; i < obstacles.length; i++) { var ob0 = obstacles[i]; list.push({ y: ob0.w ? ob0.y + ob0.h / 2 : ob0.y, k: 3, o: ob0 }); }
+    for (i = 0; i < obstacles.length; i++) { var ob0 = obstacles[i]; if (ob0.cartOb) continue; list.push({ y: ob0.w ? ob0.y + ob0.h / 2 : ob0.y, k: 3, o: ob0 }); }
     for (i = 0; i < slows.length; i++) if (slows[i].kind === 'bush') list.push({ y: slows[i].y + slows[i].r * 0.2, k: 4, o: slows[i] });
     list.sort(function (a, b) { return a.y - b.y; });
     for (i = 0; i < list.length; i++) {
       var lo = list[i].o, kind = lo.kind;
       if (list[i].k === 0) drawPickup(lo);
-      else if (list[i].k === 1) { drawPlayer(lo); if (lo.stoneT > 0) drawStone(lo); }
+      else if (list[i].k === 1) {
+        var lift = lo.onCart && cart; // na wozie stoi wyżej
+        if (lift) { ctx.save(); ctx.translate(0, -10); }
+        drawPlayer(lo); if (lo.stoneT > 0) drawStone(lo);
+        if (lo.carry) drawMouse(lo.x, lo.y - (lo.hero.top || 30) - 16, 1.1, true); // niesie myszkę
+        if (lift) ctx.restore();
+      }
+      else if (list[i].k === 6) drawWagon(lo);
+      else if (list[i].k === 7) drawHorse(lo);
+      else if (list[i].k === 8) drawLegionary(lo);
       else if (list[i].k === 5) drawKing(lo);
       else if (list[i].k === 2) {
         if (castle && lo.climbing) { // wspinaczka: tyłem do nas, kołysze się na szczeblach
@@ -5339,8 +6558,14 @@
       else if (kind === 'gate') drawGate(lo);
       else if (kind === 'ladder') drawLadder(lo);
       else if (kind === 'flag') drawFlag(lo);
+      else if (kind === 'pine') drawPine(lo);
+      else if (kind === 'house') drawHouse(lo);
+      else if (kind === 'whitetree') drawWhiteTree(lo);
+      else if (kind === 'ruinwall') drawRuinWall(lo);
+      else if (kind === 'tower') drawTower(lo);
       else drawBarricade(lo);
     }
+    if (cart && waveState !== 'travel') { drawRoadFinish(true); drawCartHint(); }
     for (i = 0; i < projectiles.length; i++) drawProjectile(projectiles[i]);
     for (i = 0; i < heroShots.length; i++) drawHeroShot(heroShots[i]);
     for (i = 0; i < particles.length; i++) {
@@ -5368,7 +6593,8 @@
         text(p.hero.short, x + 13, 17, 16, p.col.light, 'left');
         text(String(p.score), x + 182, 17, 15, '#ffd34d', 'right');
         for (var h = 0; h < MAXHP; h++) drawHeart(x + 22 + h * 19, 36, 7, h < p.hp);
-        if (!p.down) for (var am = 0; am < MAXAMMO; am++) drawAmmoIcon(x + 124 + am * 12, 36, am < p.ammo);
+        if (!p.down && p.hero.shot.inf) { circle(x + 140, 36, 6, '#ff9a1a', '#a34d00', 1.2); text('∞', x + 160, 37, 18, '#ffb040'); } // czary bez końca
+        else if (!p.down) for (var am = 0; am < MAXAMMO; am++) drawAmmoIcon(x + 124 + am * 12, 36, am < p.ammo);
         if (p.down && Math.floor(time * 3) % 2 === 0) text('POMOCY!', x + 182, 39, 13, '#ff6b6b', 'right');
       } else {
         hint(['Gracz ' + (slot + 1) + ':', { b: 'x' }, 'dołącz'], x + 80, 28, 13, 'rgba(255,255,255,0.45)');
@@ -5388,12 +6614,34 @@
       ctx.fillStyle = fl.hurtT > 0 ? '#ffffff' : '#f1c40f'; ctx.fillRect(fbx, 63, fbw * fl.hp / fl.maxhp, 8);
       text('FLAGA ZAMKU' + (castle.gate.open ? '  —  BRAMA ROZBITA!' : ''), W / 2, 67, 11, '#fff');
     }
+    if (cart && waveState !== 'travel') { // postęp drogi, czas i życie wozu
+      var pbx = 150, pbw = 380, prg = cart.dist / cart.goal;
+      ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(pbx - 3, 60, pbw + 6, 14);
+      ctx.fillStyle = '#6f5a36'; ctx.fillRect(pbx, 63, pbw, 8);
+      ctx.fillStyle = '#f1c40f'; ctx.fillRect(pbx, 63, pbw * prg, 8);
+      text('DO ZAGÓRZA: ' + Math.floor(prg * 100) + '%', pbx + pbw / 2, 67, 11, '#fff');
+      var tleft = Math.max(0, Math.ceil(cart.limit - cart.time)), tm = Math.floor(tleft / 60), ts = tleft % 60;
+      text('CZAS ' + tm + ':' + (ts < 10 ? '0' : '') + ts, pbx + pbw + 62, 67, 14, tleft < 15 && Math.floor(time * 4) % 2 ? '#ff5050' : '#fff');
+      var hbx = 650, hbw = 240;
+      ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(hbx - 3, 60, hbw + 6, 14);
+      ctx.fillStyle = cart.hurtT > 0 ? '#ffffff' : '#c0803a'; ctx.fillRect(hbx, 63, hbw * cart.hp / cart.maxhp, 8);
+      text('WÓZ I KONIE', hbx + hbw / 2, 67, 11, '#fff');
+    }
+    if (allies.length && waveState !== 'travel') {
+      ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(W / 2 - 150, 60, 300, 15);
+      text('LISI LEGION: ' + alliesUp() + ' / ' + allies.length + ' na nogach', W / 2, 67, 12, '#ffb36b');
+    }
+    if (village && waveState !== 'travel') {
+      var inside = 0; for (var vh = 0; vh < village.houses.length; vh++) inside += village.houses[vh].mice;
+      ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(W / 2 - 230, 60, 460, 15);
+      text('MYSZKI: uratowane ' + village.saved + ' z ' + village.total + '   w domach: ' + inside + (village.lost ? '   uciekły: ' + village.lost : ''), W / 2, 67, 12, '#fff');
+    }
     for (var i = 0; i < enemies.length; i++) {
       var e = enemies[i];
       if (!isBossType(e.type)) continue;
       var bw = 420, bx = W / 2 - bw / 2;
       ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(bx - 3, 60, bw + 6, 14);
-      ctx.fillStyle = e.type === 'archgull' ? '#2f8fe0' : (e.type === 'basilisk' ? '#4caf50' : '#e53935'); ctx.fillRect(bx, 63, bw * Math.max(0, e.hp) / e.maxhp, 8);
+      ctx.fillStyle = e.type === 'archgull' ? '#2f8fe0' : (e.type === 'basilisk' ? '#4caf50' : (e.type === 'warthog' ? '#b07a3a' : '#e53935')); ctx.fillRect(bx, 63, bw * Math.max(0, e.hp) / e.maxhp, 8);
       text(ETYPES[e.type].name, W / 2, 67, 11, '#fff');
     }
   }
@@ -5514,8 +6762,10 @@
 
   function renderGameOver() {
     ctx.fillStyle = 'rgba(0,0,0,' + Math.min(0.7, overTimer) + ')'; ctx.fillRect(0, 0, W, H);
-    text(castleLost ? 'ZAMEK ZDOBYTY!' : (kingLost ? 'KRÓL POKONANY!' : 'KONIEC GRY'), W / 2, 140, 56, '#ff6b6b');
+    text(castleLost ? 'ZAMEK ZDOBYTY!' : (kingLost ? 'KRÓL POKONANY!' : (cartLost === 'late' ? 'NIE ZDĄŻYLIŚCIE!' : (cartLost ? 'WÓZ ROZBITY!' : (villageLost ? 'POŻAR WYGRAŁ...' : 'KONIEC GRY')))), W / 2, 140, 56, '#ff6b6b');
     if (castleLost) text('Wrogowie zabrali flagę zza murów.', W / 2, 168, 18, '#ffd0d0');
+    else if (cartLost) text(cartLost === 'late' ? 'Czas minął, zanim wóz dojechał do Zagórza.' : 'Świnie rozbiły wóz. Następnym razem brońcie koni!', W / 2, 168, 18, '#ffd0d0');
+    else if (villageLost) text('Za mało myszek udało się wynieść z płonących domów.', W / 2, 168, 18, '#ffd0d0');
     else if (kingLost) text('Potwory dopadły króla. Następnym razem trzymajcie się blisko niego!', W / 2, 168, 18, '#ffd0d0');
     text('Dotarliście do fali ' + wave + (wave >= best ? '  — REKORD!' : '  (rekord: ' + best + ')'), W / 2, 195, 22, '#fff');
     var total = 0;
@@ -5537,7 +6787,8 @@
     var inGame = state === 'play' || state === 'pause' || state === 'gameover';
     ctx.save();
     if (shake > 0.5 && state === 'play') ctx.translate(rand(-shake, shake), rand(-shake, shake));
-    ctx.drawImage(inGame ? bg : lobbyBg, 0, 0);
+    if (inGame && cart) { var boff = Math.round(cart.dist) % W; ctx.drawImage(bg, -boff, 0); ctx.drawImage(bg, W - boff, 0); } // jedzie droga z lasem
+    else ctx.drawImage(inGame ? bg : lobbyBg, 0, 0);
     if (inGame) { renderWorld(); if (land.dark && waveState !== 'travel') renderDark(); }
     ctx.restore();
     if (inGame) { renderHUD(); renderBanner(); }

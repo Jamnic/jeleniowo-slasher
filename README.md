@@ -74,6 +74,8 @@ Postać wybiera się w menu gałką albo krzyżakiem w lewo/prawo. Dwoje dzieci 
 | Jeleń | miecz dwuręczny | oszczepy (przebijają do 3 hien) | największy, wolniejsze, ale podwójnie mocne i szerokie cięcia |
 | Żabka Rzekotka | szpada | shurikeny (bardzo często) | długie, wąskie pchnięcia na duży zasięg: łapka ze szpadą wysuwa się do przodu i wraca |
 | Kotka Łatka | dwa sztylety, skórzany pancerz | dwa noże naraz | podrzuca sztylety, które wracają jej do łapek; obrót: sztylety krążą dookoła niej |
+| Królik Archibald | kostur (słaby cios) | kule ognia **bez końca** | czarodziej w spiczastym kapeluszu; kula ognia parzy też wrogów obok |
+| Wiewiór Piotrek | toporek (słaby cios) | bardzo mocne strzały z łuku (5 strzał) | strzała przebija dwóch wrogów i mocno odrzuca |
 
 **Strzały:** każdy bohater ma najwyżej 5 strzałów (strzałki obok serduszek). Nowe zdobywa się ze strzelców: żółta hiena, błękitna mewa i ognista ważka zawsze, a szara hiena, szara mewa i komar czasem zostawiają **kołczan** (+3). Kołczany są też w skrzyniach na statku. Kołczan leci do najbliższego gracza, któremu brakuje strzał.
 
@@ -153,4 +155,12 @@ Po każdej pokonanej fali wszyscy wracają do gry. Co 4. fala jest wielka bitwa:
 ## Zmiany w grze
 
 Cała gra jest w `game.js` (celowo w starym JavaScripcie ES5, bo przeglądarka PS4 ma stary silnik).
-Po zmianie podbij numer w `index.html` (`game.js?v=17` itd.), żeby PS4 nie wzięło starej wersji z pamięci.
+Po zmianie podbij numer w `index.html` (`game.js?v=18` itd.), żeby PS4 nie wzięło starej wersji z pamięci.
+
+## Nowe plansze i boss (wersja 18)
+
+- **Droga na Zagórzu** (fala 11): wóz z dwoma końmi jedzie przez gęsty las tylko wtedy, gdy ktoś na nim stoi. Trzeba dojechać do mety przed końcem czasu. Świnie z włóczniami i dzidami, knury z pałami i odyńce z morgenszternami atakują wóz i konie.
+- **Bitwa!** (fala 18): bohaterowie walczą razem z Lisim Legionem przeciw hordzie świń. Rannego legionistę podnosi się, stojąc przy nim.
+- **Białe Drzewo** (fala 19): domy myszek płoną. Trzeba stanąć w drzwiach, wynieść myszkę i zanieść ją na bezpieczną łąkę. Trzeba uratować co najmniej połowę myszek.
+- **Guziec Dwa Kły** (boss, fala 20, Ruiny Zamku): bije olbrzymią maczugą (zamach i uderzenie w ziemię), rzuca kamieniami i woła świnie. Przed kamieniami można schować się za murami.
+- Na mapie wyprawy zamiast kryształu widać twarz bossa.
