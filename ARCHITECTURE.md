@@ -12,7 +12,7 @@ Zasady gry i sterowanie są w `README.md`; tutaj jest opisane, **jak to jest zbu
     Po każdej zmianie kod jest sprawdzany parserem `acorn` z `ecmaVersion: 5`.
   - **Bez bibliotek, bez plików graficznych i dźwiękowych**: wszystko jest rysowane kodem na Canvas 2D,
     a dźwięki i muzyka są generowane przez WebAudio.
-  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=16`).
+  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=17`).
 
 ## Pliki
 

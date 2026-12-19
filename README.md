@@ -153,4 +153,4 @@ Po każdej pokonanej fali wszyscy wracają do gry. Co 4. fala jest wielka bitwa:
 ## Zmiany w grze
 
 Cała gra jest w `game.js` (celowo w starym JavaScripcie ES5, bo przeglądarka PS4 ma stary silnik).
-Po zmianie podbij numer w `index.html` (`game.js?v=16` itd.), żeby PS4 nie wzięło starej wersji z pamięci.
+Po zmianie podbij numer w `index.html` (`game.js?v=17` itd.), żeby PS4 nie wzięło starej wersji z pamięci.

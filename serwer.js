@@ -19,6 +19,7 @@ var crypto = require('crypto');
 var os = require('os');
 var cp = require('child_process');
 
+var BUILD = String(Date.now()); // pady przeładowują się, gdy serwer ruszy od nowa (nowa wersja strony)
 var PORT = parseInt(process.argv[2] || process.env.PORT || '8080', 10);
 var NO_OPEN = process.argv.indexOf('--no-open') >= 0;
 var DIR = __dirname;
@@ -153,7 +154,7 @@ server.on('upgrade', function (req, socket) {
       }
       var m; try { m = JSON.parse(String(data)); } catch (e) { return; }
       if (m.t === 'info' && c === mainHost()) {
-        for (var id in pads) pads[id].c.send(JSON.stringify({ t: 'me', st: m.st, diff: m.diff, p: (m.pads && m.pads[id]) || null }));
+        for (var id in pads) pads[id].c.send(JSON.stringify({ t: 'me', st: m.st, diff: m.diff, hidden: !!m.hidden, cast: m.cast !== false, p: (m.pads && m.pads[id]) || null }));
       }
     }, function (c) {
       var i = hosts.indexOf(c);
@@ -186,7 +187,7 @@ server.on('upgrade', function (req, socket) {
       console.log('Pad ' + cid + ' rozłączony.');
     }
   });
-  if (pc) { pads[cid] = { c: pc, view: false }; console.log('Pad ' + cid + ' połączony (' + (req.socket.remoteAddress || '') + ').'); }
+  if (pc) { pc.send(JSON.stringify({ t: 'hello', v: BUILD, host: hosts.length > 0 })); pads[cid] = { c: pc, view: false }; console.log('Pad ' + cid + ' połączony (' + (req.socket.remoteAddress || '') + ').'); }
 });
 
 server.on('error', function (e) {

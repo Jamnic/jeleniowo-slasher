@@ -546,7 +546,7 @@
   // Sieć domowa (wersja na komputer, server.js): telefony i inne komputery jako pady.
   // Serwer wstawia do strony window.JELENIOWO_LAN; na GitHub Pages ani na PS4 bez serwera nic tu się nie dzieje.
   // ---------------------------------------------------------------------------
-  var net = { on: !!window.JELENIOWO_LAN, ws: null, pads: {}, urls: [], view: 0, frameT: 0, infoT: 0, busy: false };
+  var net = { on: !!window.JELENIOWO_LAN, ws: null, pads: {}, urls: [], view: 0, frameT: 0, infoT: 0, busy: false, busyT: 0, cv: null, last: null };
   var NET_BTNS = ['atk', 'sp', 'dash', 'shot', 'opt', 'tri', 'l2', 'r2'];
   function netConnect() {
     if (!net.on || !window.WebSocket) return;
@@ -573,6 +573,11 @@
     ws.onerror = function () {};
   }
   netConnect();
+  // Schowane okno (zminimalizowane, inna karta) wstrzymuje pętlę gry — wtedy co sekundę mówimy padom, co się dzieje
+  setInterval(function () {
+    if (!net.ws || net.ws.readyState !== 1 || !document.hidden) return;
+    try { net.ws.send(JSON.stringify({ t: 'info', st: state, diff: diff, pads: net.last || {}, hidden: true, cast: !!canvas.toBlob })); } catch (e) {}
+  }, 1000);
   function netNum(v, a) { v = +v; return isNaN(v) ? 0 : clamp(v, -a, a); }
   function pollNet() {
     for (var id in net.pads) {
@@ -603,18 +608,24 @@
         if (String(p.src).indexOf('net') !== 0) continue;
         info[p.src.slice(3)] = { name: p.hero.short, col: p.col.main, hp: p.hp, max: MAXHP, ammo: p.ammo, down: !!p.down };
       }
-      try { ws.send(JSON.stringify({ t: 'info', st: state, diff: diff, pads: info })); } catch (e) {}
+      net.last = info;
+      try { ws.send(JSON.stringify({ t: 'info', st: state, diff: diff, pads: info, hidden: false, cast: !!canvas.toBlob })); } catch (e) {}
     }
+    if (net.busy) { net.busyT += dt; if (net.busyT > 1) net.busy = false; } // zgubione wywołanie toBlob nie blokuje obrazu
     if (net.view > 0 && canvas.toBlob) {
       net.frameT -= dt;
-      if (net.frameT <= 0 && !net.busy && ws.bufferedAmount < 200000) {
+      if (net.frameT <= 0 && !net.busy && ws.bufferedAmount < 150000) {
         net.frameT = 0.066; // ok. 15 klatek na sekundę
-        net.busy = true;
+        net.busy = true; net.busyT = 0;
+        // mniejszy obraz (640x360) — mniej danych przez wifi, telefon i tak ma mały ekran
+        if (!net.cv) { net.cv = document.createElement('canvas'); net.cv.width = 640; net.cv.height = 360; }
+        var src = canvas;
+        try { net.cv.getContext('2d').drawImage(canvas, 0, 0, 640, 360); if (net.cv.toBlob) src = net.cv; } catch (e4) {}
         try {
-          canvas.toBlob(function (b) {
+          src.toBlob(function (b) {
             net.busy = false;
             if (b && net.ws && net.ws.readyState === 1) { try { net.ws.send(b); } catch (e3) {} }
-          }, 'image/jpeg', 0.6);
+          }, 'image/jpeg', 0.55);
         } catch (e2) { net.busy = false; }
       }
     }

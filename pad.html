@@ -39,7 +39,7 @@
     try { localStorage.setItem('jeleniowo_cid', cid); } catch (e2) {}
   }
 
-  var ws = null, connected = false, me = null, gstate = '', viewOn = true, lastHp = -1, flash = 0, lastFrame = 0, viewSince = 0;
+  var ws = null, connected = false, me = null, gstate = '', viewOn = true, lastHp = -1, flash = 0, lastFrame = 0, viewSince = 0, lastMe = 0, frames = 0, badFrames = 0, hostHidden = false, hostCast = true, build = '';
   var keys = {}, touches = {}, stickT = null, latch = {}, touchOn = false;
   var lastJs = '', lastSend = 0, curUrl = null;
   // obraz gry na padzie: domyślnie włączony, wybór zapamiętany na urządzeniu
@@ -87,7 +87,12 @@
     ws.onmessage = function (ev) {
       if (typeof ev.data !== 'string') { showFrame(ev.data); return; }
       var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (m.t === 'hello') {
+        if (build && m.v && build !== m.v) { location.reload(); return; } // serwer uruchomiony od nowa: świeża strona pada
+        build = m.v || build;
+      }
       if (m.t === 'me') {
+        lastMe = Date.now(); hostHidden = !!m.hidden; hostCast = m.cast !== false;
         gstate = m.st || '';
         me = m.p;
         if (me && lastHp >= 0 && me.hp < lastHp) { flash = 0.4; try { if (navigator.vibrate) navigator.vibrate(120); } catch (e3) {} }
@@ -111,7 +116,9 @@
     lastFrame = Date.now();
     var url = URL.createObjectURL(blob), old = curUrl;
     curUrl = url;
+    frames++;
     img.onload = function () { if (old) URL.revokeObjectURL(old); };
+    img.onerror = function () { badFrames++; };
     img.src = url;
   }
   connect();
@@ -265,8 +272,15 @@
     ctx.strokeStyle = col; ctx.lineWidth = 6; ctx.strokeRect(3, 3, w - 6, h - 6);
     if (viewOn && connected && Date.now() - lastFrame > 1500) { // obraz jeszcze nie przyszedł albo przestał przychodzić
       ctx.fillStyle = '#000'; ctx.fillRect(6, 6, w - 12, h - 12);
+      var why = '';
+      if (Date.now() - lastMe > 2500) why = 'Gra na komputerze nie jest otwarta — otwórz ją (http://localhost:' + (location.port || '80') + '/).';
+      else if (hostHidden) why = 'Okno gry na komputerze jest schowane albo zminimalizowane — pokaż je na ekranie.';
+      else if (!hostCast) why = 'Przeglądarka z grą nie umie wysyłać obrazu (np. PS4) — patrz na jej ekran.';
+      else if (badFrames) why = 'Obraz przychodzi, ale telefon nie umie go pokazać (' + badFrames + ' błędów).';
+      else if (Date.now() - viewSince > 4000) why = 'Obraz nie dochodzi. Sprawdź, czy okno gry na komputerze jest widoczne.';
       text('Czekam na obraz gry…', w / 2, h / 2 - 14 * u, 20 * u, '#ffe066');
-      if (Date.now() - viewSince > 4000) text('Okno gry na komputerze musi być otwarte i widoczne (nie zminimalizowane).', w / 2, h / 2 + 16 * u, 13 * u, '#ddd');
+      if (why) text(why, w / 2, h / 2 + 16 * u, 13 * u, '#ddd');
+      text('klatki: ' + frames, w / 2, h / 2 + 40 * u, 11 * u, 'rgba(255,255,255,0.5)');
     }
 
     // kto gra i ile ma życia
