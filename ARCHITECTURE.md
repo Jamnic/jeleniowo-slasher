@@ -12,14 +12,14 @@ Zasady gry i sterowanie są w `README.md`; tutaj jest opisane, **jak to jest zbu
     Po każdej zmianie kod jest sprawdzany parserem `acorn` z `ecmaVersion: 5`.
   - **Bez bibliotek, bez plików graficznych i dźwiękowych**: wszystko jest rysowane kodem na Canvas 2D,
     a dźwięki i muzyka są generowane przez WebAudio.
-  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=10`).
+  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=15`).
 
 ## Pliki
 
 | Plik                       | Rola                                                                               |
 |----------------------------|------------------------------------------------------------------------------------|
 | `index.html`               | canvas `#game` i `<script src="game.js?v=N">`                                      |
-| `game.js`                  | cała gra (~3100 linii, jedna funkcja IIFE)                                         |
+| `game.js`                  | cała gra (~4000 linii, jedna funkcja IIFE)                                         |
 | `serwer.js`, `uruchom.bat` | lokalny serwer Node na porcie 8080 (bez cache, wypisuje adresy IP w sieci domowej) |
 | `README.md`                | instrukcja dla graczy: sterowanie, postacie, wrogowie, krainy                      |
 | `ARCHITECTURE.md`          | ten plik                                                                           |
@@ -34,9 +34,13 @@ Zasady gry i sterowanie są w `README.md`; tutaj jest opisane, **jak to jest zbu
 2. **`HEROES`**: dane 5 postaci: Kotek Witek, Myszoskoczek Leon, Jeleń, Żabka Rzekotka, Kotka Łatka.
    Każda ma `kind` (wybiera funkcję rysującą), rozmiar, prędkość, parametry ciosu
    (`atkTime`, `atkCd`, `reach`, `arc`, `dmg`, `kb`, `style`) oraz `shot`
-   (rodzaj pocisku, prędkość, obrażenia, czas ładowania `charge`, `pierce`, `n`, `spread`).
+   (rodzaj pocisku, prędkość, obrażenia, odstęp `cd`, `pierce`, `n`, `spread`).
    Łatka to `kind: 'cat'` z flagą `rogue` (czarne futro, skórzany pancerz, opaska, sztylety).
-3. **`ETYPES`**: wrogowie: hieny `grey`, `blue`, `yellow`, `red` oraz `boss` (Sęp Czarnoksiężnik).
+3. **`ETYPES`**: wrogowie: hieny `grey`, `blue`, `yellow`, `red`, boss `boss` (Sęp Czarnoksiężnik),
+   ptaki `gull`, `xbow`, `flamingo`, `pelican` i boss `archgull` (Arcymewa), owady `mosquito`, `dragonfly`, `spider`
+   i boss `basilisk` (Bazyliszek). Flaga `fly` (szara mewa, komar, ważka) oznacza,
+   że postać lata: omija ją `pushOut` i spowolnienie terenu. `isBossType`, `bossTypeFor(fala)` (bossowie na zmianę)
+   i `BOSS_NAMES`. Stałe spowolnienia: `WATER_SLOW`, `BUSH_SLOW`, `RUBBLE_SLOW`.
 4. **Dźwięk (`SND`)**: krótkie efekty z syntezatora (`sfx`).
 5. **Muzyka**: sekwencer z wyprzedzeniem 0,25 s, trzy utwory (`menu`, `battle`, `boss`).
    Włączanie i wyłączanie kwadratem; ustawienie zapisane w `localStorage` (`jeleniowo_music`).
@@ -47,8 +51,9 @@ Zasady gry i sterowanie są w `README.md`; tutaj jest opisane, **jak to jest zbu
    - Sztuczka z `history.pushState`, żeby Kółko nie działało w przeglądarce PS4 jak „wstecz”.
 7. **Stan gry**: `state` przyjmuje wartości `lobby | test | play | pause | gameover`. W trakcie gry `waveState`
    to `intro | fight | clear | travel`.
-8. **Gracze**: `updatePlayer` obsługuje ruch, woda, cios, obrót (□), unik i strzał.
-   Strzał ładuje się przez przytrzymanie △/L1 (`p.charge`) i kosztuje 1 z 5 strzał (`p.ammo`).
+8. **Gracze**: `updatePlayer` obsługuje ruch (spowolnienie z `terrainAt`, znoszenie przez fale `seaDrift`), cios, obrót (□), unik i strzał.
+   Strzał leci od razu po △/L1 (odstęp `p.shotCd` = `shot.cd`) i kosztuje 1 z 5 strzał (`p.ammo`). `p.stoneT`
+   (spojrzenie bazyliszka) mocno spowalnia, `drawStone` rysuje kamienną skorupę.
    Dalej `playerHits` (trafienia bronią w hieny, barykady i pociski), `heroShots` z `updateHeroShots`
    oraz `damageEnemy`, `killEnemy` i `dropPickup` (serca, monety, kołczany).
 9. **Wrogowie**: `updateEnemy` z zachowaniem dla każdego typu:
@@ -56,16 +61,54 @@ Zasady gry i sterowanie są w `README.md`; tutaj jest opisane, **jak to jest zbu
    - niebieska: szabla;
    - żółta: łuk, chowa się za barykadą (`archerSpot`);
    - czerwona: młot i uderzenie w ziemię;
-   - boss: czary (pierścień kul, seria kul, przywołanie hien) i nurkowanie w locie.
+   - boss: czary (pierścień kul, seria kul, przywołanie hien) i nurkowanie w locie;
+   - szara mewa (`gull`): krąży (`orbit`), `wind` (linia ostrzegawcza), `dive` (szybki lot, `diveHit` pilnuje jednego trafienia), `rest`;
+   - błękitna mewa (`xbow`): jak żółta hiena, ale bełty (`bolt`) z dalszej odległości i dłuższe ładowanie (`throw`);
+   - flaming: jak niebieska hiena (`wind` → `strike`), topór;
+   - pelikan: `wind` → `strike` halabardą (`HALB_REACH`, `HALB_ARC`), ostrzeżenie: czerwony wycinek koła;
+   - Arcymewa: włócznia z muszlą (`wind` -> `thrust` z doskokiem, seria `combo`, `SPEAR_REACH`/`SPEAR_ARC`), czary w
+     kolejności: deszcz kropli (`hazards` z `kind: 'drop'`), gejzery, deszcz, przywołanie szarych mew.
+   - Obrona zamku: wrogowie z `CASTLE_STORM` dostają cel z `castleTarget`: bohater obok, punkt drogi (`navPoint`,
+     `r: -200`, `nav`/`fake`, więc nikt go nie atakuje), brama (`gate`) albo flaga. `e.route` (z `pickRoute`) to
+     wejście: 0 = brama, dalej drabiny; `e.climb` = właśnie wspina się w górę. `enemyStrike`/`enemySlam` rąbią też
+     bramę (`damageGate`). `updateCastle`: stawianie drabin, zrywanie flagi, przegrana (`castleLost`).
+   - komar (`mosquito`): ten sam kod co szara mewa (`case 'gull': case 'mosquito':`, zmienna `mq`), bliżej i krócej;
+   - ognista ważka (`dragonfly`): trzyma dystans, `wind` → kule `fire` (od fali 14 trzy), potem `rest` (wisi w miejscu);
+   - pająk (`spider`): `wind` → `strike` z serią `combo` (3–4 ciosy `enemyStrike`);
+   - Bazyliszek (`basilisk`): `wind` z `e.atk` = `gaze` (stożek `GAZE_REACH`/`GAZE_ARC`, ustawia `p.stoneT`), `tail`
+     (krąg wokół), `spit` (wachlarz kul `poison`), `summon` (pająki i komary); potem `rest`.
+   - Obrona króla: `king` (obiekt z `king: true`, `makeKing`, `updateKing`, `hurtKing`, `kingLost`). Król ucieka od
+     wrogów i pocisków, trzyma się drużyny i unika ścian. Na czas ruchu wrogów, pocisków i czarów `updatePlay`
+     dokłada go na koniec `players` (wtedy `nearestPlayer`, ciosy i pociski działają na niego jak na bohatera),
+     a potem zdejmuje. `hurtPlayer` przekazuje go do `hurtKing`. Część wrogów ma `huntKing`.
+   - Tarcza Witka: `shieldBlocks`/`showBlock` (`SHIELD_ARC`), działa na pociski, nurkujące mewy i cięcia z `dmg < 2`.
 
-   Wspólne dla wszystkich: omijanie przeszkód (`blockT`, `slideDir`) i spowolnienie w wodzie.
+   Wspólne dla wszystkich: omijanie przeszkód (`blockT`, `slideDir`) i spowolnienie terenu (`terrainAt`).
 10. **Aktualizacja stanów**: `updateLobby`, `updatePause`, `updatePlay` (pociski, znajdźki, fale, przejście `travel`).
-11. **Krainy**: `LANDS` to 4 krainy w kółko: Królewskie Łąki, Rzeczka Jeleniówka, Hienowy Las, Obóz Hien.
-    Boss przychodzi co 4. falę (`isBoss`).
+11. **Krainy**: `LANDS` to 10 krain: Królewskie Łąki, Rzeczka Jeleniówka, Hienowy Las, Obóz Hien
+    (krainy hien), Mewie Skały, Statek, Złota Dolina, Krecie Wybrzeże (flaga `gulls`: `buildWave` zamienia
+    hieny na mewy według `GULL_OF`; od fali 9 ok. 25% wrogów jest z drugiej drużyny), Żabie Bagna i Czarne Moczary
+    (flaga `bugs`: owady według `INSECT_OF`). Kolejność w 16-falowej wyprawie daje `ROUTE` w `landDef`
+    (-1 = specjalna kraina: `CASTLE_LAND` albo `RUINS_LAND`). Flaga `king` (Hienowy Las, Złota Dolina) = obrona króla.
+    Boss co 4. falę (`isBoss`); `bossTypeFor` daje po kolei `boss`, `archgull`, `castle`, `basilisk`.
+    - Żabie Bagna: `pools` (elipsy; `poison` = jadowita, parzy w `updatePlay`), przeszkody `willow` i `mushroom`.
+    - Czarne Moczary (`marsh`): `islands`; poza wyspami `terrainAt` zwraca `swamp` (spowolnienie 0,6).
+    - Ruiny (`ruins`, `dark`): kolumny `column`, skrzynie `chest` (do rozbicia, w środku skarb). `renderDark`
+      zaciemnia świat osobnym canvasem `darkCv` z dziurami światła wokół bohaterów (pochodnie), kul ognia i strzał;
+      na wierzch rysuje pochodnie, oczy bazyliszka i ostrzeżenia przed jego atakami.
+    - Obrona zamku (`isCastle`, `CASTLE_LAND` zamiast zwykłej krainy): `castle` = { `y0`, `y1` (mur), `gate`, `ladders`,
+      `entries`, `flag` }. Mur to prostokąty `wall`; brama i drabiny to prostokąty z polem `open` (otwarte nie blokują
+      w `pushOut`). Prostokąty do rozbicia mają `breakable` (barykady, skrzynie). Drabinę przewraca `knockLadder`.
+    - Przeszkody w `obstacles`: prostokątne mają pole `w` (barykada, skrzynia: da się rozbić, nie zatrzymują pocisków),
+      okrągłe mają `r` (drzewo, drzewo owocowe `fruittree` z polem `fruit`, kamień, beczka, maszt, kretowisko).
+    - `slows`: krzaki (`bush`, rysowane z sortowaniem po `y`) i kamyki (`rubble`, w tle) tylko spowalniają.
+    - Krecie Wybrzeże: `sea` i `seaT`; `updateSea` liczy wysokość fali (`surgeAt`, okres `SEA_PERIOD`) i `drift`,
+      `shoreY` daje linię brzegu, `drawSea` rysuje morze co klatkę.
     - `buildLand(n)` losuje teren deterministycznie z ziarna zależnego od numeru fali: drzewa, kamienie,
       strumyk z mostem i barykady. Rysuje tło do osobnego canvasu `bg` tylko raz na krainę.
-    - `pushOut` odpowiada za kolizje, `projectileBlocked` za drzewa i kamienie zatrzymujące pociski.
-    - `renderTravel` rysuje mapę „Wyprawa” między falami.
+    - `pushOut` odpowiada za kolizje, `projectileBlocked` zwraca przeszkodę, która zatrzymała pocisk.
+    - `renderTravel` rysuje mapę „Wyprawa” między falami: drużyna wybiera krainę (`travelSel`, lewo / prawo),
+      bohaterowie idą po mapie (`travelPos`), X potwierdza (`travelWant` → `travelGo`, potem `travelOutT`).
 12. **Rysowanie**: pomocnicze (`circle`, `ellipsePath`, `text`, ikony przycisków PS), postacie
     (`weaponPose`, `drawBlade`, funkcje każdego bohatera), hieny (humanoidalne: tułów, 2 nogi, 2 łapy, irokez,
     broń wg typu), sęp (`drawVulture`), pociski (`drawProjectile`, `drawHeroShot`), sceny
@@ -82,6 +125,9 @@ Skrypty pomocnicze leżały w folderze tymczasowym sesji, poza repozytorium, i m
   żeby nie było wyjątków, i wypisuje stan (fala, kraina, HP, strzały, boss).
 - **Podglądy PNG** przez `@napi-rs/canvas`: menu, każda kraina, mapa wyprawy, arkusze póz hien, sępa i bohaterów
   (kierunki, cios, obrót, ładowanie).
+  Arkusz ptaków: 7 typów × 6 póz (4 kierunki, `wind`, atak).
+- **Skoki do krain**: symulacja z funkcjami `__jump(fala)`, `__god()` (nieśmiertelni gracze) i `__killAll()`;
+  sprawdza, czy każda kraina mew da się ukończyć bez utykania wrogów za skałami (70–100 s z losowymi botami).
 - **Test muzyki** z udawanym `AudioContext`: liczenie zaplanowanych nut i przełączanie kwadratem.
 - **Ograniczenie**: nikt nie słyszał muzyki na prawdziwym urządzeniu, a wydajności na PS4 nie dało się zmierzyć lokalnie.
 
@@ -101,6 +147,19 @@ Skrypty pomocnicze leżały w folderze tymczasowym sesji, poza repozytorium, i m
 10. Strzał ładowany przytrzymaniem przycisku; Łatka podrzuca sztylety wracające do łapek, a jej obrót
     to krążące sztylety.
 11. Wyłączone automatyczne włączanie pełnego ekranu po kliknięciu (na PS4 przyciski wyrzucały z gry do przeglądarki).
+12. Grzywy hien rysowane za uszami i pod hełmem. Rzeka mocniej spowalnia, nowe krzaki spowalniają.
+    Mewy po pokonaniu Sępa (szara ze sztyletem, błękitna z kuszą, flaming z toporem, pelikan z halabardą),
+    boss Arcymewa z magią wody, 4 nowe krainy: Mewie Skały, Statek, Złota Dolina, Krecie Wybrzeże.
+13. Obrona zamku co trzecią wielką bitwę (mur, brama, drabiny, flaga). Tarcza Witka blokuje więcej,
+    szable Leona wygięte w drugą stronę, szpada Rzekotki przesuwa się w pchnięciu zamiast się wydłużać.
+    Arcymewa walczy włócznią z muszlą i zrzuca deszcz kropli z nieba (już nie kopiuje Sępa).
+14. Debug: skok między krainami L1 / R1 (później zastąpiony wyborem krainy na mapie wyprawy).
+15. Poziomy trudności `DIFF` (`diff`, `changeDiff`, `scaleQueue`): L2 / R2 w każdym stanie gry; skalują życie, szybkość
+    i liczbę wrogów, a na łatwych część ciosów tylko odpycha (`soft`), na bardzo trudnym czasem bije za 2 (`hard`).
+16. Wybór krainy na mapie wyprawy (lewo / prawo, X). Wspinaczka po drabinach widoczna przed murem, rozbita brama
+    bez szarego bloku, oczy ptaków widoczne z boku. Strzał znów bez ładowania (z limitem strzał), krety zniknęły.
+17. Owady (komar, ognista ważka, pająk), boss Bazyliszek w ciemnych ruinach, krainy Żabie Bagna i Czarne Moczary,
+    obrona króla w Hienowym Lesie i Złotej Dolinie.
 
 ## Znane problemy i plany
 
@@ -112,7 +171,10 @@ Skrypty pomocnicze leżały w folderze tymczasowym sesji, poza repozytorium, i m
   3. mniejsza rozdzielczość rysowania (np. 640×360), skalowana do ekranu;
   4. postacie i hieny rysowane raz do pamięci w kilku pozach, a potem tylko wklejane;
   5. lżejsze efekty: HUD odświeżany tylko przy zmianie, napisy bez obrysu, mniej cząsteczek, bez poświat
-     (`createRadialGradient`).
+     (`createRadialGradient`). Najcięższa jest ciemność w ruinach (`renderDark`: drugi canvas i gradienty co klatkę).
   - Szybka diagnoza: wyłączyć muzykę (□ w menu) i sprawdzić, czy przestaje mulić.
-- Nie wiadomo, czy przeglądarka PS4 przekazuje do gry przycisk OPTIONS i kilka padów naraz.
-  Do sprawdzenia służy ekran „test pada” (L1+R1 w menu).
+- **Sprawdzone na PS4 (oprogramowanie 14): przeglądarka nie przekazuje padów do strony.** Przyciski obsługują
+  samą przeglądarkę (trójkąt: wpisywanie adresu, kwadrat: pełny ekran, kółko: anuluj), a gra widzi tylko menu.
+  Na PS4 w przeglądarce nie da się więc grać padami. Rozważane wyjścia: komputer lub laptop podłączony
+  do telewizora z padami DualShock 4 (Chrome/Edge obsługują Gamepad API) albo telefony jako kontrolery
+  przez `serwer.js` i WebSocket.
