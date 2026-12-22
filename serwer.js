@@ -30,6 +30,7 @@ var FILES = {
   '/index.html': ['index.html', 'text/html; charset=utf-8'],
   '/game.js': ['game.js', 'application/javascript; charset=utf-8'],
   '/config.js': ['config.js', 'application/javascript; charset=utf-8'],
+  '/logika.js': ['logika.js', 'application/javascript; charset=utf-8'],
   '/pad': ['pad.html', 'text/html; charset=utf-8'],
   '/pad.html': ['pad.html', 'text/html; charset=utf-8']
 };

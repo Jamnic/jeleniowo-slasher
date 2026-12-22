@@ -9,20 +9,22 @@ Zasady gry i sterowanie są w `README.md`; tutaj jest opisane, **jak to jest zbu
 - Docelowa platforma: **przeglądarka internetowa PS4** (oprogramowanie 14). Ma stary silnik WebKit i słaby procesor.
 - Z tego wynikają twarde zasady:
   - **Tylko ES5**: `var` i `function`; bez `let`, `const`, funkcji strzałkowych, klas i template stringów.
-    Po każdej zmianie kod jest sprawdzany parserem `acorn` z `ecmaVersion: 5`.
+    Po każdej zmianie kod (`logika.js`, `game.js`, skrypty w HTML) jest sprawdzany parserem `acorn` z `ecmaVersion: 5`.
   - **Bez bibliotek, bez plików graficznych i dźwiękowych**: wszystko jest rysowane kodem na Canvas 2D,
     a dźwięki i muzyka są generowane przez WebAudio.
-  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=19`; ten sam numer przy `config.js` w `index.html` i `pad.html`).
+  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=20`, także dla `logika.js`; ten sam numer przy `config.js` w `index.html` i `pad.html`).
 
 ## Pliki
 
 | Plik                       | Rola                                                                               |
 |----------------------------|------------------------------------------------------------------------------------|
-| `index.html`               | canvas `#game`, `config.js` i `game.js`; link z kodem (`#ABCD`, `?ABCD`) przekierowuje do `pad.html#ABCD` |
+| `index.html`               | canvas `#game`, `config.js`, `logika.js` i `game.js`; link z kodem (`#ABCD`, `?ABCD`) przekierowuje do `pad.html#ABCD` |
 | `config.js`                | `window.JELENIOWO_RELAY`: adres przekaźnika do gry przez internet (pusty = wyłączona) |
 | `404.html`                 | GitHub Pages: `/jeleniowo-slasher/ABCD` przekierowuje do `pad.html#ABCD`, inne nieznane adresy do gry |
 | `przekaznik/`              | przekaźnik do gry przez internet: Cloudflare Worker + Durable Object na pokój (`worker.js`, `wrangler.toml`) |
-| `game.js`                  | cała gra (~4000 linii, jedna funkcja IIFE)                                         |
+| `logika.js`                | logika gry bez przeglądarki (~2400 linii, zmienne globalne): bohaterowie, wrogowie, fale, krainy, zderzenia, sterowanie w `sources` |
+| `game.js`                  | przeglądarka (~4700 linii, jedna funkcja IIFE): rysowanie, dźwięk, muzyka, pady/klawiatura/dotyk, sieć, pętla gry |
+| `testy/logika.js`          | `node testy/logika.js`: logika w pustym środowisku Node, bot przechodzi 36 krain, sprawdza dźwięki i brak odwołań do przeglądarki |
 | `serwer.js`, `uruchom.bat` | wersja na komputer: serwer Node (tylko wbudowane moduły) na porcie 8080, bez cache, wypisuje adresy w sieci domowej, otwiera przeglądarkę; WebSocket `/ws` łączy grę z padami (też pokoje z kodem, jak przekaźnik) |
 | `pad.html`                 | strona pada dla telefonu / drugiego komputera (dotyk, klawiatura, pad, podgląd obrazu)  |
 | `README.md`                | instrukcja dla graczy: sterowanie, postacie, wrogowie, krainy                      |
@@ -39,7 +41,25 @@ Zasady gry i sterowanie są w `README.md`; tutaj jest opisane, **jak to jest zbu
 wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node serwer.js` i
 `http://localhost:8080/?relay=ws://localhost:8080` (pad dostaje link z tym samym `?relay=`); przekaźnik lokalnie: `npx wrangler dev`.
 
-## Budowa `game.js` (sekcje w kolejności w pliku)
+## Logika i przeglądarka (od v0.3)
+
+- `logika.js` ładuje się przed `game.js` i deklaruje zmienne globalne (`state`, `players`, `enemies`, `land`, …);
+  `game.js` czyta je wprost. Logika **nie może** używać `window`, `document`, canvas, dźwięku ani `localStorage`
+  (pilnuje tego `testy/logika.js`). Nazwy z `game.js` nie są widoczne w logice (IIFE).
+- **Efekty przez `FX`**: logika woła `SND.nazwa()`, `burst`, `addParticle`, `addText`, `fxShake`, `saveSetting`, `FX.scroll`,
+  `FX.clear`, `FX.tick` (aktualizacja cząsteczek) i `FX.land(res)` (narysuj tło krainy). `game.js` podstawia pod `FX`
+  prawdziwe funkcje (`SOUND`, `fxBurst`, `fxParticle`, `fxText`, `paintLand`, …). Cząsteczki, napisy i wstrząs (`particles`,
+  `texts`, `shake`) są tylko w `game.js`. Nowy dźwięk: dopisz go do `SOUND` (game.js) **i** `SND_NAMES` (logika.js).
+- **Kraina**: `buildLand(n)` (logika) daje przeszkody i teren z ziarna zależnego od `n`, a `paintLand(res, płótno)`
+  (game.js) rysuje tło, losując dalej od `res.seed`. Ta sama kraina i to samo tło u każdego, kto zna `n`.
+- **Klatka** (`frame` w game.js): `pollInput` (`inputBegin`, pady/klawiatura/dotyk/sieć, `inputEnd`), `menuKeys` (muzyka, gra
+  przez internet), `gameStep(dt)` (logika), muzyka, `render`, `netTick`. Wyjątek w klatce rysuje czerwony pasek
+  i zapisuje `window.JELENIOWO_BLAD`.
+- Podział zrobiono skryptem (deklaracje osiągalne z `update*` i `changeDiff` → `logika.js`), a test porównawczy
+  (stałe losowanie i zegar, bot, skróty obrazu co 300 klatek) dał obraz identyczny z v0.2 przez 20 000 klatek.
+- Poniższy opis sekcji dotyczy obu plików łącznie (kolejność jak przed podziałem).
+
+## Budowa gry (sekcje w kolejności)
 
 1. **Ustawienia**: rozmiar świata 960×540 (canvas skalowany CSS-em do ekranu), `ARENA`, `MAXHP`,
    `MAXAMMO`, czasy obrotu i uniku, `COLORS` (4 kolory graczy).
@@ -149,7 +169,9 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
 
 ## Jak testowano (poza PS4)
 
-Skrypty pomocnicze leżały w folderze tymczasowym sesji, poza repozytorium, i mogły już zniknąć. Opis, żeby dało się je odtworzyć:
+**`node testy/logika.js`** (w repozytorium) — uruchamiaj po każdej zmianie logiki.
+
+Starsze skrypty pomocnicze leżały w folderze tymczasowym sesji, poza repozytorium, i mogły już zniknąć. Opis, żeby dało się je odtworzyć:
 
 - **Symulacja bez przeglądarki (`sim.js`)**: Node, udawany DOM i canvas oraz 4 wirtualne pady z botami,
   które chodzą, atakują, ładują strzały i robią pauzę. Gra przechodzi dziesiątki tysięcy klatek; test pilnuje,
@@ -196,6 +218,8 @@ Skrypty pomocnicze leżały w folderze tymczasowym sesji, poza repozytorium, i m
     komputerze, podgląd obrazu gry na padzie.
 20. **v0.2**: gra przez internet (przekaźnik Cloudflare, pokoje z 4-literowym kodem, link `…/KOD`), sterowanie
     na komputerze WASD + myszka, Shift unik, spacja atak specjalny; to samo na padzie w przeglądarce komputera.
+21. **v0.3 (w toku)**: logika w osobnym pliku `logika.js` bez przeglądarki, efekty przez `FX`, `buildLand`/`paintLand`,
+    test `testy/logika.js`. Dalej: stan gry wysyłany przez sieć zamiast obrazu (gość rysuje u siebie).
 
 ## Znane problemy i plany
 
