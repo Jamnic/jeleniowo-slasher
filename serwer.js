@@ -5,7 +5,7 @@
  *
  * Komputer otwiera grę w przeglądarce (http://localhost:8080/). Telefony, tablety albo inne komputery
  * w tej samej sieci wchodzą na http://<adres-komputera>:8080/pad i stają się padami: dołączają do gry
- * jak kolejni gracze, a w razie potrzeby dostają też podgląd obrazu gry.
+ * jak kolejni gracze.
  * Ten sam adres (http://<adres-komputera>:8080/) można otworzyć w przeglądarce PS4 — wtedy telefony sterują grą na PS4.
  * Pady z sieci trafiają do okna gry otwartego jako ostatnie.
  *
@@ -52,7 +52,7 @@ function padUrls() { return lanAddresses().map(function (ip) { return 'http://' 
 
 var server = http.createServer(function (req, res) {
   var url = (req.url || '/').split('?')[0];
-  var f = FILES[url] || (/^\/[A-Za-z]{4}$/.test(url) ? FILES['/pad'] : null); // /ABCD = pad do gry o kodzie ABCD
+  var f = FILES[url] || (/^\/[A-Za-z]{4}$/.test(url) ? FILES['/'] : null); // /ABCD = gość w grze o kodzie ABCD
   if (!f || (req.method !== 'GET' && req.method !== 'HEAD')) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('Nie ma takiej strony'); return; }
   fs.readFile(path.join(DIR, f[0]), function (err, data) {
     if (err) { res.writeHead(500); res.end('Brak pliku ' + f[0]); return; }
@@ -154,18 +154,19 @@ server.on('upgrade', function (req, socket) {
   if ('host' in params) {
     var key = String(params.key || '').slice(0, 40);
     var hc = wsAccept(req, socket, function (c, data, bin) {
-      if (bin) { // klatka obrazu dla padów z podglądem (tylko z głównego okna gry)
-        if (c !== mainHost(R)) return;
-        var fr = wsFrame(2, data);
+      if (bin || c !== mainHost(R)) return;
+      var txt = String(data);
+      if (txt.indexOf('{"t":"st"') === 0) { // stan gry dla gości (gra przez internet): przekazujemy bez zmian
+        var fr = wsFrame(1, Buffer.from(txt));
         for (var k in R.pads) {
           var P = R.pads[k];
           if (P.view && P.c.socket.writableLength < 400000) { try { P.c.socket.write(fr); } catch (e) {} }
         }
         return;
       }
-      var m; try { m = JSON.parse(String(data)); } catch (e) { return; }
-      if (m.t === 'info' && c === mainHost(R)) {
-        for (var id in R.pads) R.pads[id].c.send(JSON.stringify({ t: 'me', st: m.st, diff: m.diff, hidden: !!m.hidden, cast: m.cast !== false, p: (m.pads && m.pads[id]) || null }));
+      var m; try { m = JSON.parse(txt); } catch (e) { return; }
+      if (m.t === 'info') {
+        for (var id in R.pads) R.pads[id].c.send(JSON.stringify({ t: 'me', st: m.st, diff: m.diff, hidden: !!m.hidden, p: (m.pads && m.pads[id]) || null }));
       }
     }, function (c) {
       for (var i = 0; i < R.hosts.length; i++) if (R.hosts[i].c === c) { R.hosts.splice(i, 1); console.log('Okno gry zamknięte (' + roomName(code) + ').'); break; }
@@ -194,8 +195,13 @@ server.on('upgrade', function (req, socket) {
     var m; try { m = JSON.parse(String(data)); } catch (e) { return; }
     var P = R.pads[cid];
     if (!P || P.c !== c) return;
-    if (m.t === 'in' && m.s && typeof m.s === 'object') toHosts(R, { t: 'in', id: cid, s: m.s });
-    else if (m.t === 'view') { P.view = !!m.on; toHosts(R, { t: 'view', n: viewers(R) }); }
+    if (m.t === 'in') { // pad: s; gość: ss (kilka źródeł naraz)
+      var o = { t: 'in', id: cid };
+      if (m.s && typeof m.s === 'object') o.s = m.s;
+      if (m.ss && typeof m.ss === 'object') o.ss = m.ss;
+      toHosts(R, o);
+    }
+    else if (m.t === 'view') { P.view = !!m.on; toHosts(R, { t: 'view', n: viewers(R) }); } // view = gość chce stan gry
   }, function (c) {
     if (R.pads[cid] && R.pads[cid].c === c) {
       delete R.pads[cid];

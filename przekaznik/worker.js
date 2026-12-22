@@ -4,8 +4,9 @@
  * Ten sam protokół co pokoje w serwer.js:
  *   gra:  wss://…/ws?host&room=ABCD&key=<klucz gospodarza>
  *   pad:  wss://…/ws?pad&room=ABCD&cid=<id urządzenia>
- * Każdy pokój (kod) to osobny Durable Object. Gra wysyła klatki obrazu (binarnie) i {t:'info'},
- * pady wysyłają {t:'in'} i {t:'view'}; przekaźnik tylko je rozsyła, niczego nie zapisuje.
+ * Każdy pokój (kod) to osobny Durable Object. Gra (gospodarz) wysyła {t:'info'} i stan gry {t:'st'}
+ * (ten idzie tylko do gości, czyli padów z view = true). Pady i goście wysyłają {t:'in'} (s albo ss) i {t:'view'}.
+ * Przekaźnik tylko je rozsyła, niczego nie zapisuje.
  * Używa WebSocket Hibernation API, więc pusty pokój nic nie kosztuje.
  */
 import { DurableObject } from 'cloudflare:workers';
@@ -81,7 +82,11 @@ export class Room extends DurableObject {
     if (a.role === 'host') {
       if (ws !== this.host()) return;
       var pads = this.open('pad');
-      if (typeof msg !== 'string') { // klatka obrazu
+      if (typeof msg !== 'string') { // klatka obrazu (stara gra v0.2 — zostaje, dopóki ktoś ma ją w pamięci przeglądarki)
+        for (i = 0; i < pads.length; i++) if (this.att(pads[i]).view) { try { pads[i].send(msg); } catch (e) {} }
+        return;
+      }
+      if (msg.indexOf('{"t":"st"') === 0) { // stan gry dla gości: bez zmian
         for (i = 0; i < pads.length; i++) if (this.att(pads[i]).view) { try { pads[i].send(msg); } catch (e) {} }
         return;
       }
@@ -96,7 +101,12 @@ export class Room extends DurableObject {
     }
     if (a.role !== 'pad' || typeof msg !== 'string') return;
     var p; try { p = JSON.parse(msg); } catch (e) { return; }
-    if (p.t === 'in' && p.s && typeof p.s === 'object') this.toHost({ t: 'in', id: a.cid, s: p.s });
+    if (p.t === 'in') {
+      var o = { t: 'in', id: a.cid };
+      if (p.s && typeof p.s === 'object') o.s = p.s;
+      if (p.ss && typeof p.ss === 'object') o.ss = p.ss;
+      this.toHost(o);
+    }
     else if (p.t === 'view') {
       a.view = !!p.on;
       ws.serializeAttachment(a);

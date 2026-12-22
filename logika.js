@@ -170,6 +170,7 @@ function eachSource(fn) { for (var k in sources) if (sources.hasOwnProperty(k) &
 var state = 'lobby'; // lobby | test | play | pause | gameover
 var players = [];
 var enemies = [], projectiles = [], pickups = [], marks = [];
+var nextId = 1; // numery wrogów i legionistów (gość gry przez internet płynnie ich przesuwa)
 var hazards = []; // gejzery Arcymewy: najpierw ostrzeżenie, potem wybuch wody
 var wave = 0, waveState = '', waveTimer = 0, spawnQueue = [], spawnTimer = 0;
 var banner = { text: '', sub: '', t: 0 };
@@ -334,7 +335,7 @@ function makeEnemy(type, x, y) {
   if (isBossType(type)) hp = 30 + players.length * 15 + wave * 3;
   hp = Math.max(1, Math.round(hp * DIFF[diff].hp));
   var en = {
-    type: type, x: x, y: y, r: d.r, hp: hp, maxhp: hp, mass: d.mass, dmg: d.dmg, score: d.score,
+    id: nextId++, type: type, x: x, y: y, r: d.r, hp: hp, maxhp: hp, mass: d.mass, dmg: d.dmg, score: d.score,
     speed: d.speed * (1 + Math.min(0.4, (wave - 1) * 0.02)) * DIFF[diff].spd,
     kx: 0, ky: 0, flash: 0, t: rand(0, 10), cd: rand(1, 3), mode: 'walk', modeT: 0, cx: 0, cy: 0,
     hits: {}, spawnT: 0.3, atkN: 0, dead: false, contact: d.contact, face: rand(0, Math.PI * 2),
@@ -1070,7 +1071,7 @@ function randomPig() {
 // --- Bitwa!: Lisi Legion (lisy jak rzymscy legioniści) walczy razem z bohaterami przeciw świniom
 var allies = [], ALLY_HP = 10;
 function makeLegionary(x, y) {
-  return { ally: true, npc: true, x: x, y: y, hx: x, hy: y, r: 14, hp: ALLY_HP, maxhp: ALLY_HP, inv: 0.5, dashT: 0, spT: 0, down: false,
+  return { id: nextId++, ally: true, npc: true, x: x, y: y, hx: x, hy: y, r: 14, hp: ALLY_HP, maxhp: ALLY_HP, inv: 0.5, dashT: 0, spT: 0, down: false,
     kx: 0, ky: 0, face: 0, walk: 0, atkT: 0, cd: rand(0.3, 1.2), hurtT: 0, revive: 0, ammo: 99, score: 0, kills: 0, stoneT: 0, t: rand(0, 5),
     col: { main: '#c0392b', light: '#ffb36b' }, hero: { shield: true, top: 30 } };
 }
@@ -2064,6 +2065,7 @@ function landDef(n) {
   if (r === -4) return VILLAGE_LAND;
   return LANDS[r < 0 ? 0 : r];
 }
+var landNo = 1; // numer obecnej krainy (gość buduje u siebie tę samą: buildLand(landNo))
 var obstacles = [], stream = null, land = LANDS[0], slows = [], sea = null, seaT = 0, castle = null, pools = [], islands = [];
 var travelT = 0, travelBuilt = false, travelSel = 1, travelPos = 0, travelGo = false, travelWant = false, travelOutT = 0, travelDir = 0;
 var TERRAIN_SLOW = { water: WATER_SLOW, bush: BUSH_SLOW, rubble: RUBBLE_SLOW, ladder: 0.5, poison: WATER_SLOW, swamp: 0.6 }; // na drabinie wspina się wolno
@@ -2355,6 +2357,7 @@ function buildLand(n) {
 
 function setLand(n) {
   var res = buildLand(n);
+  landNo = n;
   FX.land(res); // przeglądarka rysuje tło
   obstacles = res.obstacles; stream = res.stream; land = res.land; slows = res.slows; castle = res.castle; pools = res.pools; islands = res.islands;
   sea = land.coast ? { surge: 0, drift: 0 } : null;
@@ -2394,4 +2397,167 @@ function fireSplash(s, hitE) { // kula ognia wybucha i parzy wrogów obok
     var rr = s.splash + e.r;
     if (dist2(s.x, s.y, e.x, e.y) < rr * rr) damageEnemy(e, 1, s.x, s.y, 120, s.p);
   }
+}
+
+// ---------------------------------------------------------------------------
+// Stan gry przez sieć: gospodarz liczy grę i co chwilę wysyła encodeState(), goście robią decodeState()
+// i tylko rysują. SYNC_VARS to wszystkie zmienne, które zmieniają się w trakcie gry (pilnuje tego test);
+// sources (sterowanie) zostaje u każdego swoje. Obiekty ze stałych (postacie, kolory, typy wrogów, krainy)
+// idą jako numer {$c: n}, a obiekt, który już był w tej paczce (np. bohater, który wystrzelił strzałę), jako {$r: n}.
+// ---------------------------------------------------------------------------
+var SYNC_VARS = [
+  'state', 'players', 'enemies', 'projectiles', 'pickups', 'marks', 'hazards', 'nextId', 'wave', 'waveState',
+  'waveTimer', 'spawnQueue', 'spawnTimer', 'banner', 'swingCounter', 'overTimer', 'best', 'diff', 'diffToast',
+  'heroShots', 'castleLost', 'king', 'kingLost', 'cart', 'cartLost', 'allies', 'village', 'villageLost', 'landNo',
+  'obstacles', 'stream', 'land', 'slows', 'sea', 'seaT', 'castle', 'pools', 'islands', 'travelT', 'travelBuilt',
+  'travelSel', 'travelPos', 'travelGo', 'travelWant', 'travelOutT', 'travelDir'
+];
+function getSyncState() {
+  return {
+    state: state,
+    players: players,
+    enemies: enemies,
+    projectiles: projectiles,
+    pickups: pickups,
+    marks: marks,
+    hazards: hazards,
+    nextId: nextId,
+    wave: wave,
+    waveState: waveState,
+    waveTimer: waveTimer,
+    spawnQueue: spawnQueue,
+    spawnTimer: spawnTimer,
+    banner: banner,
+    swingCounter: swingCounter,
+    overTimer: overTimer,
+    best: best,
+    diff: diff,
+    diffToast: diffToast,
+    heroShots: heroShots,
+    castleLost: castleLost,
+    king: king,
+    kingLost: kingLost,
+    cart: cart,
+    cartLost: cartLost,
+    allies: allies,
+    village: village,
+    villageLost: villageLost,
+    landNo: landNo,
+    obstacles: obstacles,
+    stream: stream,
+    land: land,
+    slows: slows,
+    sea: sea,
+    seaT: seaT,
+    castle: castle,
+    pools: pools,
+    islands: islands,
+    travelT: travelT,
+    travelBuilt: travelBuilt,
+    travelSel: travelSel,
+    travelPos: travelPos,
+    travelGo: travelGo,
+    travelWant: travelWant,
+    travelOutT: travelOutT,
+    travelDir: travelDir
+  };
+}
+function setSyncState(o) {
+  state = o.state;
+  players = o.players;
+  enemies = o.enemies;
+  projectiles = o.projectiles;
+  pickups = o.pickups;
+  marks = o.marks;
+  hazards = o.hazards;
+  nextId = o.nextId;
+  wave = o.wave;
+  waveState = o.waveState;
+  waveTimer = o.waveTimer;
+  spawnQueue = o.spawnQueue;
+  spawnTimer = o.spawnTimer;
+  banner = o.banner;
+  swingCounter = o.swingCounter;
+  overTimer = o.overTimer;
+  best = o.best;
+  diff = o.diff;
+  diffToast = o.diffToast;
+  heroShots = o.heroShots;
+  castleLost = o.castleLost;
+  king = o.king;
+  kingLost = o.kingLost;
+  cart = o.cart;
+  cartLost = o.cartLost;
+  allies = o.allies;
+  village = o.village;
+  villageLost = o.villageLost;
+  landNo = o.landNo;
+  obstacles = o.obstacles;
+  stream = o.stream;
+  land = o.land;
+  slows = o.slows;
+  sea = o.sea;
+  seaT = o.seaT;
+  castle = o.castle;
+  pools = o.pools;
+  islands = o.islands;
+  travelT = o.travelT;
+  travelBuilt = o.travelBuilt;
+  travelSel = o.travelSel;
+  travelPos = o.travelPos;
+  travelGo = o.travelGo;
+  travelWant = o.travelWant;
+  travelOutT = o.travelOutT;
+  travelDir = o.travelDir;
+}
+var CONST_ROOTS = [
+  ARENA, COLORS, HEROES, ETYPES, BOSS_NAMES, DIFF, GULL_OF, INSECT_OF, CASTLE_STORM, LANDS, ROUTE, ROAD_LAND,
+  BATTLE_LAND, VILLAGE_LAND, RUINCASTLE_LAND, RUINS_LAND, CASTLE_LAND, TERRAIN_SLOW
+];
+var constList = null;
+function constObjs() { // stałe obiekty (do 3 poziomów w głąb), zawsze w tej samej kolejności
+  if (constList) return constList;
+  constList = [];
+  function add(o, depth) {
+    if (!o || typeof o !== 'object' || constList.indexOf(o) >= 0) return;
+    constList.push(o);
+    if (depth >= 3) return;
+    for (var k in o) if (o.hasOwnProperty(k)) add(o[k], depth + 1);
+  }
+  for (var i = 0; i < CONST_ROOTS.length; i++) add(CONST_ROOTS[i], 0);
+  return constList;
+}
+// Wersja paczki: gospodarz i gość muszą mieć tę samą wersję gry
+function syncVersion() { return SYNC_VARS.join(',').length + '.' + constObjs().length; }
+function encodeState() {
+  var consts = constObjs(), seen = [], st = getSyncState(), out = {}, k;
+  function enc(v) {
+    if (typeof v === 'number') return v % 1 === 0 ? v : Math.round(v * 100) / 100;
+    if (v === null || typeof v !== 'object') return typeof v === 'function' ? undefined : v;
+    var i = consts.indexOf(v);
+    if (i >= 0) return { $c: i };
+    i = seen.indexOf(v);
+    if (i >= 0) return { $r: i };
+    seen.push(v);
+    var r, e;
+    if (Object.prototype.toString.call(v) === '[object Array]') { r = []; for (i = 0; i < v.length; i++) r.push(enc(v[i])); }
+    else { r = {}; for (var key in v) if (v.hasOwnProperty(key)) { e = enc(v[key]); if (e !== undefined) r[key] = e; } }
+    return r;
+  }
+  for (k in st) if (st.hasOwnProperty(k)) out[k] = enc(st[k]);
+  return out;
+}
+function decodeState(d) {
+  var consts = constObjs(), seen = [], st = {}, k;
+  function dec(v) {
+    if (v === null || typeof v !== 'object') return v;
+    if (v.$c !== undefined) return consts[v.$c];
+    if (v.$r !== undefined) return seen[v.$r];
+    var r, i;
+    if (Object.prototype.toString.call(v) === '[object Array]') { r = []; seen.push(r); for (i = 0; i < v.length; i++) r.push(dec(v[i])); }
+    else { r = {}; seen.push(r); for (var key in v) if (v.hasOwnProperty(key)) r[key] = dec(v[key]); }
+    return r;
+  }
+  for (k in d) if (d.hasOwnProperty(k)) st[k] = dec(d[k]);
+  setSyncState(st);
 }

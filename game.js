@@ -304,7 +304,7 @@
         if (mouse.l || mouse.cl) s.atk = true;
         if (mouse.r || mouse.cr) s.shot = true;
         mouse.cl = mouse.cr = false;
-        var mp = playerBySrc(K.id);
+        var mp = playerBySrc(localSrc(K.id));
         if (mp && Date.now() - mouse.moveT < 2500) { // celowanie kursorem, dopóki myszka jest w użyciu
           var mdx = mouse.x - mp.x, mdy = mouse.y - mp.y, mdd = Math.sqrt(mdx * mdx + mdy * mdy);
           if (mdd > 8) { s.ax = mdx / mdd; s.ay = mdy / mdd; }
@@ -483,16 +483,22 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Pady przez sieć: telefony i inne komputery dołączają jako kolejni gracze.
-  // Dwa łącza (oba mogą działać naraz):
+  // Gra przez sieć.
+  // Gospodarz (zwykłe okno gry) liczy grę. Dwa łącza (oba mogą działać naraz):
   //  - 'l' sieć domowa: serwer.js wstawia do strony window.JELENIOWO_LAN, gra łączy się z /ws?host;
+  //    telefony z pad.html są tylko padami (bez obrazu — patrzy się na ekran gry);
   //  - 'i' internet: przekaźnik z config.js (window.JELENIOWO_RELAY), pokój o 4-literowym kodzie.
-  //    Włącza się klawiszem G albo L3 w menu; kod i klucz gospodarza są zapamiętane w przeglądarce,
-  //    więc ten sam link działa też następnego dnia. Kolega otwiera <adres gry>/KOD (albo #KOD) i dostaje pad.html.
-  // Źródło sterowania pada to 'net' + łącze + cid, np. 'netiab12cd34'.
+  //    Włącza się klawiszem G albo L3 w menu; kod i klucz gospodarza są zapamiętane w przeglądarce.
+  // Gość: kolega otwiera <adres gry>/KOD (albo #KOD) — ta sama gra, ale w trybie gościa (net.guest):
+  // nie liczy gry, tylko wysyła swoje sterowanie i rysuje stan gry od gospodarza (encodeState z logika.js,
+  // ok. 30 razy na sekundę, razem z efektami: dźwiękami, iskrami, napisami). Między paczkami postacie
+  // są płynnie przesuwane (netInterp).
+  // Źródło sterowania gracza z sieci to 'net' + łącze + id, gdzie id to cid urządzenia (pad.html)
+  // albo cid + '_' + źródło u gościa (np. 'ab12cd34_kb1', 'ab12cd34_pad0', 'ab12cd34_touch').
   // ---------------------------------------------------------------------------
   var NET_BTNS = ['atk', 'sp', 'dash', 'shot', 'opt', 'tri', 'l2', 'r2'];
   var ROOM_CHARS = 'ABCDEFGHJKLMNPRSTUWXYZ'; // bez I, O, Q, V — łatwo pomylić
+  var SYNC_DT = 1 / 30; // co ile sekund gospodarz wysyła stan gry
   function lsGet(k) { try { return window.localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function lsSet(k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} }
   function randCode(n, chars) { var s = ''; for (var i = 0; i < n; i++) s += chars.charAt(Math.floor(Math.random() * chars.length)); return s; }
@@ -501,12 +507,21 @@
     return String(m ? decodeURIComponent(m[1]) : (window.JELENIOWO_RELAY || '')).replace(/\/+$/, '');
   }
   function makeLink(name) { return { name: name, on: false, ws: null, pads: {}, urls: [], view: 0, last: null, retry: null, err: '' }; }
-  var net = { links: { l: makeLink('l'), i: makeLink('i') }, frameT: 0, infoT: 0, busy: false, busyT: 0, cv: null, cv2: null,
-    room: lsGet('jeleniowo_room'), hkey: lsGet('jeleniowo_hkey') };
-  net.links.l.on = !!window.JELENIOWO_LAN;
+  var net = { links: { l: makeLink('l'), i: makeLink('i') }, infoT: 0, syncT: 0, fxq: [],
+    room: lsGet('jeleniowo_room'), hkey: lsGet('jeleniowo_hkey'), guest: null };
   if (!/^[A-Z]{4}$/.test(net.room)) net.room = randCode(4, ROOM_CHARS);
   if (!net.hkey) net.hkey = randCode(16, 'abcdefghijklmnopqrstuvwxyz0123456789');
   lsSet('jeleniowo_hkey', net.hkey);
+  // Link z kodem: ta przeglądarka jest gościem w grze kolegi
+  (function () {
+    var m = /^#([A-Za-z]{4})$/.exec(location.hash) || /\/([A-Za-z]{4})$/.exec(location.pathname); // #ABCD albo /ABCD
+    if (!m) return;
+    var cid = lsGet('jeleniowo_cid');
+    if (!/^[a-z0-9]{4,16}$/.test(cid)) { cid = randCode(8, 'abcdefghijklmnopqrstuvwxyz0123456789'); lsSet('jeleniowo_cid', cid); }
+    net.guest = { room: m[1].toUpperCase(), cid: cid, ws: null, ok: false, host: false, hidden: false, err: '', lastSt: 0,
+      lastIn: '', lastInT: 0, t0: 0, gap: SYNC_DT, interp: [], movers: [] };
+  })();
+  net.links.l.on = !!window.JELENIOWO_LAN && !net.guest;
   function inetUrl() { return relayBase() + '/ws?host&room=' + net.room + '&key=' + net.hkey; }
   function inetLink() { // adres dla kolegi, np. jamnic.github.io/jeleniowo-slasher/ABCD
     var base = location.href.split('#')[0].split('?')[0].replace(/index\.html$/, '');
@@ -536,13 +551,15 @@
         L.on = false; L.err = 'Gra przez internet działa teraz w innym oknie.'; L.errT = 6;
       }
       else if (m.t === 'view') L.view = m.n || 0;
-      else if (m.t === 'bye') delete L.pads[m.id];
-      else if (m.t === 'in' && m.s) {
-        var P = L.pads[m.id];
-        if (!P) P = L.pads[m.id] = { s: {}, latch: {} };
-        P.s = m.s;
-        // krótkie stuknięcie (wciśnij i puść między klatkami) też musi zadziałać
-        for (var i = 0; i < NET_BTNS.length; i++) if (m.s[NET_BTNS[i]]) P.latch[NET_BTNS[i]] = true;
+      else if (m.t === 'bye') { // urządzenie rozłączone: znikają wszystkie jego źródła
+        for (var b in L.pads) if (L.pads.hasOwnProperty(b) && (b === m.id || b.indexOf(m.id + '_') === 0)) delete L.pads[b];
+      }
+      else if (m.t === 'in') {
+        if (m.s) netPadIn(L, m.id, m.s);
+        if (m.ss && typeof m.ss === 'object') { // gość: kilka źródeł naraz (klawiatura, pady, dotyk)
+          for (var k in m.ss) if (m.ss.hasOwnProperty(k) && /^[a-z0-9]{1,8}$/.test(k)) netPadIn(L, m.id + '_' + k, m.ss[k]);
+          for (var o in L.pads) if (L.pads.hasOwnProperty(o) && o.indexOf(m.id + '_') === 0 && !m.ss[o.slice(m.id.length + 1)]) delete L.pads[o];
+        }
       }
     };
     ws.onclose = function () {
@@ -555,8 +572,17 @@
     };
     ws.onerror = function () {};
   }
+  function netPadIn(L, id, s) {
+    if (!s || typeof s !== 'object') return;
+    var P = L.pads[id];
+    if (!P) P = L.pads[id] = { s: {}, latch: {} };
+    P.s = s;
+    // krótkie stuknięcie (wciśnij i puść między klatkami) też musi zadziałać
+    for (var i = 0; i < NET_BTNS.length; i++) if (s[NET_BTNS[i]]) P.latch[NET_BTNS[i]] = true;
+  }
   function netSetInet(on) {
     var L = net.links.i;
+    if (net.guest) return;
     if (on && !relayBase()) { L.err = 'Gra przez internet nie jest ustawiona (config.js).'; L.on = false; L.errT = 4; return; }
     L.on = on; L.err = ''; L.errT = 0;
     lsSet('jeleniowo_inet', on ? '1' : '0');
@@ -569,15 +595,14 @@
     SND.select();
   }
   netConnect(net.links.l);
-  if (lsGet('jeleniowo_inet') === '1' && relayBase()) { net.links.i.on = true; netConnect(net.links.i); }
+  if (!net.guest && lsGet('jeleniowo_inet') === '1' && relayBase()) { net.links.i.on = true; netConnect(net.links.i); }
   function netEach(fn) { for (var k in net.links) if (net.links.hasOwnProperty(k)) fn(net.links[k]); }
   function netOpen(L) { return L.ws && L.ws.readyState === 1; }
   function netInfo(L, info, hidden) {
     if (!netOpen(L)) return;
-    try { L.ws.send(JSON.stringify({ t: 'info', st: state, diff: diff, pads: info, hidden: hidden, cast: netCanCast() })); } catch (e) {}
+    try { L.ws.send(JSON.stringify({ t: 'info', st: state, diff: diff, pads: info, hidden: hidden })); } catch (e) {}
   }
-  function netCanCast() { return !!(canvas.toBlob || canvas.toDataURL); }
-  // Schowane okno (zminimalizowane, inna karta) wstrzymuje pętlę gry — wtedy co sekundę mówimy padom, co się dzieje
+  // Schowane okno (zminimalizowane, inna karta) wstrzymuje pętlę gry — wtedy co sekundę mówimy padom i gościom, co się dzieje
   setInterval(function () {
     if (!document.hidden) return;
     netEach(function (L) { netInfo(L, L.last || {}, true); });
@@ -600,13 +625,21 @@
       }
     });
   }
+  // Gracze z sieci: osobne urządzenia (pad.html) i osobne źródła gości liczą się jak osobni gracze
   function netCount(name) {
     var n = 0;
     netEach(function (L) { if (!name || L.name === name) for (var k in L.pads) if (L.pads.hasOwnProperty(k)) n++; });
     return n;
   }
-  // Co chwilę: każdemu padowi jego bohater i życie; gdy ktoś chce podgląd — klatka obrazu w JPEG
+  function netViewers() { var n = 0; netEach(function (L) { if (netOpen(L)) n += L.view; }); return n; }
+
+  // Efekty dla gości: gospodarz zapisuje je między paczkami stanu i wysyła razem z następną
+  function netFx(e) { if (net.fxq.length < 400 && netViewers() > 0) net.fxq.push(e); }
+  function r1(v) { return Math.round(v * 10) / 10; }
+
+  // Co chwilę: każdemu padowi jego bohater i życie; gościom stan gry
   function netTick(dt) {
+    if (net.guest) { guestTick(dt); return; }
     if (net.links.i.errT > 0) { net.links.i.errT -= dt; if (net.links.i.errT <= 0) net.links.i.err = ''; }
     net.infoT -= dt;
     if (net.infoT <= 0) {
@@ -617,45 +650,135 @@
         for (var i = 0; i < players.length; i++) {
           var p = players[i], src = String(p.src);
           if (src.indexOf('net' + L.name) !== 0) continue;
-          // x, y: pad na komputerze celuje myszką względem bohatera na obrazie
-          info[src.slice(4)] = { name: p.hero.short, col: p.col.main, hp: p.hp, max: MAXHP, ammo: p.ammo, down: !!p.down, x: Math.round(p.x), y: Math.round(p.y) };
+          info[src.slice(4)] = { name: p.hero.short, col: p.col.main, hp: p.hp, max: MAXHP, ammo: p.ammo, down: !!p.down };
         }
         L.last = info;
         netInfo(L, info, false);
       });
     }
-    if (net.busy) { net.busyT += dt; if (net.busyT > 1) net.busy = false; } // zgubione wywołanie toBlob nie blokuje obrazu
-    var want = [], far = false;
-    netEach(function (L) { if (L.view > 0 && netOpen(L) && L.ws.bufferedAmount < 150000) { want.push(L); if (L.name === 'i') far = true; } });
-    if (!want.length) return;
-    net.frameT -= dt;
-    if (net.frameT > 0 || net.busy) return;
-    var send = function (b) {
-      for (var j = 0; j < want.length; j++) if (want[j].ws && want[j].ws.readyState === 1) { try { want[j].ws.send(b); } catch (e3) {} }
+    if (!netViewers()) { net.fxq = []; return; }
+    net.syncT -= dt;
+    if (net.syncT > 0) return;
+    net.syncT += SYNC_DT;
+    if (net.syncT < 0) net.syncT = 0;
+    var msg;
+    try { msg = JSON.stringify({ t: 'st', v: syncVersion(), d: encodeState(), fx: net.fxq }); }
+    catch (e) { net.fxq = []; return; }
+    net.fxq = [];
+    netEach(function (L) {
+      if (L.view > 0 && netOpen(L) && L.ws.bufferedAmount < 200000) { try { L.ws.send(msg); } catch (e2) {} }
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Gość
+  // ---------------------------------------------------------------------------
+  function guestConnect() {
+    var G = net.guest;
+    if (!G || G.ws || !window.WebSocket) return;
+    if (!relayBase()) { G.err = 'Gra przez internet nie jest ustawiona (config.js).'; return; }
+    var ws;
+    try { ws = new WebSocket(relayBase() + '/ws?pad&room=' + G.room + '&cid=' + G.cid); }
+    catch (e) { setTimeout(guestConnect, 2000); return; }
+    G.ws = ws;
+    ws.onopen = function () { G.ok = true; G.lastIn = ''; try { ws.send(JSON.stringify({ t: 'view', on: true })); } catch (e2) {} };
+    ws.onclose = function () { if (G.ws !== ws) return; G.ws = null; G.ok = false; G.host = false; setTimeout(guestConnect, 1500); };
+    ws.onerror = function () {};
+    ws.onmessage = function (ev) {
+      if (typeof ev.data !== 'string' || G.ws !== ws) return;
+      var m;
+      try { m = JSON.parse(ev.data); } catch (e3) { return; }
+      if (m.t === 'hello') { G.host = !!m.host; G.full = false; }
+      else if (m.t === 'full') G.full = true;
+      else if (m.t === 'me') { G.host = true; G.hidden = !!m.hidden; }
+      else if (m.t === 'st') guestState(m);
     };
-    if (canvas.toBlob) {
-      net.frameT = far ? 0.1 : 0.066; // ok. 15 klatek na sekundę w domu, 10 przez internet
-      net.busy = true; net.busyT = 0;
-      // mniejszy obraz (640x360) — mniej danych przez wifi, telefon i tak ma mały ekran
-      if (!net.cv) { net.cv = document.createElement('canvas'); net.cv.width = 640; net.cv.height = 360; }
-      var src = canvas;
-      try { net.cv.getContext('2d').drawImage(canvas, 0, 0, 640, 360); if (net.cv.toBlob) src = net.cv; } catch (e4) {}
-      try {
-        src.toBlob(function (b) { net.busy = false; if (b) send(b); }, 'image/jpeg', 0.55);
-      } catch (e2) { net.busy = false; }
-    } else if (canvas.toDataURL && window.Uint8Array && window.atob) {
-      // stare przeglądarki (np. PS4) nie mają toBlob: mniejszy obraz, rzadziej, przez toDataURL
-      net.frameT = 0.2;
-      try {
-        if (!net.cv2) { net.cv2 = document.createElement('canvas'); net.cv2.width = 480; net.cv2.height = 270; }
-        net.cv2.getContext('2d').drawImage(canvas, 0, 0, 480, 270);
-        var d = window.atob(net.cv2.toDataURL('image/jpeg', 0.5).split(',')[1] || '');
-        var u8 = new Uint8Array(d.length);
-        for (var k = 0; k < d.length; k++) u8[k] = d.charCodeAt(k);
-        send(u8.buffer);
-      } catch (e5) { net.frameT = 2; }
+  }
+  // Paczka stanu od gospodarza: podmień stan gry, ustaw płynne przesuwanie, odtwórz efekty
+  function guestState(m) {
+    var G = net.guest, t = now(), i;
+    if (m.v !== syncVersion()) { G.err = 'Ty i gospodarz macie różne wersje gry — odświeżcie strony (Ctrl+F5).'; return; }
+    G.err = ''; G.host = true; G.hidden = false;
+    // gdzie obiekty są teraz na ekranie (żeby płynnie dojechały do nowych miejsc)
+    var old = {};
+    function remember(list, pre) { for (var j = 0; j < list.length; j++) { var o = list[j]; if (o && o.id !== undefined) old[pre + o.id] = o; } }
+    remember(enemies, 'e'); remember(allies, 'a');
+    for (i = 0; i < players.length; i++) old['p' + players[i].slot] = players[i];
+    if (king) old.k = king;
+    var oldCart = cart ? cart.dist : null;
+    decodeState(m.d);
+    if (landNo !== bgLandNo) { bgLandNo = landNo; paintLand(buildLand(landNo), bg); }
+    var gap = G.lastSt ? Math.min(0.2, (t - G.lastSt) / 1000) : SYNC_DT;
+    G.gap = G.gap * 0.8 + gap * 0.2;
+    G.lastSt = t; G.t0 = t;
+    G.interp = [];
+    function follow(o, key) {
+      var p = old[key];
+      if (!p || !o) return;
+      var dx = o.x - p.x, dy = o.y - p.y;
+      if (dx * dx + dy * dy > 120 * 120) return; // przeskok (np. nowa kraina) — bez przesuwania
+      G.interp.push([o, p.x, p.y, o.x, o.y]);
+      o.x = p.x; o.y = p.y;
+    }
+    for (i = 0; i < enemies.length; i++) follow(enemies[i], 'e' + enemies[i].id);
+    for (i = 0; i < allies.length; i++) follow(allies[i], 'a' + allies[i].id);
+    for (i = 0; i < players.length; i++) follow(players[i], 'p' + players[i].slot);
+    if (king) follow(king, 'k');
+    if (cart && oldCart !== null && Math.abs(cart.dist - oldCart) < 200) { G.interp.push([cart, oldCart, 0, cart.dist, 0, 'dist']); cart.dist = oldCart; }
+    G.movers = projectiles.concat(heroShots);
+    var fx = m.fx || [];
+    for (i = 0; i < fx.length; i++) guestFx(fx[i]);
+  }
+  function guestFx(e) {
+    if (!e || !e.length) return;
+    var k = e[0];
+    if (k === 's' && SOUND[e[1]]) SOUND[e[1]]();
+    else if (k === 'b') fxBurst(e[1], e[2], e[3], e[4], e[5], e[6]);
+    else if (k === 'p' && e[1]) fxParticle(e[1]);
+    else if (k === 't') fxText(e[1], e[2], e[3], e[4], e[5]);
+    else if (k === 'k') shake = Math.max(shake, e[1]);
+    else if (k === 'c') FX.scroll(e[1]);
+    else if (k === 'x') FX.clear();
+  }
+  function guestTick(dt) {
+    var G = net.guest, i;
+    // płynne przesuwanie między paczkami
+    var a = Math.min(1, (now() - G.t0) / 1000 / Math.max(0.01, G.gap));
+    for (i = 0; i < G.interp.length; i++) {
+      var q = G.interp[i];
+      if (q[5] === 'dist') q[0].dist = q[1] + (q[3] - q[1]) * a;
+      else { q[0].x = q[1] + (q[3] - q[1]) * a; q[0].y = q[2] + (q[4] - q[2]) * a; }
+    }
+    if (now() - G.lastSt < 150) for (i = 0; i < G.movers.length; i++) { var mv = G.movers[i]; if (mv.vx) { mv.x += mv.vx * dt; mv.y += mv.vy * dt; } }
+    if (state === 'play' || state === 'gameover') updateParticles(dt);
+    // sterowanie gościa do gospodarza: każde źródło osobno
+    if (!G.ws || G.ws.readyState !== 1) return;
+    var ss = {}, n = 0;
+    eachSource(function (s) {
+      if (String(s.id).indexOf('net') === 0) return;
+      var q2 = { mx: r1(s.mx), my: r1(s.my), ax: r1(s.ax), ay: r1(s.ay) };
+      for (var j = 0; j < NET_BTNS.length; j++) q2[NET_BTNS[j]] = !!s[NET_BTNS[j]];
+      ss[String(s.id).replace(/[^a-z0-9]/g, '').slice(0, 8)] = q2;
+      n++;
+    });
+    var js = JSON.stringify(ss), t = now();
+    if (js !== G.lastIn || t - G.lastInT > 250) {
+      try { G.ws.send(JSON.stringify({ t: 'in', ss: ss })); } catch (e) {}
+      G.lastIn = js; G.lastInT = t;
     }
   }
+  // Id gracza gościa u gospodarza dla jego źródła (np. kb1 → 'neti' + cid + '_kb1')
+  function localSrc(id) { return net.guest ? 'neti' + net.guest.cid + '_' + String(id).replace(/[^a-z0-9]/g, '').slice(0, 8) : id; }
+  function guestLine() { // napis u gościa: z kim gra i co się dzieje
+    var G = net.guest;
+    if (G.err) return [G.err, '#ff9090'];
+    if (G.full) return ['W grze ' + G.room + ' jest już komplet graczy.', '#ff9090'];
+    if (!G.ok) return ['Łączenie z grą ' + G.room + '…', '#ffe066'];
+    if (G.hidden) return ['Gospodarz schował okno gry — gra stoi.', '#ffe066'];
+    if (!G.host || now() - G.lastSt > 3000) return ['Nie ma otwartej gry o kodzie ' + G.room + '. Gospodarz włącza grę przez internet klawiszem G (L3 na padzie).', '#ffe066'];
+    return null;
+  }
+  guestConnect();
 
   // Kółko w przeglądarce PS4 może działać jak "wstecz" — trzymamy gracza na stronie.
   try {
@@ -1149,7 +1272,8 @@
 
   var bg = document.createElement('canvas'); bg.width = W; bg.height = H; // tło obecnej krainy
   var lobbyBg = document.createElement('canvas'); lobbyBg.width = W; lobbyBg.height = H;
-  FX.land = function (res) { paintLand(res, bg); };
+  var bgLandNo = -1; // która kraina jest narysowana w bg
+  FX.land = function (res) { paintLand(res, bg); bgLandNo = landNo; };
 
   // Tło krainy (wynik buildLand) na płótnie target
   function paintLand(res, target) {
@@ -4561,6 +4685,10 @@
   // Gra przez internet: kod i link dla kolegów albo podpowiedź, jak ją włączyć
   function renderInetLine(y) {
     var L = net.links.i;
+    if (net.guest) { // gość: z kim gra (kłopoty pokazuje renderGuest u góry ekranu)
+      if (!guestLine()) hint(['Grasz przez internet w grze kolegi (kod ' + net.guest.room + ')'], W / 2, y, 15, '#9f9');
+      return;
+    }
     if (L.err && !L.on) { hint([L.err], W / 2, y, 14, '#f99'); return; }
     if (!relayBase()) return;
     if (!L.on) { hint([{ b: 'L3' }, '/ G — gra przez internet z kolegami'], W / 2, y, 14, '#cfe'); return; }
@@ -4612,7 +4740,17 @@
     else if (state === 'pause') renderPause();
     else if (state === 'gameover') renderGameOver();
     renderDiffToast();
+    renderGuest();
     drawTouch();
+  }
+
+  // Gość: pasek z kłopotem (łączenie, brak gospodarza, inna wersja gry)
+  function renderGuest() {
+    if (!net.guest) return;
+    var line = guestLine();
+    if (!line) return;
+    ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(0, H / 2 - 30, W, 60);
+    text(line[0], W / 2, H / 2, line[0].length > 70 ? 15 : 20, line[1]);
   }
 
   // Przyciski menu, które nie zmieniają gry, tylko tę przeglądarkę: muzyka (□) i gra przez internet (L3 / G)
@@ -4626,17 +4764,22 @@
   }
 
   // Efekty zgłaszane przez logikę gry: tutaj naprawdę grają i są rysowane
-  FX.snd = function (n) { if (SOUND[n]) SOUND[n](); };
-  FX.burst = fxBurst;
-  FX.particle = fxParticle;
-  FX.text = fxText;
-  FX.shake = function (n) { shake = Math.max(shake, n); };
+  // Gospodarz gry przez internet zapisuje je też dla gości (netFx), które dostają je razem ze stanem gry
+  FX.snd = function (n) { if (SOUND[n]) SOUND[n](); netFx(['s', n]); };
+  FX.burst = function (x, y, n, col, spd, size) { fxBurst(x, y, n, col, spd, size); netFx(['b', r1(x), r1(y), n, col, spd, size]); };
+  FX.particle = function (q) {
+    fxParticle(q);
+    netFx(['p', { x: r1(q.x), y: r1(q.y), vx: r1(q.vx), vy: r1(q.vy), life: q.life, max: q.max, col: q.col, size: q.size }]);
+  };
+  FX.text = function (x, y, text, col, size) { fxText(x, y, text, col, size); netFx(['t', r1(x), r1(y), text, col, size]); };
+  FX.shake = function (n) { shake = Math.max(shake, n); netFx(['k', n]); };
   FX.scroll = function (dx) {
     var i;
     for (i = 0; i < particles.length; i++) particles[i].x -= dx;
     for (i = 0; i < texts.length; i++) texts[i].x -= dx;
+    netFx(['c', r1(dx)]);
   };
-  FX.clear = function () { particles = []; texts = []; };
+  FX.clear = function () { particles = []; texts = []; netFx(['x']); };
   FX.tick = updateParticles;
   FX.save = function (k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} };
 
@@ -4673,7 +4816,7 @@
     try {
       pollInput();
       menuKeys();
-      gameStep(dt);
+      if (!net.guest) gameStep(dt); // gość tylko rysuje stan od gospodarza
       musicSetTrack(state === 'play' || state === 'pause' ? (isBoss(wave) && waveState !== 'travel' ? 'boss' : 'battle') : 'menu');
       musicUpdate();
       render();

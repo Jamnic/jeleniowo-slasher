@@ -2,13 +2,15 @@
 
 Hack'n'slash dla 1–4 graczy na jednym ekranie, sterowany padami. Działa w przeglądarce (także na PS4).
 
-## Gra przez internet (od wersji 0.2)
+## Gra przez internet (od wersji 0.2; od 0.3 każdy rysuje grę u siebie)
 
 1. Otwórz grę (np. **https://jamnic.github.io/jeleniowo-slasher/** na komputerze albo PS4).
 2. W menu naciśnij **G** na klawiaturze albo **L3** (wciśnięcie lewej gałki) na padzie. Na dole menu pojawi się link z kodem gry,
    np. `jamnic.github.io/jeleniowo-slasher/KXRT`. Ten sam link widać też w pauzie.
-3. Kolega otwiera ten link na telefonie albo komputerze i naciska X (na komputerze: klika). Dołącza jako kolejny gracz
-   i widzi obraz gry (ok. 10 klatek na sekundę, z małym opóźnieniem).
+3. Kolega otwiera ten link w przeglądarce na komputerze (albo telefonie) i dostaje całą grę jako **gość**: tę samą krainę,
+   tych samych bohaterów i wrogów, z dźwiękiem, płynnie. Dołącza jak przy jednym ekranie: klik / J / X na padzie
+   (do 4 graczy razem). Grę liczy gospodarz, a gość dostaje od niego stan gry ok. 30 razy na sekundę (ok. 5 KB paczka)
+   i rysuje go sam — żaden obraz nie jest wysyłany. Gospodarz i gość muszą mieć tę samą wersję gry (inaczej gość widzi prośbę o odświeżenie).
 4. Kod jest zapamiętany w przeglądarce gospodarza, więc ten sam link działa następnym razem. **G** / **L3** wyłącza grę przez internet.
 
 Link działa też w postaci `…/jeleniowo-slasher/#KXRT`. Kto zna kod, może dołączyć, więc wysyłaj go tylko znajomym.
@@ -26,9 +28,9 @@ Na stronie pada:
 
 - **telefon**: gałka pod lewym kciukiem, przyciski pod prawym, u góry pauza / START i trudność „−” / „+”;
   widać imię bohatera, serca i strzały, a telefon wibruje, gdy bohater oberwie;
-- **komputer**: WASD i myszka (lewy klik atak, prawy klik strzał, kursor na obrazie gry celuje, Shift unik, spacja obrót, Enter pauza) albo podłączony do niego pad;
-- przycisk **TV** (na komputerze klawisz V) pokazuje na tym urządzeniu obraz gry (ok. 15 klatek na sekundę),
-  żeby można było grać z innego pokoju. Podgląd jest włączony od razu; TV go wyłącza (urządzenie zapamiętuje wybór).
+- **komputer**: WASD i myszka (lewy klik atak, prawy klik strzał, Shift unik, spacja obrót, Enter pauza) albo podłączony do niego pad.
+
+Strona pada nie pokazuje obrazu gry — patrzy się na ekran z grą (od wersji 0.3; do grania z innego miejsca służy link z kodem).
 
 Pady z sieci sterują oknem gry otwartym jako ostatnie. Można też otworzyć grę na PS4 (adres poniżej) i grać na niej telefonami.
 

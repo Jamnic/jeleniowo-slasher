@@ -12,21 +12,21 @@ Zasady gry i sterowanie są w `README.md`; tutaj jest opisane, **jak to jest zbu
     Po każdej zmianie kod (`logika.js`, `game.js`, skrypty w HTML) jest sprawdzany parserem `acorn` z `ecmaVersion: 5`.
   - **Bez bibliotek, bez plików graficznych i dźwiękowych**: wszystko jest rysowane kodem na Canvas 2D,
     a dźwięki i muzyka są generowane przez WebAudio.
-  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=20`, także dla `logika.js`; ten sam numer przy `config.js` w `index.html` i `pad.html`).
+  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=21`, także dla `logika.js`; ten sam numer przy `config.js` w `index.html` i `pad.html`).
 
 ## Pliki
 
 | Plik                       | Rola                                                                               |
 |----------------------------|------------------------------------------------------------------------------------|
-| `index.html`               | canvas `#game`, `config.js`, `logika.js` i `game.js`; link z kodem (`#ABCD`, `?ABCD`) przekierowuje do `pad.html#ABCD` |
+| `index.html`               | canvas `#game`, `config.js`, `logika.js` i `game.js`; z `#ABCD` (albo `/ABCD`) gra działa jako gość w grze o kodzie ABCD |
 | `config.js`                | `window.JELENIOWO_RELAY`: adres przekaźnika do gry przez internet (pusty = wyłączona) |
-| `404.html`                 | GitHub Pages: `/jeleniowo-slasher/ABCD` przekierowuje do `pad.html#ABCD`, inne nieznane adresy do gry |
+| `404.html`                 | GitHub Pages: `/jeleniowo-slasher/ABCD` przekierowuje do `#ABCD` (gra jako gość), inne nieznane adresy do gry |
 | `przekaznik/`              | przekaźnik do gry przez internet: Cloudflare Worker + Durable Object na pokój (`worker.js`, `wrangler.toml`) |
 | `logika.js`                | logika gry bez przeglądarki (~2400 linii, zmienne globalne): bohaterowie, wrogowie, fale, krainy, zderzenia, sterowanie w `sources` |
 | `game.js`                  | przeglądarka (~4700 linii, jedna funkcja IIFE): rysowanie, dźwięk, muzyka, pady/klawiatura/dotyk, sieć, pętla gry |
 | `testy/logika.js`          | `node testy/logika.js`: logika w pustym środowisku Node, bot przechodzi 36 krain, sprawdza dźwięki i brak odwołań do przeglądarki |
 | `serwer.js`, `uruchom.bat` | wersja na komputer: serwer Node (tylko wbudowane moduły) na porcie 8080, bez cache, wypisuje adresy w sieci domowej, otwiera przeglądarkę; WebSocket `/ws` łączy grę z padami (też pokoje z kodem, jak przekaźnik) |
-| `pad.html`                 | strona pada dla telefonu / drugiego komputera (dotyk, klawiatura, pad, podgląd obrazu)  |
+| `pad.html`                 | strona pada dla telefonu / drugiego komputera (dotyk, klawiatura, pad; bez obrazu)  |
 | `README.md`                | instrukcja dla graczy: sterowanie, postacie, wrogowie, krainy                      |
 | `ARCHITECTURE.md`          | ten plik                                                                           |
 
@@ -91,14 +91,24 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
      Internet: `netSetInet` (G / L3 w menu i pauzie) łączy się z `JELENIOWO_RELAY/ws?host&room=KOD&key=…`;
      kod (`net.room`, 4 litery bez I/O/Q/V) i klucz gospodarza (`net.hkey`) są w `localStorage`. Przekaźnik odpowiada
      `taken` (kod ma inna gra: losujemy nowy) albo `replaced` (ta sama gra w nowym oknie: stare się wyłącza).
-     `renderInetLine` pokazuje link (`inetLink`) w menu i pauzie. Do padów idą też `x, y` bohatera (celowanie myszką na padzie).
-     Obraz: przez internet 10 klatek/s; bez `toBlob` (PS4) zapasowo `toDataURL` 480×270 co 0,2 s.
+     `renderInetLine` pokazuje link (`inetLink`) w menu i pauzie.
+   - **Stan gry dla gości (v0.3)**: gość (`net.guest`, strona z `#KOD`) łączy się jako pad (`/ws?pad&room=KOD&cid=…`)
+     z `{t:'view', on:true}` i wysyła sterowanie wszystkich swoich źródeł naraz: `{t:'in', ss:{kb1:{…}, pad0:{…}}}`
+     (gospodarz robi z nich źródła `'neti' + cid + '_' + źródło`; `bye` usuwa wszystkie źródła urządzenia).
+     Gospodarz w `netTick` co 1/30 s wysyła `{t:'st', v: syncVersion(), d: encodeState(), fx:[…]}`; przekaźnik daje
+     to tylko widzom (`view`). `encodeState` (logika.js) zapisuje zmienne z `SYNC_VARS`: liczby do 2 miejsc, stałe
+     (np. `HEROES`, `ETYPES`, `LANDS`) jako `{$c:i}`, powtórzone obiekty jako `{$r:i}`; `decodeState` odtwarza je u gościa.
+     `fx` to efekty od poprzedniej paczki (dźwięki `s`, iskry `b`, cząsteczki `p`, napisy `t`, wstrząs `k`, przewinięcie `c`,
+     czyszczenie `x`), zbierane przez `netFx` w podpiętych `FX.*`. Gość nie wywołuje `gameStep`: `guestState` podmienia stan,
+     rysuje tło nowej krainy (`landNo` → `buildLand` + `paintLand`), a postacie (gracze po `slot`, wrogowie i sojusznicy
+     po `id`, król, wóz) przesuwa płynnie między paczkami (`guestTick`); pociski lecą dalej po `vx/vy`.
+     Kłopoty (łączenie, brak gospodarza, inna wersja) pokazuje `renderGuest`. Nowa zmienna stanu w logika.js musi trafić
+     do `SYNC_VARS` (sprawdza to `testy/logika.js`). Przekaźnik Cloudflare przepuszcza jeszcze klatki obrazu dla starej v0.2.
    - Sieć domowa: serwer wstawia do `index.html` `window.JELENIOWO_LAN = 1`, wtedy gra łączy się z `/ws?host` (`net`,
      `netConnect`). Pady (`pad.html`, `/ws?pad&cid=…`, `cid` zapamiętany w telefonie) wysyłają stan przycisków `{t:'in', s}`
      przy każdej zmianie i co 250 ms; serwer przekazuje go do ostatnio otwartego okna gry. `pollNet` robi z tego źródła
-     `net<cid>` (z zatrzaskiem krótkich stuknięć). `netTick` co 0,3 s wysyła padom ich bohatera i życie (`info` → `me`),
-     a gdy któryś pad chce podgląd (`view`), wysyła klatki `canvas.toBlob` JPEG ok. 15/s (z kontrolą `bufferedAmount`;
-     serwer pomija klatki dla zapchanych połączeń). Bez serwera (GitHub Pages) ta część nic nie robi.
+     `net<cid>` (z zatrzaskiem krótkich stuknięć). `netTick` co 0,3 s wysyła padom ich bohatera i życie (`info` → `me`).
+     Bez serwera (GitHub Pages) ta część nic nie robi.
    - Sztuczka z `history.pushState`, żeby Kółko nie działało w przeglądarce PS4 jak „wstecz”.
 7. **Stan gry**: `state` przyjmuje wartości `lobby | test | play | pause | gameover`. W trakcie gry `waveState`
    to `intro | fight | clear | travel`.
@@ -219,7 +229,8 @@ Starsze skrypty pomocnicze leżały w folderze tymczasowym sesji, poza repozytor
 20. **v0.2**: gra przez internet (przekaźnik Cloudflare, pokoje z 4-literowym kodem, link `…/KOD`), sterowanie
     na komputerze WASD + myszka, Shift unik, spacja atak specjalny; to samo na padzie w przeglądarce komputera.
 21. **v0.3 (w toku)**: logika w osobnym pliku `logika.js` bez przeglądarki, efekty przez `FX`, `buildLand`/`paintLand`,
-    test `testy/logika.js`. Dalej: stan gry wysyłany przez sieć zamiast obrazu (gość rysuje u siebie).
+    test `testy/logika.js`. Zamiast obrazu przez sieć idzie stan gry: gość otwiera link z kodem i rysuje grę u siebie
+    (`encodeState`/`decodeState`, płynne przesuwanie postaci); pad nie pokazuje już obrazu.
 
 ## Znane problemy i plany
 

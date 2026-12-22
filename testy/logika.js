@@ -4,8 +4,11 @@
  * Wczytuje samą logika.js do pustego środowiska (bez window, document, canvas, dźwięku) i:
  *  1. sprawdza, że logika nie wspomina o rzeczach z przeglądarki,
  *  2. sprawdza, że nazwy dźwięków w logice (SND_NAMES) zgadzają się z SOUND w game.js,
- *  3. gra botem w kolejnych krainach (1–36): bohaterowie są nieśmiertelni, a co kilka sekund test
+ *  3. sprawdza, że SYNC_VARS (stan wysyłany gościom gry przez internet) obejmuje każdą zmienną stanu,
+ *  4. gra botem w kolejnych krainach (1–36): bohaterowie są nieśmiertelni, a co kilka sekund test
  *     pokonuje wszystkich wrogów, żeby fale szły dalej. Każdy wyjątek w logice kończy test błędem.
+ *     Co 5 s stan jest kodowany (encodeState), rozkodowany w osobnym „gościu” (decodeState) i kodowany
+ *     jeszcze raz — obie paczki muszą być identyczne. Test podaje też rozmiar paczki.
  * Losowanie ma stałe ziarno, więc wynik jest zawsze ten sam.
  */
 'use strict';
@@ -35,6 +38,25 @@ var fx = {};
 var ctx = vm.createContext({ Math: M, JSON: JSON, console: console });
 vm.runInContext(src, ctx, { filename: 'logika.js' });
 var G = ctx;
+// gość: druga, osobna kopia logiki, która tylko przyjmuje stan
+var guest = vm.createContext({ Math: M, JSON: JSON, console: console });
+vm.runInContext(src, guest, { filename: 'logika.js (gość)' });
+var sizes = [], syncBad = 0;
+function checkSync() {
+  var a = JSON.stringify(G.encodeState());
+  sizes.push(a.length);
+  guest.decodeState(JSON.parse(a));
+  var b = JSON.stringify(guest.encodeState());
+  if (a !== b && syncBad++ < 3) {
+    var k = 0; while (k < a.length && a[k] === b[k]) k++;
+    console.log('      różnica w paczce przy znaku ' + k + ': ' + a.slice(Math.max(0, k - 80), k + 40) + '\n      gość: ' + b.slice(Math.max(0, k - 80), k + 40));
+  }
+}
+// zmienne globalne logiki (małą literą), których nie ma w SYNC_VARS
+var topVars = [];
+code.replace(/^var ([^;]+);/mg, function (m, list) { list.replace(/(?:^|,)\s*([a-z][A-Za-z0-9_]*)\s*(?==|,|$)/g, function (m2, n) { topVars.push(n); }); });
+var notSynced = topVars.filter(function (n) { return G.SYNC_VARS.indexOf(n) < 0 && ['sources', 'constList'].indexOf(n) < 0; });
+ok(topVars.length > 40 && !notSynced.length, 'SYNC_VARS obejmuje stan gry (' + G.SYNC_VARS.length + ' zmiennych)' + (notSynced.length ? ', brak: ' + notSynced.join(', ') : ''));
 var missing = soundKeys.filter(function (k) { return G.SND_NAMES.indexOf(k) < 0; });
 var extra = G.SND_NAMES.filter(function (k) { return soundKeys.indexOf(k) < 0; });
 ok(soundKeys.length > 20 && !missing.length && !extra.length, 'SND_NAMES zgadza się z SOUND w game.js (' + soundKeys.length + ' dźwięków)' +
@@ -92,6 +114,7 @@ try {
       var ph = Math.floor(t * 2) % 8, dirs = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
       step({ mx: dirs[ph][0], my: dirs[ph][1], atk: true, shot: frameNo % 45 === 0, dash: frameNo % 80 === 0, sp: frameNo % 200 === 0 });
       t += DT;
+      if (frameNo % 300 === 0) checkSync();
       if (G.waveState === 'fight' && Math.floor(t / 6) !== Math.floor((t - DT) / 6)) killAll();
       if (G.state === 'gameover') { outcome = 'koniec gry'; break; }
       if (G.waveState === 'travel') { outcome = 'kraina ukończona'; break; }
@@ -109,6 +132,9 @@ try {
     for (i = 0; i < 200; i++) step({});
     ok(G.wave === w0 + 2 && G.waveState !== 'travel', 'mapa wyprawy: wybór krainy dalej i wyjazd (fala ' + G.wave + ')');
   }
+  ok(sizes.length > 50 && !syncBad, 'stan gry przechodzi do gościa bez zmian (' + sizes.length + ' paczek, różnych: ' + syncBad + ')');
+  sizes.sort(function (a, b) { return a - b; });
+  console.log('      rozmiar paczki: mediana ' + sizes[sizes.length >> 1] + ' B, największa ' + sizes[sizes.length - 1] + ' B');
   ok(Object.keys(visited).length >= 10, 'odwiedzone krainy: ' + Object.keys(visited).length);
   ok(fx.snd > 100 && fx.burst > 100 && fx.land > 30, 'logika zgłasza efekty przez FX: ' + JSON.stringify(fx));
   // pauza i koniec gry
