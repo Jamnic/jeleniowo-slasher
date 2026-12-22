@@ -70,7 +70,10 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
    Łatka to `kind: 'cat'` z flagą `rogue` (czarne futro, skórzany pancerz, opaska, sztylety).
 3. **`ETYPES`**: wrogowie: hieny `grey`, `blue`, `yellow`, `red`, boss `boss` (Sęp Czarnoksiężnik),
    ptaki `gull`, `xbow`, `flamingo`, `pelican` i boss `archgull` (Arcymewa), owady `mosquito`, `dragonfly`, `spider`
-   i boss `basilisk` (Bazyliszek). Flaga `fly` (szara mewa, komar, ważka) oznacza,
+   i boss `basilisk` (Bazyliszek), pustynia: `gecko` (siatka: pocisk `net` ustawia `p.netT`, spowolnienie `NET_SLOW`),
+   `snake` (tarcza: `damageEnemy` blokuje ciosy z przodu z szansą `SHIELD_SNAKE`), `snakebow`, `croc` (zachowanie `pelican`)
+   i `catapult` (żółw: kamień jako `hazards` `kind: 'boulder'` z miejscem startu `sx, sy`). Pole `ai` mówi, czyje zachowanie
+   przejmuje wróg (`aiOf`). Sęp z bliska: tryb `claw` / `clawEnd` (uderzenie dookoła, `CLAW_REACH`). Flaga `fly` (szara mewa, komar, ważka) oznacza,
    że postać lata: omija ją `pushOut` i spowolnienie terenu. `isBossType`, `bossTypeFor(fala)` (bossowie na zmianę)
    i `BOSS_NAMES`. Stałe spowolnienia: `WATER_SLOW`, `BUSH_SLOW`, `RUBBLE_SLOW`.
 4. **Dźwięk (`SND`)**: krótkie efekty z syntezatora (`sfx`).
@@ -152,6 +155,11 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
     (flaga `bugs`: owady według `INSECT_OF`). Kolejność w 16-falowej wyprawie daje `ROUTE` w `landDef`
     (-1 = specjalna kraina: `CASTLE_LAND` albo `RUINS_LAND`). Flaga `king` (Hienowy Las, Złota Dolina) = obrona króla.
     Boss co 4. falę (`isBoss`); `bossTypeFor` daje po kolei `boss`, `archgull`, `castle`, `basilisk`.
+    - Pustynia (`desert`: wrogowie według `DESERT_OF`, `catapults`): `DESERT_LAND` (wydmy: `slows` `kind: 'dune'`, `DUNE_SLOW`),
+      `OASIS_LAND` (jeziorko: `pools` z `lake: true`, palmy `palm`), `CANYON_LAND` (`canyon`: skały u góry i u dołu,
+      murki `stonewall` jako osłona strzelców, flaga `shooters` = więcej strzelców). `ROUTE` -5, -6, -7.
+    - Białe Drzewo: `dark` (noc) i `flames`: płomienie to `slows` `kind: 'fire'` (`fireAt`); parzą graczy w `updatePlayer`
+      i wrogów w `updateEnemy`. W `renderDark` świecą płomienie, płonące domy, łąka i drzewo (`darkExtraLights`).
     - Żabie Bagna: `pools` (elipsy; `poison` = jadowita, parzy w `updatePlay`), przeszkody `willow` i `mushroom`.
     - Czarne Moczary (`marsh`): `islands`; poza wyspami `terrainAt` zwraca `swamp` (spowolnienie 0,6).
     - Ruiny (`ruins`, `dark`): kolumny `column`, skrzynie `chest` (do rozbicia, w środku skarb). `renderDark`
@@ -231,6 +239,9 @@ Starsze skrypty pomocnicze leżały w folderze tymczasowym sesji, poza repozytor
 21. **v0.3 (w toku)**: logika w osobnym pliku `logika.js` bez przeglądarki, efekty przez `FX`, `buildLand`/`paintLand`,
     test `testy/logika.js`. Zamiast obrazu przez sieć idzie stan gry: gość otwiera link z kodem i rysuje grę u siebie
     (`encodeState`/`decodeState`, płynne przesuwanie postaci); pad nie pokazuje już obrazu.
+    Bohaterowie mają ręce, ostrza mają jasną i ciemną połówkę. Białe Drzewo nocą z płomieniami, które parzą; bitwa
+    z dwa razy większą hordą; na wozie strzały bez końca; Sęp bije z bliska. Nowe krainy: Pustynne Piaski, Oaza,
+    Kamienny Wąwóz, z gekonami, wężami w złotych zbrojach, krokodylami i żółwiami z katapultami.
 
 ## Znane problemy i plany
 

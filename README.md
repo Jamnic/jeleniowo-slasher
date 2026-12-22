@@ -102,7 +102,7 @@ Postać wybiera się w menu gałką albo krzyżakiem w lewo/prawo. Dwoje dzieci 
 | niebieska grzywa | szabla, skórzana zbroja | podchodzi, robi zamach (wykrzyknik) i tnie |
 | żółta grzywa | łuk, skórzana zbroja | trzyma dystans i strzela; chowa się za barykadami |
 | czerwona grzywa | młot, pełna zbroja | wytrzymała; zamach (czerwone koło na ziemi), potem uderzenie w to miejsce |
-| Sęp Czarnoksiężnik (boss fali 4, 20, 36…) | laska z czerwonym kryształem | czaruje (wykrzyknik): pierścień czerwonych kul, seria kul w bohatera, przywołuje szare hieny; nurkuje w locie z rozłożonymi skrzydłami |
+| Sęp Czarnoksiężnik (boss fali 4, 20, 36…) | laska z czerwonym kryształem | czaruje (wykrzyknik): pierścień czerwonych kul, seria kul w bohatera, przywołuje szare hieny; nurkuje w locie z rozłożonymi skrzydłami; kto stoi tuż przy nim, dostaje skrzydłami i szponami (skrzydła w górę i czerwony krąg dookoła: odskoczcie!) |
 
 ## Wrogowie: mewy (po pokonaniu Sępa)
 
@@ -122,6 +122,16 @@ Postać wybiera się w menu gałką albo krzyżakiem w lewo/prawo. Dwoje dzieci 
 | ognista ważka | lata z daleka i pluje kulami ognia (od fali 14 trzema naraz); po strzale chwilę wisi w miejscu: wtedy ją dopadnijcie |
 | pająk | biegnie zygzakiem, unosi przednie odnóża (wykrzyknik) i zadaje serię 3 szybkich ciosów (od fali 16: 4) |
 | Bazyliszek (boss fali 16, 32…) | wielki jaszczur w złotej koronie, czeka w ciemnych ruinach. **Spojrzenie** (żółty stożek): kto w nim stoi, zamienia się w kamień i przez chwilę ledwo się rusza, więc uciekajcie z boku. **Ogon** (czerwony krąg): zmiata wszystkich dookoła. Pluje wachlarzem kul jadu, woła pająki i komary |
+
+## Wrogowie: pustynia (Pustynne Piaski, Oaza, Kamienny Wąwóz)
+
+| Wróg | Uzbrojenie | Jak walczy |
+|---|---|---|
+| gekon | siatka | mały i szybki, chodzi stadami; rzuca siatką, która nie rani, ale na chwilę mocno spowalnia (tarcza Witka ją odbija), potem gryzie |
+| wąż w złotej zbroi | szabla i złota tarcza | jak hiena z szablą (zamach i cięcie), ale często zasłania się tarczą przed ciosami z przodu („BLOK”): atakujcie z boku albo od tyłu |
+| wąż-łucznik | łuk, złota zbroja | strzela z daleka i chowa się za kamiennymi murkami |
+| krokodyl | partyzana | silny i wytrzymały; długi zamach (czerwony wycinek koła), potem szerokie cięcie daleko przed sobą |
+| żółw z katapultą | katapulta na kołach | trzyma się z daleka i kręci korbą; kamień leci łukiem w miejsce bohatera (czerwony krąg na ziemi: uciekajcie z niego!) |
 
 ## Obrona króla (Hienowy Las, Złota Dolina)
 
@@ -145,7 +155,9 @@ Wyprawa ma 16 fal:
 1. krainy hien: **Królewskie Łąki**, **Rzeczka Jeleniówka**, **Hienowy Las** (obrona króla), **Obóz Hien** (Sęp Czarnoksiężnik),
 2. krainy mew: **Mewie Skały**, **Statek**, **Złota Dolina** (obrona króla), **Krecie Wybrzeże** (Arcymewa),
 3. znów hieny i mewy razem: Łąki, Rzeczka, Obóz, a potem **Zamek Jeleniowo** (obrona zamku),
-4. krainy owadów: **Żabie Bagna**, **Czarne Moczary**, Hienowy Las (obrona króla) i **Ruiny Bazyliszka**.
+4. krainy owadów: **Żabie Bagna**, **Czarne Moczary**, Hienowy Las (obrona króla) i **Ruiny Bazyliszka**,
+5. świnie: Obóz, **Pole Bitwy**, **Białe Drzewo** i **Ruiny Zamku** (Guziec Dwa Kły),
+6. pustynia: **Pustynne Piaski**, **Oaza**, **Kamienny Wąwóz** i znów Pustynne Piaski (Sęp Czarnoksiężnik).
 
 Potem od nowa, coraz trudniej i za każdym razem z innym ułożeniem terenu.
 
@@ -159,6 +171,10 @@ Potem od nowa, coraz trudniej i za każdym razem z innym ułożeniem terenu.
 - **Żabie Bagna**: wierzby płaczące i wielkie grzyby blokują drogę; sadzawki spowalniają, a **zielona, bulgocząca sadzawka jest jadowita** i parzy (co chwilę zabiera serce),
 - **Czarne Moczary**: prawie wszędzie grzęzawisko, które spowalnia; normalnie chodzi się tylko po kilku suchych wyspach z drzewami i krzakami (owady latają i nic sobie z błota nie robią),
 - **Ruiny Bazyliszka**: podziemia z kolumnami i porozrzucanymi skarbami. Jest ciemno: widać tylko to, co oświetlają pochodnie bohaterów, a w ciemności świecą oczy bazyliszka. Skrzynie ze skarbem można rozbić (monety i serce albo kołczan).
+- **Białe Drzewo**: jest noc. Na łące płoną **płomienie, które parzą** (zabierają serce i odpychają): trzeba je omijać. Płomienie i płonące domy świecą w ciemności. Wrogów płomienie też parzą.
+- **Pustynne Piaski**: **wydmy** spowalniają, ale nie blokują,
+- **Oaza**: jeziorko na środku spowalnia jak rzeka; dookoła piaszczysty brzeg i palmy, które blokują ruch i strzały,
+- **Kamienny Wąwóz**: u góry i u dołu skalne ściany; strzelcy chowają się za **kamiennymi murkami**, które blokują ruch i strzały bohaterów, ale da się je rozbić (są twardsze niż barykady).
 
 ## Muzyka
 
@@ -174,8 +190,8 @@ Po zmianie podbij numer w `index.html` (`game.js?v=18` itd.), żeby PS4 nie wzi�
 
 ## Nowe plansze i boss (wersja 18)
 
-- **Droga na Zagórzu** (fala 11): wóz z dwoma końmi jedzie przez gęsty las tylko wtedy, gdy ktoś na nim stoi. Trzeba dojechać do mety przed końcem czasu. Świnie z włóczniami i dzidami, knury z pałami i odyńce z morgenszternami atakują wóz i konie.
-- **Bitwa!** (fala 18): bohaterowie walczą razem z Lisim Legionem przeciw hordzie świń. Rannego legionistę podnosi się, stojąc przy nim.
+- **Droga na Zagórzu** (fala 11): wóz z dwoma końmi jedzie przez gęsty las tylko wtedy, gdy ktoś na nim stoi. Trzeba dojechać do mety przed końcem czasu. Kto stoi na wozie, ma strzały bez końca (∞ przy sercach). Świnie z włóczniami i dzidami, knury z pałami i odyńce z morgenszternami atakują wóz i konie.
+- **Bitwa!** (fala 18): bohaterowie walczą razem z Lisim Legionem przeciw ogromnej hordzie świń (dwa razy więcej wrogów niż kiedyś). Rannego legionistę podnosi się, stojąc przy nim.
 - **Białe Drzewo** (fala 19): domy myszek płoną. Trzeba stanąć w drzwiach, wynieść myszkę i zanieść ją na bezpieczną łąkę. Trzeba uratować co najmniej połowę myszek.
 - **Guziec Dwa Kły** (boss, fala 20, Ruiny Zamku): bije olbrzymią maczugą (zamach i uderzenie w ziemię), rzuca kamieniami i woła świnie. Przed kamieniami można schować się za murami.
 - Na mapie wyprawy zamiast kryształu widać twarz bossa.
