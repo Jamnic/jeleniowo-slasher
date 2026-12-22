@@ -62,7 +62,7 @@ export class Room extends DurableObject {
     } else {
       var cid = (q.get('cid') || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 16) || Math.random().toString(36).slice(2, 10);
       var pads = this.open('pad'), same = this.open('pad:' + cid);
-      for (i = 0; i < same.length; i++) { try { same[i].close(4003, 'again'); } catch (e) {} } // ten sam telefon ponownie
+      for (i = 0; i < same.length; i++) { try { same[i].send(JSON.stringify({ t: 'replaced' })); same[i].close(4003, 'again'); } catch (e) {} } // ten sam telefon ponownie — stare połączenie już się nie łączy
       if (pads.length - same.length >= MAX_PADS) {
         this.ctx.acceptWebSocket(ws, ['full']);
         ws.send(JSON.stringify({ t: 'full' }));

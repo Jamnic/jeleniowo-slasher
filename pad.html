@@ -14,7 +14,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<script src="config.js?v=21"></script>
+<script src="config.js?v=22"></script>
 <script>
 /*
  * Pad przez sieć: telefon, tablet albo drugi komputer steruje bohaterem w grze.
@@ -42,13 +42,14 @@
   var mouse = { x: 0, y: 0, l: false, r: false, moveT: 0, touchT: 0 };
 
   var cid = '';
-  try { cid = localStorage.getItem('jeleniowo_cid') || ''; } catch (e) {}
+  // osobny dla każdej karty: dwie karty z padem to dwa pady, a nie jeden wyrzucający sam siebie
+  try { cid = sessionStorage.getItem('jeleniowo_cid') || ''; } catch (e) {}
   if (!cid) {
     cid = Math.random().toString(36).slice(2, 10);
-    try { localStorage.setItem('jeleniowo_cid', cid); } catch (e2) {}
+    try { sessionStorage.setItem('jeleniowo_cid', cid); } catch (e2) {}
   }
 
-  var ws = null, connected = false, me = null, gstate = '', lastHp = -1, flash = 0, lastMe = 0, hostHidden = false, build = '';
+  var ws = null, replaced = false, connected = false, me = null, gstate = '', lastHp = -1, flash = 0, lastMe = 0, hostHidden = false, build = '';
   var keys = {}, touches = {}, stickT = null, latch = {}, touchOn = false;
   var lastJs = '', lastSend = 0;
 
@@ -91,12 +92,13 @@
     catch (e) { setTimeout(connect, 2000); return; }
     ws.binaryType = 'blob';
     ws.onopen = function () { connected = true; lastJs = ''; };
-    ws.onclose = function () { connected = false; me = null; ws = null; setTimeout(connect, full ? 5000 : 1500); };
+    ws.onclose = function () { connected = false; me = null; ws = null; if (!replaced) setTimeout(connect, full ? 5000 : 1500); };
     ws.onerror = function () {};
     ws.onmessage = function (ev) {
       if (typeof ev.data !== 'string') return;
       var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
       if (m.t === 'full') { full = true; return; }
+      if (m.t === 'replaced') { replaced = true; return; } // ten pad otwarto drugi raz w innej karcie
       if (m.t === 'hello') {
         full = false;
         if (build && m.v && build !== m.v) { location.reload(); return; } // serwer uruchomiony od nowa: świeża strona pada
@@ -274,6 +276,7 @@
     // kto gra i ile ma życia
     var ty = 30 * u, i;
     if (room && !relay) text('Gra przez internet nie jest ustawiona (brak adresu przekaźnika w config.js).', 16 * u, ty, 16 * u, '#ff9090', 'left');
+    else if (replaced) text('Ten pad jest otwarty w innej karcie. Odśwież stronę, żeby grać tutaj.', 16 * u, ty, 18 * u, '#ff9090', 'left');
     else if (full) text('W grze ' + room + ' jest już komplet padów.', 16 * u, ty, 18 * u, '#ff9090', 'left');
     else if (!connected) text(room ? 'Łączenie z grą ' + room + ' przez internet…' : 'Łączenie z grą…', 16 * u, ty, 20 * u, '#ffe066', 'left');
     else if (!me) text(isTouch ? 'Naciśnij X, aby dołączyć' : 'Kliknij (albo J, X na padzie), aby dołączyć', 16 * u, ty, 20 * u, '#ffe066', 'left');

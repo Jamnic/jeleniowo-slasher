@@ -516,8 +516,11 @@
   (function () {
     var m = /^#([A-Za-z]{4})$/.exec(location.hash) || /\/([A-Za-z]{4})$/.exec(location.pathname); // #ABCD albo /ABCD
     if (!m) return;
-    var cid = lsGet('jeleniowo_cid');
-    if (!/^[a-z0-9]{4,16}$/.test(cid)) { cid = randCode(8, 'abcdefghijklmnopqrstuvwxyz0123456789'); lsSet('jeleniowo_cid', cid); }
+    // identyfikator gościa jest osobny dla każdej karty (sessionStorage): dwie karty w jednej przeglądarce to dwaj goście,
+    // a nie jeden, który co chwilę wyrzuca sam siebie; odświeżenie karty zostawia ten sam (bohater zostaje)
+    var cid = '';
+    try { cid = window.sessionStorage.getItem('jeleniowo_cid') || ''; } catch (e) {}
+    if (!/^[a-z0-9]{4,16}$/.test(cid)) { cid = randCode(8, 'abcdefghijklmnopqrstuvwxyz0123456789'); try { window.sessionStorage.setItem('jeleniowo_cid', cid); } catch (e2) {} }
     net.guest = { room: m[1].toUpperCase(), cid: cid, ws: null, ok: false, host: false, hidden: false, err: '', lastSt: 0,
       lastIn: '', lastInT: 0, t0: 0, gap: SYNC_DT, interp: [], movers: [] };
   })();
@@ -682,7 +685,7 @@
     catch (e) { setTimeout(guestConnect, 2000); return; }
     G.ws = ws;
     ws.onopen = function () { G.ok = true; G.lastIn = ''; try { ws.send(JSON.stringify({ t: 'view', on: true })); } catch (e2) {} };
-    ws.onclose = function () { if (G.ws !== ws) return; G.ws = null; G.ok = false; G.host = false; setTimeout(guestConnect, 1500); };
+    ws.onclose = function () { if (G.ws !== ws) return; G.ws = null; G.ok = false; G.host = false; if (!G.replaced) setTimeout(guestConnect, 1500); };
     ws.onerror = function () {};
     ws.onmessage = function (ev) {
       if (typeof ev.data !== 'string' || G.ws !== ws) return;
@@ -690,6 +693,7 @@
       try { m = JSON.parse(ev.data); } catch (e3) { return; }
       if (m.t === 'hello') { G.host = !!m.host; G.full = false; }
       else if (m.t === 'full') G.full = true;
+      else if (m.t === 'replaced') G.replaced = true; // ta sama karta połączyła się drugi raz (np. skopiowana karta)
       else if (m.t === 'me') { G.host = true; G.hidden = !!m.hidden; }
       else if (m.t === 'st') guestState(m);
     };
@@ -772,6 +776,7 @@
   function guestLine() { // napis u gościa: z kim gra i co się dzieje
     var G = net.guest;
     if (G.err) return [G.err, '#ff9090'];
+    if (G.replaced) return ['Ta gra jest otwarta jako gość w innej karcie. Odśwież stronę, żeby grać tutaj.', '#ff9090'];
     if (G.full) return ['W grze ' + G.room + ' jest już komplet graczy.', '#ff9090'];
     if (!G.ok) return ['Łączenie z grą ' + G.room + '…', '#ffe066'];
     if (G.hidden) return ['Gospodarz schował okno gry — gra stoi.', '#ffe066'];

@@ -189,7 +189,7 @@ server.on('upgrade', function (req, socket) {
   }
 
   var cid = String(params.cid || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 16) || crypto.randomBytes(4).toString('hex');
-  if (R.pads[cid]) { var oldPad = R.pads[cid].c; delete R.pads[cid]; oldPad.close(); } // ten sam telefon połączył się ponownie (bez "bye" do gry)
+  if (R.pads[cid]) { var oldPad = R.pads[cid].c; delete R.pads[cid]; oldPad.send(JSON.stringify({ t: 'replaced' })); oldPad.close(); } // ten sam telefon połączył się ponownie (bez "bye" do gry)
   var pc = wsAccept(req, socket, function (c, data, bin) {
     if (bin) return;
     var m; try { m = JSON.parse(String(data)); } catch (e) { return; }
