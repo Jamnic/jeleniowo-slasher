@@ -77,7 +77,13 @@ var ETYPES = {
   spearpig: { hp: 3,  speed: 80,  r: 14, mass: 1,   dmg: 1, score: 20,  col: '#eb9aa8', contact: false, ai: 'blue' }, // świnia z dzidą: długie pchnięcie
   boar:     { hp: 4,  speed: 76,  r: 15, mass: 1.3, dmg: 1, score: 25,  col: '#6e5040', contact: false, ai: 'blue' }, // knur z pałą
   tusker:   { hp: 14, speed: 52,  r: 21, mass: 3.2, dmg: 2, score: 80,  col: '#4b3b31', contact: false, ai: 'red' },  // odyniec z morgenszternem
-  warthog:  { hp: 40, speed: 50,  r: 40, mass: 16,  dmg: 2, score: 800, col: '#8c7c6a', contact: true, name: 'GUZIEC DWA KŁY' } // boss: maczuga i kamienie
+  warthog:  { hp: 40, speed: 50,  r: 40, mass: 16,  dmg: 2, score: 800, col: '#8c7c6a', contact: true, name: 'GUZIEC DWA KŁY' }, // boss: maczuga i kamienie
+  // Pustynia (Pustynne Piaski, Oaza, Kamienny Wąwóz)
+  gecko:    { hp: 1,  speed: 135, r: 10, mass: 0.6, dmg: 1, score: 12,  col: '#8ccf4a', contact: true, ai: 'grey' },     // gekon: stado, rzuca siatką, potem gryzie
+  snake:    { hp: 4,  speed: 72,  r: 14, mass: 1.1, dmg: 1, score: 25,  col: '#d9a520', contact: false, ai: 'blue' },    // wąż w złotej zbroi: szabla i tarcza
+  snakebow: { hp: 3,  speed: 70,  r: 13, mass: 1,   dmg: 1, score: 25,  col: '#c99a1e', contact: false, ai: 'yellow' },  // wąż-łucznik: strzela zza murków
+  croc:     { hp: 14, speed: 50,  r: 20, mass: 3.2, dmg: 2, score: 80,  col: '#4f7a3a', contact: false, ai: 'pelican' }, // krokodyl z partyzaną: tnie daleko
+  catapult: { hp: 10, speed: 30,  r: 22, mass: 8,   dmg: 1, score: 60,  col: '#6f9a52', contact: false }               // żółw z katapultą: kamienie z daleka
 };
 function isBossType(t) { return t === 'boss' || t === 'archgull' || t === 'basilisk' || t === 'warthog'; }
 function aiOf(e) { var d = ETYPES[e.type]; return (d && d.ai) || e.type; } // świnie walczą jak hieny
@@ -86,6 +92,7 @@ function bossTypeFor(w) { return ['warthog', 'boss', 'archgull', 'castle', 'basi
 function isCastle(w) { return isBoss(w) && bossTypeFor(w) === 'castle'; }
 var BOSS_NAMES = { boss: 'Sęp Czarnoksiężnik', archgull: 'Arcymewa', castle: 'Obrona Zamku', basilisk: 'Bazyliszek', warthog: 'Guziec Dwa Kły' };
 var WATER_SLOW = 0.35, BUSH_SLOW = 0.55, RUBBLE_SLOW = 0.6; // spowolnienie w rzece, krzakach i na kamieniach
+var DUNE_SLOW = 0.6, NET_SLOW = 0.4, NET_TIME = 2.2; // wydmy na pustyni; siatka gekona spowalnia na chwilę
 
 // ---------------------------------------------------------------------------
 // Narzędzia
@@ -287,6 +294,8 @@ function pickWeighted(pool) {
 var GULL_OF = { grey: 'gull', blue: 'flamingo', yellow: 'xbow', red: 'pelican' };
 // W krainach owadów (Żabie Bagna, Czarne Moczary) zamiast hien walczą owady
 var INSECT_OF = { grey: 'mosquito', blue: 'spider', yellow: 'dragonfly', red: 'spider' };
+// Na pustyni: gekony z siatkami, węże w złotych zbrojach (szabla i tarcza albo łuk), krokodyle z partyzanami
+var DESERT_OF = { grey: 'gecko', blue: 'snake', yellow: 'snakebow', red: 'croc' };
 function buildWave(n) { return scaleQueue(buildWaveBase(n), DIFF[diff].n); }
 function buildWaveBase(n) {
   var np = Math.max(1, players.length), q = [], i, k;
@@ -312,20 +321,23 @@ function buildWaveBase(n) {
     return q;
   }
   var count = 2 + n * 2 + (np - 1) * 2;
-  if (L.battle) count = 16 + n + np * 4; // bitwa: dużo wrogów naraz
+  if (L.battle) count = (16 + n + np * 4) * 2; // bitwa: bardzo dużo wrogów
   if (L.calm) count = Math.ceil(count * 0.7); // Złota Dolina: spokojniej
   for (i = 0; i < count; i++) {
     var pool = [['blue', 3], ['grey', 2]];
-    if (n >= 2) pool.push(['yellow', 1.5]);
+    if (n >= 2) pool.push(['yellow', L.shooters ? 4 : 1.5]); // w wąwozie dużo strzelców
     if (n >= 4) pool.push(['red', 0.6 + n * 0.05]);
     var t = pickWeighted(pool);
     if (L.pigs) { var pg = randomPig(); q.push(pg); if (pg === 'pig') q.push('pig'); continue; } // świnie chodzą parami
+    if (L.desert) { for (k = 0; k < (t === 'grey' ? 3 : 1); k++) q.push(DESERT_OF[t]); continue; } // gekony w stadach
     var gulls = !!L.gulls;
     if (n > 8 && Math.random() < 0.25) gulls = !gulls; // od drugiej wyprawy hieny i mewy trochę się mieszają
     var pack = t === 'grey' ? (n >= 3 ? 3 : 2) : 1; // szare chodzą (i latają) stadami
     var bugs = !gulls && INSECT_OF[t] && (L.bugs || (n > 16 && Math.random() < 0.2));
     for (k = 0; k < pack; k++) q.push(gulls ? GULL_OF[t] : (bugs ? INSECT_OF[t] : t));
   }
+  var nc = L.catapults ? L.catapults + Math.floor(np / 2) : 0; // katapulty z żółwiami: rozłożone na całą falę
+  for (i = 0; i < nc; i++) q.splice(Math.floor(q.length * (i + 0.5) / nc), 0, 'catapult');
   return q;
 }
 
@@ -341,7 +353,7 @@ function makeEnemy(type, x, y) {
     hits: {}, spawnT: 0.3, atkN: 0, dead: false, contact: d.contact, face: rand(0, Math.PI * 2),
     hasSpear: (d.ai || type) === 'grey', cover: null, blockT: 0, slideDir: 1, fly: !!d.fly, diveHit: [], orbit: Math.random() < 0.5 ? -1 : 1
   };
-  if (type === 'yellow' || type === 'xbow') en.cover = pickCover();
+  if (type === 'yellow' || type === 'xbow' || type === 'snakebow') en.cover = pickCover();
   en.huntKing = !!king && Math.random() < 0.3; // część potworów poluje na króla
   en.huntCart = !!cart && Math.random() < 0.35; // część napada na wóz i konie
   if (castle) en.route = pickRoute(type);
@@ -456,6 +468,7 @@ function updatePlayer(p, dt) {
   p.spT = Math.max(0, p.spT - dt); p.spCd = Math.max(0, p.spCd - dt);
   p.dashCd = Math.max(0, p.dashCd - dt); p.inv = Math.max(0, p.inv - dt);
   p.shotCd = Math.max(0, (p.shotCd || 0) - dt); p.shotT = Math.max(0, (p.shotT || 0) - dt); p.stoneT = Math.max(0, (p.stoneT || 0) - dt);
+  p.netT = Math.max(0, (p.netT || 0) - dt);
 
   var mx = inp.mx, my = inp.my;
   var moving = (mx * mx + my * my) > 0.04;
@@ -475,7 +488,7 @@ function updatePlayer(p, dt) {
     p.x += p.dx * dsp * dt; p.y += p.dy * dsp * dt;
     addParticle({ x: p.x, y: p.y, vx: 0, vy: 0, life: 0.25, max: 0.25, col: p.col.light, size: 6 });
   } else {
-    var sp = p.hero.speed * (p.atkT > 0 ? 0.6 : 1) * (p.spT > 0 ? 0.75 : 1) * (p.stoneT > 0 ? 0.25 : 1) * slow;
+    var sp = p.hero.speed * (p.atkT > 0 ? 0.6 : 1) * (p.spT > 0 ? 0.75 : 1) * (p.stoneT > 0 ? 0.25 : 1) * (p.netT > 0 ? NET_SLOW : 1) * slow;
     if (moving && ter && Math.random() < dt * 10) terrainPuff(ter, p.x, p.y + p.r * 0.6);
     p.x += (mx * sp + p.kx) * dt; p.y += (my * sp + p.ky) * dt;
   }
@@ -497,10 +510,11 @@ function updatePlayer(p, dt) {
   }
   // Strzał albo rzut (trójkąt / L1): od razu, bez ładowania, ale każdy zabiera jedną strzałę
   p.charge = 0;
-  if (inp.shot && (p.ammo > 0 || p.hero.shot.inf) && p.shotCd <= 0 && p.spT <= 0 && p.dashT <= 0) {
+  var infAmmo = p.hero.shot.inf || (cart && p.onCart); // na wozie strzały się nie kończą
+  if (inp.shot && (p.ammo > 0 || infAmmo) && p.shotCd <= 0 && p.spT <= 0 && p.dashT <= 0) {
     if (!aiming) autoAim(p, 420, 0.6);
     p.shotCd = p.hero.shot.cd; p.shotT = 0.25;
-    if (!p.hero.shot.inf) p.ammo--;
+    if (!infAmmo) p.ammo--;
     heroShoot(p);
     if (p.hero.shot.kind === 'fire') SND.fireShot(); else SND.toss();
   } else {
@@ -524,6 +538,10 @@ function updatePlayer(p, dt) {
   }
   clampToArena(p);
   pushOut(p);
+  if (ter === 'fire') { // płomień parzy i odpycha
+    var fz = fireAt(p.x, p.y);
+    if (fz && p.inv <= 0 && p.dashT <= 0) { addText(p.x, p.y - 34, 'PARZY!', '#ffb050', 15); hurtPlayer(p, 1, fz.x, fz.y); }
+  }
   playerHits(p);
 }
 
@@ -539,10 +557,11 @@ function heroShoot(p) {
 function damageBarricade(idx, dmg, p, x, y) {
   var bb = obstacles[idx];
   bb.hp -= dmg;
-  burst(x, y, 6, '#a3703c', 120);
-  SND.wood();
+  var stone = bb.kind === 'stonewall', bcol = stone ? '#a89a86' : '#a3703c';
+  burst(x, y, 6, bcol, 120);
+  if (stone) SND.block(); else SND.wood();
   if (bb.hp <= 0) {
-    burst(bb.x, bb.y, 24, '#a3703c', 200, 5);
+    burst(bb.x, bb.y, 24, bcol, 200, 5);
     obstacles.splice(idx, 1);
     if (p) { p.score += 15; addText(bb.x, bb.y - 20, '+15', p.col.light); }
     fxShake(4);
@@ -665,6 +684,13 @@ function playerHits(p) {
 }
 
 function damageEnemy(e, dmg, fx, fy, kb, p) {
+  // wąż w złotej zbroi zasłania się tarczą przed ciosami z przodu (ale nie w trakcie własnego cięcia)
+  if (e.type === 'snake' && e.mode !== 'strike' && p && Math.abs(angDiff(Math.atan2(fy - e.y, fx - e.x), e.face)) < 1.1 && Math.random() < SHIELD_SNAKE) {
+    var ba = Math.atan2(e.y - fy, e.x - fx);
+    e.kx += Math.cos(ba) * kb * 0.4 / e.mass; e.ky += Math.sin(ba) * kb * 0.4 / e.mass;
+    e.blockFx = 0.25; burst((e.x + fx) / 2, (e.y + fy) / 2, 6, '#ffe58a', 130); addText(e.x, e.y - e.r - 14, 'BLOK', '#ffe066', 13); SND.block();
+    return;
+  }
   e.hp -= dmg;
   e.flash = 0.12;
   var a = Math.atan2(e.y - fy, e.x - fx);
@@ -698,7 +724,7 @@ function killEnemy(e, p) {
     projectiles = [];
     hazards = [];
   } else {
-    if (e.type === 'yellow' || e.type === 'xbow' || e.type === 'dragonfly' || ((e.type === 'grey' || e.type === 'pig' || e.type === 'gull' || e.type === 'mosquito') && Math.random() < 0.35)) dropPickup(e.x, e.y, 'ammo');
+    if (e.type === 'yellow' || e.type === 'xbow' || e.type === 'dragonfly' || e.type === 'snakebow' || ((e.type === 'grey' || e.type === 'pig' || e.type === 'gull' || e.type === 'mosquito' || e.type === 'gecko') && Math.random() < 0.35)) dropPickup(e.x, e.y, 'ammo');
     var r = Math.random();
     if (r < 0.10) dropPickup(e.x, e.y, 'heart');
     else if (r < 0.45) dropPickup(e.x, e.y, 'coin');
@@ -710,7 +736,9 @@ function killEnemy(e, p) {
 // ---------------------------------------------------------------------------
 var SLAM_OFF = 30, SLAM_R = 50; // uderzenie młotem czerwonej hieny: punkt przed nią i promień
 var SPEAR_REACH = 105, SPEAR_ARC = 0.8; // pchnięcie włócznią Arcymewy: daleko, ale wąsko
-var HALB_REACH = 98, HALB_ARC = 2.3; // cięcie halabardą pelikana: zasięg i szerokość
+var HALB_REACH = 98, HALB_ARC = 2.3; // cięcie halabardą pelikana (i partyzaną krokodyla): zasięg i szerokość
+var CLAW_REACH = 40; // Sęp z bliska: uderzenie skrzydłami dookoła
+var SHIELD_SNAKE = 0.55; // jak często tarcza węża zatrzymuje cios z przodu
 
 function turnTo(e, a, dt, spd) { e.face += angDiff(a, e.face) * Math.min(1, dt * spd); }
 
@@ -1219,6 +1247,7 @@ var CASTLE_STORM = { grey: 1, blue: 1, red: 1, flamingo: 1, pelican: 1 }; // str
 function updateEnemy(e, dt) {
   e.t += dt;
   e.flash -= dt;
+  if (e.blockFx > 0) e.blockFx -= dt; // tarcza węża po bloku
   if (e.spawnT > 0) { e.spawnT -= dt; return; }
   var tgt = nearestPlayer(e.x, e.y);
   if (king && !king.down && e.huntKing) tgt = king;
@@ -1234,7 +1263,7 @@ function updateEnemy(e, dt) {
           turnTo(e, ta, dt, 8);
           e.modeT -= dt;
           if (e.modeT <= 0) {
-            shoot(e.x + Math.cos(e.face) * e.r, e.y + Math.sin(e.face) * e.r, Math.cos(e.face), Math.sin(e.face), 200, 'spear', 1);
+            shoot(e.x + Math.cos(e.face) * e.r, e.y + Math.sin(e.face) * e.r, Math.cos(e.face), Math.sin(e.face), 200, e.type === 'gecko' ? 'net' : 'spear', 1);
             SND.shoot(); e.hasSpear = false; e.mode = 'walk';
           }
         } else {
@@ -1288,6 +1317,28 @@ function updateEnemy(e, dt) {
         } else {
           e.modeT -= dt;
           if (e.modeT <= 0) { e.mode = 'walk'; e.cd = rand(1.6, 2.6); }
+        }
+        break;
+
+      case 'catapult': // żółw z katapultą: trzyma się z daleka, nakręca ramię i ciska kamieniem w miejsce bohatera
+        if (e.mode === 'walk') {
+          turnTo(e, ta, dt, 2);
+          if (d > 380) { mvx = ux * e.speed; mvy = uy * e.speed; }
+          else if (d < 230) { mvx = -ux * e.speed; mvy = -uy * e.speed; }
+          e.cd -= dt;
+          if (e.cd <= 0 && d < 600 && !tgt.fake) { e.mode = 'wind'; e.modeT = 1.2; }
+        } else if (e.mode === 'wind') {
+          turnTo(e, ta, dt, 3);
+          e.modeT -= dt;
+          if (e.modeT <= 0) {
+            var lx = clamp(tgt.x + (tgt.kx || 0) * 0.1, ARENA.x0 + 20, ARENA.x1 - 20), ly = clamp(tgt.y, ARENA.y0 + 20, ARENA.y1 - 20);
+            hazards.push({ kind: 'boulder', x: lx, y: ly, r: 34, t: 1.25, max: 1.25, done: false, sx: e.x + Math.cos(e.face) * 10, sy: e.y - 26 });
+            SND.toss(); SND.wood();
+            e.mode = 'throw'; e.modeT = 0.5;
+          }
+        } else {
+          e.modeT -= dt;
+          if (e.modeT <= 0) { e.mode = 'walk'; e.cd = rand(2.6, 3.8); }
         }
         break;
 
@@ -1640,7 +1691,22 @@ function updateEnemy(e, dt) {
         }
         break;
 
-      case 'boss': // Sęp Czarnoksiężnik: czary z kryształu, przywołuje hieny, nurkuje w locie
+      case 'boss': // Sęp Czarnoksiężnik: czary z kryształu, przywołuje hieny, nurkuje w locie; z bliska bije skrzydłami i szponami
+        e.clawCd = (e.clawCd || 0) - dt;
+        if (e.mode === 'walk' && e.clawCd <= 0 && d < e.r + tgt.r + 36 && !tgt.nav) { e.mode = 'claw'; e.modeT = 0.45; e.clawCd = 1.5; }
+        if (e.mode === 'claw') { // skrzydła w górę (ostrzeżenie), potem uderzenie dookoła
+          e.modeT -= dt;
+          if (e.modeT <= 0) {
+            for (var ci = 0; ci < players.length; ci++) {
+              var cp = players[ci], crr = e.r + cp.r + CLAW_REACH;
+              if (!cp.down && dist2(cp.x, cp.y, e.x, e.y) < crr * crr) hurtPlayer(cp, 1, e.x, e.y);
+            }
+            burst(e.x, e.y, 18, '#3b2a22', 260, 5); fxShake(6); SND.slam(); SND.enemySwing();
+            e.mode = 'clawEnd'; e.modeT = 0.3;
+          }
+          break;
+        }
+        if (e.mode === 'clawEnd') { e.modeT -= dt; if (e.modeT <= 0) { e.mode = 'walk'; e.cd = Math.max(e.cd, 0.4); } break; }
         if (e.mode === 'walk') {
           turnTo(e, ta, dt, 4);
           if (d > 230) { mvx = ux * e.speed; mvy = uy * e.speed; }
@@ -1701,6 +1767,11 @@ function updateEnemy(e, dt) {
     var eter = terrainAt(e.x, e.y), esl = TERRAIN_SLOW[eter] || 1;
     if (esl < 1 && e.mode !== 'charge') { mvx *= esl; mvy *= esl; if ((mvx || mvy) && Math.random() < dt * 6) terrainPuff(eter, e.x, e.y + e.r * 0.6); }
     e.y += seaDrift(e.x, e.y) * dt;
+    e.fireCd = (e.fireCd || 0) - dt;
+    if (eter === 'fire' && e.fireCd <= 0 && !isBossType(e.type)) { // płomień parzy też wrogów
+      var efz = fireAt(e.x, e.y); e.fireCd = 0.8;
+      if (efz) damageEnemy(e, 1, efz.x, efz.y, 220, null);
+    }
   }
   e.x += (mvx + e.kx) * dt; e.y += (mvy + e.ky) * dt;
   e.kx -= e.kx * Math.min(1, dt * 8); e.ky -= e.ky * Math.min(1, dt * 8);
@@ -1894,6 +1965,9 @@ function updatePlay(dt) {
         if (dist2(pr.x, pr.y, pl.x, pl.y) < r2 * r2) {
           // Tarcza Witka blokuje pociski lecące z przodu
           if (shieldBlocks(pl, pr.x - pr.vx * 0.05, pr.y - pr.vy * 0.05)) showBlock(pl, pr.x, pr.y);
+          else if (pr.kind === 'net') { // siatka gekona nie rani, tylko spowalnia
+            if (!pl.npc) { pl.netT = NET_TIME; addText(pl.x, pl.y - 34, 'SIATKA!', '#e8d9a0', 15); SND.toss(); }
+          }
           else hurtPlayer(pl, pr.dmg, pr.x, pr.y);
           gone = true; break;
         }
@@ -1915,7 +1989,8 @@ function updatePlay(dt) {
         var hp3 = players[j], hr3 = hz.r + hp3.r * (drop ? 0.2 : 0.5);
         if (!hp3.down && dist2(hz.x, hz.y, hp3.x, hp3.y) < hr3 * hr3) hurtPlayer(hp3, 1, hz.x, hz.y + 1);
       }
-      if (drop) { burst(hz.x, hz.y, 10, '#d8f2ff', 160, 4); if (Math.random() < 0.4) SND.drip(); }
+      if (hz.kind === 'boulder') { burst(hz.x, hz.y, 24, '#b9a07a', 240, 5); burst(hz.x, hz.y, 8, '#6e6a62', 160, 6); fxShake(6); SND.slam(); }
+      else if (drop) { burst(hz.x, hz.y, 10, '#d8f2ff', 160, 4); if (Math.random() < 0.4) SND.drip(); }
       else {
         burst(hz.x, hz.y, 22, '#d8f2ff', 230, 5); burst(hz.x, hz.y, 10, '#3d86c8', 150, 4);
         fxShake(4);
@@ -1966,13 +2041,13 @@ function updatePlay(dt) {
     if (waveTimer <= 0) waveState = 'fight';
   } else if (waveState === 'fight') {
     spawnTimer -= dt;
-    var cap = (allies.length ? 22 : 10) + players.length * 3;
+    var cap = (allies.length ? 32 : 10) + players.length * 3;
     var endless = (cart && !cart.done) || (village && !village.done); // wrogowie nadchodzą, dopóki trwa zadanie
     if (endless && spawnQueue.length < 1) spawnQueue.push(randomPig());
     if ((cart && cart.done) || (village && village.done)) spawnQueue.length = 0;
     if (spawnQueue.length && spawnTimer <= 0 && enemies.length + marks.length < cap) {
       spawnFromQueue();
-      spawnTimer = endless ? Math.max(0.8, 1.7 - wave * 0.03) / DIFF[diff].n : (allies.length ? 0.45 : Math.max(0.3, 1.0 - wave * 0.04));
+      spawnTimer = endless ? Math.max(0.8, 1.7 - wave * 0.03) / DIFF[diff].n : (allies.length ? 0.28 : Math.max(0.3, 1.0 - wave * 0.04));
     }
     var finished = cart ? cart.done : (village ? village.done : (!spawnQueue.length && !marks.length && !enemies.length));
     if (finished) {
@@ -2045,14 +2120,20 @@ var LANDS = [
 ];
 // Kolejność krain w 16-falowej wyprawie (numery w LANDS; -1 = specjalna: zamek albo ruiny)
 // -2 = Droga na Zagórzu, -3 = Bitwa (Pole Bitwy), -4 = Białe Drzewo
-var ROUTE = [0, 1, 2, 3, 4, 5, 6, 7, 0, 1, -2, -1, 8, 9, 2, -1, 3, -3, -4, -1];
+// -5 = Pustynne Piaski, -6 = Oaza, -7 = Kamienny Wąwóz
+var ROUTE = [0, 1, 2, 3, 4, 5, 6, 7, 0, 1, -2, -1, 8, 9, 2, -1, 3, -3, -4, -1, -5, -6, -7, -5];
 var ROAD_LAND = { name: 'Droga na Zagórzu', ground: [70, 116, 50], road: true, pigs: true, icon: 'road', tip: 'Wsiadajcie na wóz! Jedzie tylko, gdy ktoś na nim stoi.' };
 var BATTLE_LAND = { name: 'Pole Bitwy', ground: [112, 150, 72], battle: true, pigs: true, bushes: 2, rocks: 2, deco: 'battle', icon: 'battle', tip: 'Pomóżcie Lisiemu Legionowi! Podnoście rannych legionistów.' };
-var VILLAGE_LAND = { name: 'Białe Drzewo', ground: [100, 158, 72], village: true, pigs: true, bushes: 2, icon: 'village', tip: 'Wynoście myszki z płonących domów na łąkę!' };
+// Białe Drzewo: noc, płonące domy i płomienie na łące (parzą — trzeba je omijać, świecą w ciemności)
+var VILLAGE_LAND = { name: 'Białe Drzewo', ground: [100, 158, 72], village: true, pigs: true, bushes: 2, dark: true, flames: 8, icon: 'village', tip: 'Noc i pożar! Omijajcie płomienie i wynoście myszki na łąkę!' };
 // Guziec Dwa Kły czeka w ruinach starego zamku
 var RUINCASTLE_LAND = { name: 'Ruiny Zamku', ground: [104, 132, 78], ruinCastle: true, pigs: true, rubble: 3, bushes: 3, icon: 'ruincastle', tip: 'Chowajcie się za murami przed kamieniami Guźca!' };
 // Bazyliszek czeka w podziemnych ruinach, gdzie jest ciemno (światło dają tylko pochodnie bohaterów)
 var RUINS_LAND = { name: 'Ruiny Bazyliszka', ground: [62, 58, 52], ruins: true, dark: true, deco: 'ruins', border: 'ruins', icon: 'ruins', tip: 'Ciemno! Światło dają tylko wasze pochodnie.' };
+// Pustynia: wydmy spowalniają, a wrogami są gekony, węże, krokodyle i żółwie z katapultami
+var DESERT_LAND = { name: 'Pustynne Piaski', ground: [222, 190, 124], desert: true, dunes: 9, catapults: 1, rocks: 2, deco: 'desert', border: 'desert', icon: 'desert', tip: 'Wydmy spowalniają! Uważajcie na siatki gekonów i kamienie z katapult.' };
+var OASIS_LAND = { name: 'Oaza', ground: [214, 186, 122], desert: true, oasis: true, palms: 11, catapults: 1, dunes: 3, deco: 'desert', border: 'desert', icon: 'oasis', tip: 'Jeziorko spowalnia — walczcie na piasku między palmami!' };
+var CANYON_LAND = { name: 'Kamienny Wąwóz', ground: [176, 128, 90], desert: true, canyon: true, shooters: true, stonewalls: 6, rubble: 3, deco: 'canyon', border: 'canyon', icon: 'canyon', tip: 'Strzelcy chowają się za kamiennymi murkami — rozbijcie je!' };
 // Obrona zamku zastępuje zwykłą krainę w falach, w których wypada (12, 28, ...)
 var CASTLE_LAND = { name: 'Zamek Jeleniowo', ground: [96, 158, 70], castle: true, icon: 'castle', tip: 'Nie dajcie zabrać flagi! Zrzucajcie drabiny!' };
 function landDef(n) {
@@ -2063,12 +2144,15 @@ function landDef(n) {
   if (r === -2) return ROAD_LAND;
   if (r === -3) return BATTLE_LAND;
   if (r === -4) return VILLAGE_LAND;
+  if (r === -5) return DESERT_LAND;
+  if (r === -6) return OASIS_LAND;
+  if (r === -7) return CANYON_LAND;
   return LANDS[r < 0 ? 0 : r];
 }
 var landNo = 1; // numer obecnej krainy (gość buduje u siebie tę samą: buildLand(landNo))
 var obstacles = [], stream = null, land = LANDS[0], slows = [], sea = null, seaT = 0, castle = null, pools = [], islands = [];
 var travelT = 0, travelBuilt = false, travelSel = 1, travelPos = 0, travelGo = false, travelWant = false, travelOutT = 0, travelDir = 0;
-var TERRAIN_SLOW = { water: WATER_SLOW, bush: BUSH_SLOW, rubble: RUBBLE_SLOW, ladder: 0.5, poison: WATER_SLOW, swamp: 0.6 }; // na drabinie wspina się wolno
+var TERRAIN_SLOW = { water: WATER_SLOW, bush: BUSH_SLOW, rubble: RUBBLE_SLOW, ladder: 0.5, poison: WATER_SLOW, swamp: 0.6, dune: DUNE_SLOW }; // na drabinie wspina się wolno
 
 function streamX(y) { return stream.cx + stream.amp * Math.sin((y - ARENA.y0) * stream.freq + stream.ph); }
 // Linia brzegu na Krecim Wybrzeżu: im większa fala (surge), tym wyżej sięga woda
@@ -2100,7 +2184,14 @@ function terrainAt(x, y) {
   }
   return '';
 }
+// Płomień (strefa 'fire' w slows) pod punktem albo null
+function fireAt(x, y) {
+  for (var i = 0; i < slows.length; i++) { var z = slows[i]; if (z.kind === 'fire' && dist2(x, y, z.x, z.y) < z.r * z.r) return z; }
+  return null;
+}
 function terrainPuff(ter, x, y) {
+  if (ter === 'fire') return;
+  if (ter === 'dune') { burst(x, y, 2, '#e8c98a', 60, 3); return; }
   if (ter === 'water') burst(x, y, 2, '#bfe3ff', 60, 3);
   else if (ter === 'bush') burst(x, y - 8, 2, '#4f9a3c', 70, 3);
   else if (ter === 'rubble') burst(x, y, 2, '#9a958a', 50, 2.5);
@@ -2239,6 +2330,15 @@ function buildLand(n) {
     }
   }
   if (L.poisonPool && pl.length) pl[pl.length - 1].poison = true;
+  if (L.oasis) { // jeziorko na środku, wokół niego palmy
+    var lk = { x: (X0 + X1) / 2 + 40, y: (Y0 + Y1) / 2 + 6, rx: 150, ry: 80, poison: false, lake: true };
+    pl.push(lk);
+    for (k = 0; k < (L.palms || 0); k++) {
+      var pa = k / L.palms * Math.PI * 2 + sr() * 0.35, pd = 1.32 + sr() * 0.25;
+      x = lk.x + Math.cos(pa) * lk.rx * pd; y = lk.y + Math.sin(pa) * lk.ry * pd * 1.15;
+      if (x > ENTRY + 10 && x < X1 - 24 && y > Y0 + 30 && y < Y1 - 24) obs.push({ kind: 'palm', x: x, y: y, r: 12, v: sr() });
+    }
+  }
   if (L.marsh) { // wyspy: duża przy wejściu i kilka małych
     isl.push({ x: X0 + 80, y: (Y0 + Y1) / 2, r: 100 });
     for (i = 0; i < 7; i++) {
@@ -2252,6 +2352,12 @@ function buildLand(n) {
       var I = isl[i], ta = sr() * 6;
       if (I.r > 52 || i % 2) obs.push({ kind: sr() < 0.5 ? 'willow' : 'tree', x: I.x + Math.cos(ta) * I.r * 0.3, y: I.y + Math.sin(ta) * I.r * 0.3, r: 14, v: sr() });
       sl.push({ kind: 'bush', x: I.x + Math.cos(ta + 3) * I.r * 0.5, y: I.y + Math.sin(ta + 3) * I.r * 0.5, r: 18 + sr() * 6, v: sr() });
+    }
+  }
+  if (L.canyon) { // strome ściany wąwozu u góry i u dołu (z przerwami)
+    for (k = 0; k < 2; k++) for (x = ENTRY - 40; x < X1 + 10; x += 34) {
+      if (sr() < 0.18) continue;
+      obs.push({ kind: 'rock', x: x + (sr() - 0.5) * 10, y: k ? Y1 - 16 - sr() * 12 : Y0 + 16 + sr() * 12, r: 19 + sr() * 6, v: sr(), big: true });
     }
   }
   if (L.ruins) { // podziemne ruiny: dwa rzędy kolumn (część ułamana) i skrzynie ze skarbami
@@ -2319,6 +2425,13 @@ function buildLand(n) {
     obs.push({ kind: 'mast', x: X0 + 330, y: (Y0 + Y1) / 2 - 30, r: 12 });
     obs.push({ kind: 'mast', x: X0 + 650, y: (Y0 + Y1) / 2 + 25, r: 12 });
   }
+  for (i = 0; i < (L.stonewalls || 0); i++) { // kamienne murki: osłona dla strzelców, da się je rozbić
+    for (tries = 0; tries < 50; tries++) {
+      var svert = sr() < 0.6, sw = svert ? 20 : 74 + sr() * 26, sh = svert ? 74 + sr() * 26 : 20;
+      x = X0 + 360 + sr() * (X1 - X0 - 430); y = Y0 + 80 + sr() * (Y1 - Y0 - 160);
+      if (free(x, y, Math.max(sw, sh) / 2)) { obs.push({ kind: 'stonewall', x: x, y: y, w: sw, h: sh, hp: 14, maxhp: 14, hits: {}, archers: 0, breakable: true, v: sr() }); break; }
+    }
+  }
   for (i = 0; i < (L.barricades || 0); i++) {
     for (tries = 0; tries < 50; tries++) {
       var vert = sr() < 0.7;
@@ -2349,6 +2462,8 @@ function buildLand(n) {
   }
   placeSlow(L.rubble || 0, 'rubble', 30, 44);
   placeSlow(L.bushes || 0, 'bush', 22, 30);
+  placeSlow(L.flames || 0, 'fire', 15, 22); // płomienie (Białe Drzewo)
+  placeSlow(L.dunes || 0, 'dune', 38, 58); // wydmy (pustynia)
 
   // seed: od tego miejsca losuje dalej rysowanie tła
   if (L.road) return { obstacles: obs, stream: null, land: L, slows: sl, castle: null, pools: [], islands: [], seed: seed };
@@ -2512,7 +2627,8 @@ function setSyncState(o) {
 }
 var CONST_ROOTS = [
   ARENA, COLORS, HEROES, ETYPES, BOSS_NAMES, DIFF, GULL_OF, INSECT_OF, CASTLE_STORM, LANDS, ROUTE, ROAD_LAND,
-  BATTLE_LAND, VILLAGE_LAND, RUINCASTLE_LAND, RUINS_LAND, CASTLE_LAND, TERRAIN_SLOW
+  BATTLE_LAND, VILLAGE_LAND, RUINCASTLE_LAND, RUINS_LAND, CASTLE_LAND, TERRAIN_SLOW,
+  DESERT_OF, DESERT_LAND, OASIS_LAND, CANYON_LAND
 ];
 var constList = null;
 function constObjs() { // stałe obiekty (do 3 poziomów w głąb), zawsze w tej samej kolejności
