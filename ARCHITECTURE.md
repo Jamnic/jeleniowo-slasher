@@ -12,21 +12,32 @@ Zasady gry i sterowanie są w `README.md`; tutaj jest opisane, **jak to jest zbu
     Po każdej zmianie kod jest sprawdzany parserem `acorn` z `ecmaVersion: 5`.
   - **Bez bibliotek, bez plików graficznych i dźwiękowych**: wszystko jest rysowane kodem na Canvas 2D,
     a dźwięki i muzyka są generowane przez WebAudio.
-  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=18`).
+  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=19`; ten sam numer przy `config.js` w `index.html` i `pad.html`).
 
 ## Pliki
 
 | Plik                       | Rola                                                                               |
 |----------------------------|------------------------------------------------------------------------------------|
-| `index.html`               | canvas `#game` i `<script src="game.js?v=N">`                                      |
+| `index.html`               | canvas `#game`, `config.js` i `game.js`; link z kodem (`#ABCD`, `?ABCD`) przekierowuje do `pad.html#ABCD` |
+| `config.js`                | `window.JELENIOWO_RELAY`: adres przekaźnika do gry przez internet (pusty = wyłączona) |
+| `404.html`                 | GitHub Pages: `/jeleniowo-slasher/ABCD` przekierowuje do `pad.html#ABCD`, inne nieznane adresy do gry |
+| `przekaznik/`              | przekaźnik do gry przez internet: Cloudflare Worker + Durable Object na pokój (`worker.js`, `wrangler.toml`) |
 | `game.js`                  | cała gra (~4000 linii, jedna funkcja IIFE)                                         |
-| `serwer.js`, `uruchom.bat` | wersja na komputer: serwer Node (tylko wbudowane moduły) na porcie 8080, bez cache, wypisuje adresy w sieci domowej, otwiera przeglądarkę; WebSocket `/ws` łączy grę z padami |
+| `serwer.js`, `uruchom.bat` | wersja na komputer: serwer Node (tylko wbudowane moduły) na porcie 8080, bez cache, wypisuje adresy w sieci domowej, otwiera przeglądarkę; WebSocket `/ws` łączy grę z padami (też pokoje z kodem, jak przekaźnik) |
 | `pad.html`                 | strona pada dla telefonu / drugiego komputera (dotyk, klawiatura, pad, podgląd obrazu)  |
 | `README.md`                | instrukcja dla graczy: sterowanie, postacie, wrogowie, krainy                      |
 | `ARCHITECTURE.md`          | ten plik                                                                           |
 
 **Hosting:** GitHub Pages z gałęzi `main`, adres https://jamnic.github.io/jeleniowo-slasher/
 (repozytorium `Jamnic/jeleniowo-slasher`). Po pushu strona aktualizuje się w 1–2 minuty.
+
+**Wersje (tagi w gicie):** `v0.1`: gra lokalna i pady z telefonów w sieci domowej. `v0.2`: gra przez internet
+(przekaźnik i kod gry) oraz nowe sterowanie na komputerze (WASD + myszka, Shift unik, spacja atak specjalny).
+
+**Przekaźnik (Cloudflare):** w katalogu `przekaznik/` raz `npx wrangler login`, potem `npx wrangler deploy`
+(konto ustawione w `wrangler.toml`; darmowy plan, Durable Objects z SQLite). Wypisany adres `https://….workers.dev`
+wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node serwer.js` i
+`http://localhost:8080/?relay=ws://localhost:8080` (pad dostaje link z tym samym `?relay=`); przekaźnik lokalnie: `npx wrangler dev`.
 
 ## Budowa `game.js` (sekcje w kolejności w pliku)
 
@@ -54,6 +65,14 @@ Zasady gry i sterowanie są w `README.md`; tutaj jest opisane, **jak to jest zbu
      (`touchBtnAt`, układ zależny od stanu gry). `pollTouch` zamienia to na `mx/my` i przyciski, `drawTouch` rysuje
      przyciski na końcu `render` oraz prośbę o obrócenie telefonu. Nic się nie pokazuje, dopóki nikt nie dotknie ekranu
      (`touchOn`), więc na PS4 nic się nie zmienia.
+   - Klawiatura `kb1` z myszką (`mouse`): lewy klik atak, prawy strzał, kursor ustawia `ax/ay` względem bohatera
+     przez 2,5 s od ruchu myszką; `cl/cr` zatrzaskują klik krótszy niż klatka. Telefon po dotyku udaje klik — pomijany.
+   - Sieć: dwa łącza w `net.links` — `l` (sieć domowa) i `i` (internet). Źródło pada to `'net' + łącze + cid`.
+     Internet: `netSetInet` (G / L3 w menu i pauzie) łączy się z `JELENIOWO_RELAY/ws?host&room=KOD&key=…`;
+     kod (`net.room`, 4 litery bez I/O/Q/V) i klucz gospodarza (`net.hkey`) są w `localStorage`. Przekaźnik odpowiada
+     `taken` (kod ma inna gra: losujemy nowy) albo `replaced` (ta sama gra w nowym oknie: stare się wyłącza).
+     `renderInetLine` pokazuje link (`inetLink`) w menu i pauzie. Do padów idą też `x, y` bohatera (celowanie myszką na padzie).
+     Obraz: przez internet 10 klatek/s; bez `toBlob` (PS4) zapasowo `toDataURL` 480×270 co 0,2 s.
    - Sieć domowa: serwer wstawia do `index.html` `window.JELENIOWO_LAN = 1`, wtedy gra łączy się z `/ws?host` (`net`,
      `netConnect`). Pady (`pad.html`, `/ws?pad&cid=…`, `cid` zapamiętany w telefonie) wysyłają stan przycisków `{t:'in', s}`
      przy każdej zmianie i co 250 ms; serwer przekazuje go do ostatnio otwartego okna gry. `pollNet` robi z tego źródła
@@ -175,6 +194,8 @@ Skrypty pomocnicze leżały w folderze tymczasowym sesji, poza repozytorium, i m
 18. Sterowanie dotykiem na telefonie: gałka pod lewym kciukiem, przyciski pod prawym, pauza i trudność w rogu.
 19. Wersja na komputer z graniem przez sieć: `serwer.js` z WebSocketem, `pad.html` jako pad na telefonie lub drugim
     komputerze, podgląd obrazu gry na padzie.
+20. **v0.2**: gra przez internet (przekaźnik Cloudflare, pokoje z 4-literowym kodem, link `…/KOD`), sterowanie
+    na komputerze WASD + myszka, Shift unik, spacja atak specjalny; to samo na padzie w przeglądarce komputera.
 
 ## Znane problemy i plany
 

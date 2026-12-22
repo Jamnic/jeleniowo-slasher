@@ -2,6 +2,18 @@
 
 Hack'n'slash dla 1–4 graczy na jednym ekranie, sterowany padami. Działa w przeglądarce (także na PS4).
 
+## Gra przez internet (od wersji 0.2)
+
+1. Otwórz grę (np. **https://jamnic.github.io/jeleniowo-slasher/** na komputerze albo PS4).
+2. W menu naciśnij **G** na klawiaturze albo **L3** (wciśnięcie lewej gałki) na padzie. Na dole menu pojawi się link z kodem gry,
+   np. `jamnic.github.io/jeleniowo-slasher/KXRT`. Ten sam link widać też w pauzie.
+3. Kolega otwiera ten link na telefonie albo komputerze i naciska X (na komputerze: klika). Dołącza jako kolejny gracz
+   i widzi obraz gry (ok. 10 klatek na sekundę, z małym opóźnieniem).
+4. Kod jest zapamiętany w przeglądarce gospodarza, więc ten sam link działa następnym razem. **G** / **L3** wyłącza grę przez internet.
+
+Link działa też w postaci `…/jeleniowo-slasher/#KXRT`. Kto zna kod, może dołączyć, więc wysyłaj go tylko znajomym.
+Połączenie idzie przez mały przekaźnik na Cloudflare (`przekaznik/`, instrukcja wgrania w `ARCHITECTURE.md`); jego adres jest w `config.js`.
+
 ## Wersja na komputer i granie przez sieć domową
 
 1. Na komputerze kliknij dwa razy `uruchom.bat` (potrzebny [Node.js](https://nodejs.org), wersja LTS).
@@ -14,7 +26,7 @@ Na stronie pada:
 
 - **telefon**: gałka pod lewym kciukiem, przyciski pod prawym, u góry pauza / START i trudność „−” / „+”;
   widać imię bohatera, serca i strzały, a telefon wibruje, gdy bohater oberwie;
-- **komputer**: klawiatura (WASD, J, K, I, L, Enter) albo podłączony do niego pad;
+- **komputer**: WASD i myszka (lewy klik atak, prawy klik strzał, kursor na obrazie gry celuje, Shift unik, spacja obrót, Enter pauza) albo podłączony do niego pad;
 - przycisk **TV** (na komputerze klawisz V) pokazuje na tym urządzeniu obraz gry (ok. 15 klatek na sekundę),
   żeby można było grać z innego pokoju. Podgląd jest włączony od razu; TV go wyłącza (urządzenie zapamiętuje wybór).
 
@@ -42,11 +54,12 @@ PS4 i komputer muszą być w tej samej sieci domowej.
 | Pad | Klawiatura (gracz 1 / gracz 2) | Akcja |
 |---|---|---|
 | Lewa gałka / krzyżak | WASD / strzałki | ruch |
-| X (można trzymać) | J lub spacja / numeryczne 1 | atak bronią |
-| Kwadrat | K / numeryczne 2 | obrót z bronią (co 3 s) |
-| Trójkąt lub L1 | I / numeryczne 5 | strzał albo rzut od razu (można trzymać; zapas 5, patrz niżej) |
-| Kółko lub R1 | L lub Shift / numeryczne 3 | unik (chwilowa nieśmiertelność) |
-| Prawa gałka | – | celowanie |
+| X (można trzymać) | lewy klik lub J / numeryczne 1 | atak bronią |
+| Kwadrat | spacja lub K / numeryczne 2 | atak specjalny: obrót z bronią (co 3 s) |
+| Trójkąt lub L1 | prawy klik lub I / numeryczne 5 | strzał albo rzut od razu (można trzymać; zapas 5, patrz niżej) |
+| Kółko lub R1 | Shift lub L / numeryczne 3 | unik (chwilowa nieśmiertelność) |
+| Prawa gałka | kursor myszki | celowanie (myszka celuje, dopóki się nią rusza) |
+| L3 (w menu i pauzie) | G | gra przez internet: włącz / wyłącz |
 | OPTIONS | Enter / Esc | pauza |
 | L1 + R1 (w menu) | T | test pada |
 | Gałka w lewo / prawo, potem X (na mapie wyprawy) | A / D, potem J | wybór następnej krainy: można iść dalej albo wrócić do wcześniejszej |

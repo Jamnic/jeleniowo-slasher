@@ -1,0 +1,16 @@
+# Przekaźnik do gry przez internet (Cloudflare Worker + Durable Object, darmowy plan).
+# Wgranie: w tym katalogu  npx wrangler login  a potem  npx wrangler deploy
+name = "jeleniowo-przekaznik"
+main = "worker.js"
+compatibility_date = "2025-06-01"
+account_id = "88cf29a50c959ab975c072b8de0a1234"
+workers_dev = true
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+# Darmowy plan pozwala tylko na Durable Objects z SQLite
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]

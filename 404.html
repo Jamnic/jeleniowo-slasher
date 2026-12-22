@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Jeleniowo Slash</title>
+<script>
+  // GitHub Pages pokazuje ten plik dla każdego nieznanego adresu. Adres z kodem gry,
+  // np. /jeleniowo-slasher/ABCD, przekierowujemy do pada; każdy inny do gry.
+  (function () {
+    var parts = location.pathname.replace(/\/+$/, '').split('/');
+    var last = parts.pop() || '';
+    var base = parts.join('/') + '/';
+    if (/^[A-Za-z]{4}$/.test(last)) location.replace(base + 'pad.html' + location.search + '#' + last.toUpperCase());
+    else location.replace(base);
+  })();
+</script>
+</head>
+<body style="background:#14201a;color:#fff;font-family:Arial,sans-serif">Przekierowuję do gry…</body>
+</html>

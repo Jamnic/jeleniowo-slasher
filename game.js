@@ -283,15 +283,33 @@
     unlockAudio();
   });
   window.addEventListener('keyup', function (e) { keys[e.keyCode] = false; });
-  window.addEventListener('blur', function () { keys = {}; });
-  window.addEventListener('mousedown', unlockAudio);
-  window.addEventListener('touchstart', unlockAudio);
+  window.addEventListener('blur', function () { keys = {}; mouse.l = false; mouse.r = false; });
+  window.addEventListener('touchstart', function () { mouse.touchT = Date.now(); unlockAudio(); });
 
+  // Myszka (gracz 1 na klawiaturze): lewy klik = atak, prawy klik = strzał, kursor = celowanie
+  var mouse = { x: 0, y: 0, l: false, r: false, cl: false, cr: false, moveT: 0, touchT: 0 }; // cl/cr: klik krótszy niż klatka
+  function mouseGame(e) { // telefon po dotyku udaje kliknięcie myszką — to pomijamy
+    if (Date.now() - mouse.touchT < 1000) return false;
+    var rc = canvas.getBoundingClientRect();
+    mouse.x = (e.clientX - rc.left) * W / (rc.width || 1); mouse.y = (e.clientY - rc.top) * H / (rc.height || 1);
+    return true;
+  }
+  window.addEventListener('mousedown', function (e) {
+    unlockAudio();
+    if (!mouseGame(e)) return;
+    mouse.moveT = Date.now();
+    if (e.button === 0) mouse.l = mouse.cl = true; else if (e.button === 2) mouse.r = mouse.cr = true;
+  });
+  window.addEventListener('mouseup', function (e) { if (e.button === 0) mouse.l = false; else if (e.button === 2) mouse.r = false; });
+  window.addEventListener('mousemove', function (e) { if (mouseGame(e)) mouse.moveT = Date.now(); });
+  window.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  // kb1: WASD, lewy klik / J atak, spacja / K atak specjalny (obrót), Shift / L unik, prawy klik / I strzał
   var KB_LAYOUTS = [
-    { id: 'kb1', up: [87], down: [83], left: [65], right: [68], atk: [74, 32], sp: [75], dash: [76, 16], opt: [13, 27, 80], tri: [81], shot: [73], test: [84] },
-    { id: 'kb2', up: [38], down: [40], left: [37], right: [39], atk: [97, 190], sp: [98, 188], dash: [99, 191], opt: [13, 27, 80], tri: [8], shot: [101, 12], test: [84] }
+    { id: 'kb1', up: [87], down: [83], left: [65], right: [68], atk: [74], sp: [32, 75], dash: [16, 76], opt: [13, 27, 80], tri: [81], shot: [73], test: [84], inet: [71], mouse: true },
+    { id: 'kb2', up: [38], down: [40], left: [37], right: [39], atk: [97, 190], sp: [98, 188], dash: [99, 191], opt: [13, 27, 80], tri: [8], shot: [101, 12], test: [84], inet: [] }
   ];
-  var BTN_KEYS = ['atk', 'sp', 'dash', 'opt', 'tri', 'shot', 'test', 'left', 'right', 'any', 'l2', 'r2'];
+  var BTN_KEYS = ['atk', 'sp', 'dash', 'opt', 'tri', 'shot', 'test', 'left', 'right', 'any', 'l2', 'r2', 'inet'];
   // L2 / R2 (klawiatura: - / =) zmniejszają / zwiększają trudność w każdej chwili gry (też w menu).
   // Wtedy L2 nie strzela, a R2 nie robi uniku (zostają Trójkąt i Kółko). false = stare przypisanie.
   var DIFF_KEYS = true;
@@ -362,6 +380,7 @@
       s.tri = padBtn(p, 3);
       s.shot = padBtn(p, 3) || padBtn(p, 4) || (!DIFF_KEYS && padBtn(p, 6));
       s.test = padBtn(p, 4) && padBtn(p, 5);
+      s.inet = padBtn(p, 10); // L3 (wciśnięcie lewej gałki): gra przez internet
       s.left = s.mx < -0.6; s.right = s.mx > 0.6;
       s.any = false;
       for (j = 0; j < p.buttons.length; j++) if (padBtn(p, j)) { s.any = true; break; }
@@ -376,7 +395,17 @@
       var km = Math.sqrt(kx * kx + ky * ky) || 1;
       s.mx = kx / km; s.my = ky / km; s.ax = 0; s.ay = 0;
       s.atk = anyKey(K.atk); s.sp = anyKey(K.sp); s.dash = anyKey(K.dash);
-      s.opt = anyKey(K.opt); s.tri = anyKey(K.tri); s.shot = anyKey(K.shot); s.test = anyKey(K.test);
+      s.opt = anyKey(K.opt); s.tri = anyKey(K.tri); s.shot = anyKey(K.shot); s.test = anyKey(K.test); s.inet = anyKey(K.inet);
+      if (K.mouse) {
+        if (mouse.l || mouse.cl) s.atk = true;
+        if (mouse.r || mouse.cr) s.shot = true;
+        mouse.cl = mouse.cr = false;
+        var mp = playerBySrc(K.id);
+        if (mp && Date.now() - mouse.moveT < 2500) { // celowanie kursorem, dopóki myszka jest w użyciu
+          var mdx = mouse.x - mp.x, mdy = mouse.y - mp.y, mdd = Math.sqrt(mdx * mdx + mdy * mdy);
+          if (mdd > 8) { s.ax = mdx / mdd; s.ay = mdy / mdd; }
+        }
+      }
       s.l2 = DIFF_KEYS && anyKey([189, 109, 173]); s.r2 = DIFF_KEYS && anyKey([187, 107, 61]);
       s.left = s.mx < -0.6; s.right = s.mx > 0.6;
       s.any = s.atk || s.sp || s.dash || s.opt || s.tri || s.shot;
@@ -557,91 +586,177 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Sieć domowa (wersja na komputer, server.js): telefony i inne komputery jako pady.
-  // Serwer wstawia do strony window.JELENIOWO_LAN; na GitHub Pages ani na PS4 bez serwera nic tu się nie dzieje.
+  // Pady przez sieć: telefony i inne komputery dołączają jako kolejni gracze.
+  // Dwa łącza (oba mogą działać naraz):
+  //  - 'l' sieć domowa: serwer.js wstawia do strony window.JELENIOWO_LAN, gra łączy się z /ws?host;
+  //  - 'i' internet: przekaźnik z config.js (window.JELENIOWO_RELAY), pokój o 4-literowym kodzie.
+  //    Włącza się klawiszem G albo L3 w menu; kod i klucz gospodarza są zapamiętane w przeglądarce,
+  //    więc ten sam link działa też następnego dnia. Kolega otwiera <adres gry>/KOD (albo #KOD) i dostaje pad.html.
+  // Źródło sterowania pada to 'net' + łącze + cid, np. 'netiab12cd34'.
   // ---------------------------------------------------------------------------
-  var net = { on: !!window.JELENIOWO_LAN, ws: null, pads: {}, urls: [], view: 0, frameT: 0, infoT: 0, busy: false, busyT: 0, cv: null, last: null };
   var NET_BTNS = ['atk', 'sp', 'dash', 'shot', 'opt', 'tri', 'l2', 'r2'];
-  function netConnect() {
-    if (!net.on || !window.WebSocket) return;
+  var ROOM_CHARS = 'ABCDEFGHJKLMNPRSTUWXYZ'; // bez I, O, Q, V — łatwo pomylić
+  function lsGet(k) { try { return window.localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function lsSet(k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} }
+  function randCode(n, chars) { var s = ''; for (var i = 0; i < n; i++) s += chars.charAt(Math.floor(Math.random() * chars.length)); return s; }
+  function relayBase() { // ?relay=ws://localhost:8080 — do testów z serwer.js zamiast przekaźnika w internecie
+    var m = /[?&]relay=([^&#]+)/.exec(location.search);
+    return String(m ? decodeURIComponent(m[1]) : (window.JELENIOWO_RELAY || '')).replace(/\/+$/, '');
+  }
+  function makeLink(name) { return { name: name, on: false, ws: null, pads: {}, urls: [], view: 0, last: null, retry: null, err: '' }; }
+  var net = { links: { l: makeLink('l'), i: makeLink('i') }, frameT: 0, infoT: 0, busy: false, busyT: 0, cv: null, cv2: null,
+    room: lsGet('jeleniowo_room'), hkey: lsGet('jeleniowo_hkey') };
+  net.links.l.on = !!window.JELENIOWO_LAN;
+  if (!/^[A-Z]{4}$/.test(net.room)) net.room = randCode(4, ROOM_CHARS);
+  if (!net.hkey) net.hkey = randCode(16, 'abcdefghijklmnopqrstuvwxyz0123456789');
+  lsSet('jeleniowo_hkey', net.hkey);
+  function inetUrl() { return relayBase() + '/ws?host&room=' + net.room + '&key=' + net.hkey; }
+  function inetLink() { // adres dla kolegi, np. jamnic.github.io/jeleniowo-slasher/ABCD
+    var base = location.href.split('#')[0].split('?')[0].replace(/index\.html$/, '');
+    if (base.charAt(base.length - 1) !== '/') base += '/';
+    var m = /[?&]relay=[^&#]+/.exec(location.search), extra = m ? '?' + m[0].slice(1) : '';
+    var link = (location.protocol === 'https:' && !extra) ? base + net.room : base + extra + '#' + net.room;
+    return link.replace(/^https?:\/\//, '');
+  }
+  function netConnect(L) {
+    if (!L.on || !window.WebSocket || L.ws) return;
+    var url = L.name === 'l' ? (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws?host' : inetUrl();
     var ws;
-    try { ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws?host'); }
-    catch (e) { setTimeout(netConnect, 3000); return; }
-    net.ws = ws;
+    try { ws = new WebSocket(url); }
+    catch (e) { L.err = 'Nie umiem połączyć się z przekaźnikiem.'; L.retry = setTimeout(function () { L.retry = null; netConnect(L); }, 3000); return; }
+    L.ws = ws;
+    ws.onopen = function () { L.err = ''; };
     ws.onmessage = function (ev) {
-      if (typeof ev.data !== 'string') return;
+      if (typeof ev.data !== 'string' || L.ws !== ws) return;
       var m;
       try { m = JSON.parse(ev.data); } catch (e2) { return; }
-      if (m.t === 'hello') net.urls = m.urls || [];
-      else if (m.t === 'view') net.view = m.n || 0;
-      else if (m.t === 'bye') delete net.pads[m.id];
+      if (m.t === 'hello') L.urls = m.urls || [];
+      else if (m.t === 'taken') { // ten kod ma już ktoś inny — losujemy nowy
+        net.room = randCode(4, ROOM_CHARS);
+        lsSet('jeleniowo_room', net.room);
+      }
+      else if (m.t === 'replaced') { // ta sama gra otwarta w innym oknie przejęła pokój — tu wyłączamy, bez zapisu
+        L.on = false; L.err = 'Gra przez internet działa teraz w innym oknie.'; L.errT = 6;
+      }
+      else if (m.t === 'view') L.view = m.n || 0;
+      else if (m.t === 'bye') delete L.pads[m.id];
       else if (m.t === 'in' && m.s) {
-        var P = net.pads[m.id];
-        if (!P) P = net.pads[m.id] = { s: {}, latch: {} };
+        var P = L.pads[m.id];
+        if (!P) P = L.pads[m.id] = { s: {}, latch: {} };
         P.s = m.s;
         // krótkie stuknięcie (wciśnij i puść między klatkami) też musi zadziałać
         for (var i = 0; i < NET_BTNS.length; i++) if (m.s[NET_BTNS[i]]) P.latch[NET_BTNS[i]] = true;
       }
     };
-    ws.onclose = function () { net.ws = null; net.pads = {}; net.view = 0; setTimeout(netConnect, 3000); };
+    ws.onclose = function () {
+      if (L.ws !== ws) return;
+      L.ws = null; L.pads = {}; L.view = 0;
+      if (L.on) {
+        if (L.name === 'i' && !L.err) L.err = 'Brak połączenia z przekaźnikiem — próbuję dalej…';
+        L.retry = setTimeout(function () { L.retry = null; netConnect(L); }, 3000);
+      }
+    };
     ws.onerror = function () {};
   }
-  netConnect();
+  function netSetInet(on) {
+    var L = net.links.i;
+    if (on && !relayBase()) { L.err = 'Gra przez internet nie jest ustawiona (config.js).'; L.on = false; L.errT = 4; return; }
+    L.on = on; L.err = ''; L.errT = 0;
+    lsSet('jeleniowo_inet', on ? '1' : '0');
+    if (on) { lsSet('jeleniowo_room', net.room); netConnect(L); }
+    else {
+      if (L.retry) { clearTimeout(L.retry); L.retry = null; }
+      var ws = L.ws; L.ws = null; L.pads = {}; L.view = 0;
+      if (ws) { try { ws.close(); } catch (e) {} }
+    }
+    SND.select();
+  }
+  netConnect(net.links.l);
+  if (lsGet('jeleniowo_inet') === '1' && relayBase()) { net.links.i.on = true; netConnect(net.links.i); }
+  function netEach(fn) { for (var k in net.links) if (net.links.hasOwnProperty(k)) fn(net.links[k]); }
+  function netOpen(L) { return L.ws && L.ws.readyState === 1; }
+  function netInfo(L, info, hidden) {
+    if (!netOpen(L)) return;
+    try { L.ws.send(JSON.stringify({ t: 'info', st: state, diff: diff, pads: info, hidden: hidden, cast: netCanCast() })); } catch (e) {}
+  }
+  function netCanCast() { return !!(canvas.toBlob || canvas.toDataURL); }
   // Schowane okno (zminimalizowane, inna karta) wstrzymuje pętlę gry — wtedy co sekundę mówimy padom, co się dzieje
   setInterval(function () {
-    if (!net.ws || net.ws.readyState !== 1 || !document.hidden) return;
-    try { net.ws.send(JSON.stringify({ t: 'info', st: state, diff: diff, pads: net.last || {}, hidden: true, cast: !!canvas.toBlob })); } catch (e) {}
+    if (!document.hidden) return;
+    netEach(function (L) { netInfo(L, L.last || {}, true); });
   }, 1000);
   function netNum(v, a) { v = +v; return isNaN(v) ? 0 : clamp(v, -a, a); }
   function pollNet() {
-    for (var id in net.pads) {
-      if (!net.pads.hasOwnProperty(id)) continue;
-      var P = net.pads[id], q = P.s || {}, s = getSource('net' + id, true), i;
-      s.seen = true;
-      var L = stick(netNum(q.mx, 1), netNum(q.my, 1), 0.1);
-      s.mx = L[0]; s.my = L[1]; s.ax = netNum(q.ax, 1); s.ay = netNum(q.ay, 1);
-      for (i = 0; i < NET_BTNS.length; i++) s[NET_BTNS[i]] = !!q[NET_BTNS[i]] || !!P.latch[NET_BTNS[i]];
-      P.latch = {};
-      if (!DIFF_KEYS) { s.l2 = false; s.r2 = false; }
-      s.test = false;
-      s.left = s.mx < -0.6; s.right = s.mx > 0.6;
-      s.any = s.atk || s.sp || s.dash || s.opt || s.tri || s.shot;
-    }
+    netEach(function (L) {
+      for (var id in L.pads) {
+        if (!L.pads.hasOwnProperty(id)) continue;
+        var P = L.pads[id], q = P.s || {}, s = getSource('net' + L.name + id, true), i;
+        s.seen = true;
+        var St = stick(netNum(q.mx, 1), netNum(q.my, 1), 0.1);
+        s.mx = St[0]; s.my = St[1]; s.ax = netNum(q.ax, 1); s.ay = netNum(q.ay, 1);
+        for (i = 0; i < NET_BTNS.length; i++) s[NET_BTNS[i]] = !!q[NET_BTNS[i]] || !!P.latch[NET_BTNS[i]];
+        P.latch = {};
+        if (!DIFF_KEYS) { s.l2 = false; s.r2 = false; }
+        s.test = false; s.inet = false;
+        s.left = s.mx < -0.6; s.right = s.mx > 0.6;
+        s.any = s.atk || s.sp || s.dash || s.opt || s.tri || s.shot;
+      }
+    });
   }
-  function netCount() { var n = 0; for (var k in net.pads) if (net.pads.hasOwnProperty(k)) n++; return n; }
+  function netCount(name) {
+    var n = 0;
+    netEach(function (L) { if (!name || L.name === name) for (var k in L.pads) if (L.pads.hasOwnProperty(k)) n++; });
+    return n;
+  }
   // Co chwilę: każdemu padowi jego bohater i życie; gdy ktoś chce podgląd — klatka obrazu w JPEG
   function netTick(dt) {
-    var ws = net.ws;
-    if (!ws || ws.readyState !== 1) return;
+    if (net.links.i.errT > 0) { net.links.i.errT -= dt; if (net.links.i.errT <= 0) net.links.i.err = ''; }
     net.infoT -= dt;
     if (net.infoT <= 0) {
       net.infoT = 0.3;
-      var info = {};
-      for (var i = 0; i < players.length; i++) {
-        var p = players[i];
-        if (String(p.src).indexOf('net') !== 0) continue;
-        info[p.src.slice(3)] = { name: p.hero.short, col: p.col.main, hp: p.hp, max: MAXHP, ammo: p.ammo, down: !!p.down };
-      }
-      net.last = info;
-      try { ws.send(JSON.stringify({ t: 'info', st: state, diff: diff, pads: info, hidden: false, cast: !!canvas.toBlob })); } catch (e) {}
+      netEach(function (L) {
+        if (!netOpen(L)) return;
+        var info = {};
+        for (var i = 0; i < players.length; i++) {
+          var p = players[i], src = String(p.src);
+          if (src.indexOf('net' + L.name) !== 0) continue;
+          // x, y: pad na komputerze celuje myszką względem bohatera na obrazie
+          info[src.slice(4)] = { name: p.hero.short, col: p.col.main, hp: p.hp, max: MAXHP, ammo: p.ammo, down: !!p.down, x: Math.round(p.x), y: Math.round(p.y) };
+        }
+        L.last = info;
+        netInfo(L, info, false);
+      });
     }
     if (net.busy) { net.busyT += dt; if (net.busyT > 1) net.busy = false; } // zgubione wywołanie toBlob nie blokuje obrazu
-    if (net.view > 0 && canvas.toBlob) {
-      net.frameT -= dt;
-      if (net.frameT <= 0 && !net.busy && ws.bufferedAmount < 150000) {
-        net.frameT = 0.066; // ok. 15 klatek na sekundę
-        net.busy = true; net.busyT = 0;
-        // mniejszy obraz (640x360) — mniej danych przez wifi, telefon i tak ma mały ekran
-        if (!net.cv) { net.cv = document.createElement('canvas'); net.cv.width = 640; net.cv.height = 360; }
-        var src = canvas;
-        try { net.cv.getContext('2d').drawImage(canvas, 0, 0, 640, 360); if (net.cv.toBlob) src = net.cv; } catch (e4) {}
-        try {
-          src.toBlob(function (b) {
-            net.busy = false;
-            if (b && net.ws && net.ws.readyState === 1) { try { net.ws.send(b); } catch (e3) {} }
-          }, 'image/jpeg', 0.55);
-        } catch (e2) { net.busy = false; }
-      }
+    var want = [], far = false;
+    netEach(function (L) { if (L.view > 0 && netOpen(L) && L.ws.bufferedAmount < 150000) { want.push(L); if (L.name === 'i') far = true; } });
+    if (!want.length) return;
+    net.frameT -= dt;
+    if (net.frameT > 0 || net.busy) return;
+    var send = function (b) {
+      for (var j = 0; j < want.length; j++) if (want[j].ws && want[j].ws.readyState === 1) { try { want[j].ws.send(b); } catch (e3) {} }
+    };
+    if (canvas.toBlob) {
+      net.frameT = far ? 0.1 : 0.066; // ok. 15 klatek na sekundę w domu, 10 przez internet
+      net.busy = true; net.busyT = 0;
+      // mniejszy obraz (640x360) — mniej danych przez wifi, telefon i tak ma mały ekran
+      if (!net.cv) { net.cv = document.createElement('canvas'); net.cv.width = 640; net.cv.height = 360; }
+      var src = canvas;
+      try { net.cv.getContext('2d').drawImage(canvas, 0, 0, 640, 360); if (net.cv.toBlob) src = net.cv; } catch (e4) {}
+      try {
+        src.toBlob(function (b) { net.busy = false; if (b) send(b); }, 'image/jpeg', 0.55);
+      } catch (e2) { net.busy = false; }
+    } else if (canvas.toDataURL && window.Uint8Array && window.atob) {
+      // stare przeglądarki (np. PS4) nie mają toBlob: mniejszy obraz, rzadziej, przez toDataURL
+      net.frameT = 0.2;
+      try {
+        if (!net.cv2) { net.cv2 = document.createElement('canvas'); net.cv2.width = 480; net.cv2.height = 270; }
+        net.cv2.getContext('2d').drawImage(canvas, 0, 0, 480, 270);
+        var d = window.atob(net.cv2.toDataURL('image/jpeg', 0.5).split(',')[1] || '');
+        var u8 = new Uint8Array(d.length);
+        for (var k = 0; k < d.length; k++) u8[k] = d.charCodeAt(k);
+        send(u8.buffer);
+      } catch (e5) { net.frameT = 2; }
     }
   }
 
@@ -2706,6 +2821,7 @@
       if (lp && pressed(s, 'left')) { setHero(lp, lp.heroIdx - 1); SND.select(); }
       if (lp && pressed(s, 'right')) { setHero(lp, lp.heroIdx + 1); SND.select(); }
       if (pressed(s, 'sp')) toggleMusic();
+      if (pressed(s, 'inet')) netSetInet(!net.links.i.on);
       if ((pressed(s, 'opt') || pressed(s, 'tri')) && players.length > 0) startGame();
     });
   }
@@ -2722,6 +2838,7 @@
       if (pressed(s, 'opt') || pressed(s, 'atk')) state = 'play';
       else if (pressed(s, 'tri')) state = 'lobby';
       else if (pressed(s, 'sp')) toggleMusic();
+      else if (pressed(s, 'inet')) netSetInet(!net.links.i.on);
     });
   }
 
@@ -6714,12 +6831,14 @@
       text(touchOn ? 'Dotknij X, aby dołączyć (pady też działają)' : 'Każdy gracz naciska X na swoim padzie', W / 2, 385, 20, '#fff');
     }
     hint(['Gałka: ruch', '  ', { b: 'x' }, 'atak', '  ', { b: 'sq' }, 'obrót', '  ', { b: 'tri' }, '/', { b: 'L1' }, 'strzał', '  ', { b: 'o' }, '/', { b: 'R1' }, 'unik', '  ', 'prawa gałka: celowanie'], W / 2, 430, 14, '#e8f0e8');
-    if (net.on && net.ws && net.urls.length) hint(['Telefon lub komputer w tej samej sieci wifi: ' + net.urls[0]], W / 2, 458, 17, '#ffe066');
-    else if (net.on) hint(['Łączenie z serwerem gry…'], W / 2, 458, 15, '#fc6');
-    else hint(['Powalonego kolegę podnosisz, stojąc obok niego.'], W / 2, 458, 15, '#cfe');
-    var np = countPads();
-    hint(['Wykryte pady: ' + np + (net.on ? ', przez sieć: ' + netCount() : ''), '   ', { b: 'L1' }, '+', { b: 'R1' }, 'test pada'], W / 2, 496, 14, (np || netCount()) ? '#9f9' : '#f99');
-    text('Klawiatura: WASD + J (atak) K (obrót) I (strzał) L (unik), Enter = start  |  strzałki + numeryczne 1/2/5/3', W / 2, 522, 12, 'rgba(255,255,255,0.5)');
+    var LN = net.links.l;
+    if (LN.on && LN.ws && LN.urls.length) hint(['Telefon lub komputer w tej samej sieci wifi: ' + LN.urls[0]], W / 2, 455, 16, '#ffe066');
+    else if (LN.on) hint(['Łączenie z serwerem gry…'], W / 2, 455, 15, '#fc6');
+    else hint(['Powalonego kolegę podnosisz, stojąc obok niego.'], W / 2, 455, 15, '#cfe');
+    renderInetLine(476);
+    var np = countPads(), nn = netCount();
+    hint(['Wykryte pady: ' + np + ((LN.on || net.links.i.on) ? ', przez sieć: ' + nn : ''), '   ', { b: 'L1' }, '+', { b: 'R1' }, 'test pada'], W / 2, 498, 14, (np || nn) ? '#9f9' : '#f99');
+    text('Klawiatura: WASD ruch, lewy klik / J atak, prawy klik / I strzał, Shift unik, spacja obrót, Enter start  |  strzałki + num. 1/2/5/3', W / 2, 522, 12, 'rgba(255,255,255,0.5)');
     hint([{ b: 'sq' }, 'muzyka: ' + (music.on ? 'wł.' : 'wył.')], 90, 20, 13, '#ddd');
     if (best > 0) text('Rekord: fala ' + best, W - 16, 20, 14, '#ffd34d', 'right');
   }
@@ -6758,6 +6877,17 @@
     hint([{ b: 'x' }, 'albo', { b: 'OPTIONS' }, 'graj dalej'], W / 2, H / 2 + 20, 20);
     hint([{ b: 'tri' }, 'wyjdź do menu'], W / 2, H / 2 + 55, 18, '#ccc');
     hint([{ b: 'sq' }, 'muzyka: ' + (music.on ? 'włączona' : 'wyłączona')], W / 2, H / 2 + 88, 16, '#ccc');
+    renderInetLine(H / 2 + 125);
+  }
+
+  // Gra przez internet: kod i link dla kolegów albo podpowiedź, jak ją włączyć
+  function renderInetLine(y) {
+    var L = net.links.i;
+    if (L.err && !L.on) { hint([L.err], W / 2, y, 14, '#f99'); return; }
+    if (!relayBase()) return;
+    if (!L.on) { hint([{ b: 'L3' }, '/ G — gra przez internet z kolegami'], W / 2, y, 14, '#cfe'); return; }
+    if (netOpen(L)) hint(['Przez internet: ' + inetLink() + '   (kod ' + net.room + ', gracze: ' + netCount('i') + ')', '  ', { b: 'L3' }, '/ G wyłącz'], W / 2, y, 15, '#ffe066');
+    else hint([L.err || 'Łączenie z przekaźnikiem…', '  ', { b: 'L3' }, '/ G wyłącz'], W / 2, y, 14, '#fc6');
   }
 
   function renderGameOver() {

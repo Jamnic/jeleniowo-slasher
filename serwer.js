@@ -29,6 +29,7 @@ var FILES = {
   '/': ['index.html', 'text/html; charset=utf-8'],
   '/index.html': ['index.html', 'text/html; charset=utf-8'],
   '/game.js': ['game.js', 'application/javascript; charset=utf-8'],
+  '/config.js': ['config.js', 'application/javascript; charset=utf-8'],
   '/pad': ['pad.html', 'text/html; charset=utf-8'],
   '/pad.html': ['pad.html', 'text/html; charset=utf-8']
 };
@@ -50,7 +51,7 @@ function padUrls() { return lanAddresses().map(function (ip) { return 'http://' 
 
 var server = http.createServer(function (req, res) {
   var url = (req.url || '/').split('?')[0];
-  var f = FILES[url];
+  var f = FILES[url] || (/^\/[A-Za-z]{4}$/.test(url) ? FILES['/pad'] : null); // /ABCD = pad do gry o kodzie ABCD
   if (!f || (req.method !== 'GET' && req.method !== 'HEAD')) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('Nie ma takiej strony'); return; }
   fs.readFile(path.join(DIR, f[0]), function (err, data) {
     if (err) { res.writeHead(500); res.end('Brak pliku ' + f[0]); return; }
@@ -128,66 +129,86 @@ function wsAccept(req, socket, onMsg, onClose) {
 // ---------------------------------------------------------------------------
 // Gra (host) i pady
 // ---------------------------------------------------------------------------
-var hosts = [];      // strony z grą; obraz bierzemy z ostatniej otwartej
-var pads = {};       // cid -> {c, view}
+// Pokoje: '' to sieć domowa (pady trafiają do okna gry otwartego jako ostatnie).
+// Pokój z kodem (/ws?host&room=ABCD&key=…, /ws?pad&room=ABCD&cid=…) działa tak samo jak przekaźnik
+// w internecie (przekaznik/worker.js) — dzięki temu grę przez internet można sprawdzić na jednym komputerze:
+// http://localhost:8080/?relay=ws://localhost:8080
+var rooms = {};      // kod -> { hosts: [{c, key}], pads: { cid: {c, view} } }
 
-function toHosts(obj) { var h = mainHost(); if (h) h.send(JSON.stringify(obj)); } // tylko do ostatnio otwartego okna gry
-function viewers() { var n = 0; for (var k in pads) if (pads[k].view) n++; return n; }
-function mainHost() { return hosts[hosts.length - 1]; }
+function getRoom(code) { return rooms[code] || (rooms[code] = { hosts: [], pads: {} }); }
+function dropRoom(code) { var R = rooms[code]; if (R && !R.hosts.length && !Object.keys(R.pads).length) delete rooms[code]; }
+function mainHost(R) { var h = R.hosts[R.hosts.length - 1]; return h ? h.c : null; }
+function toHosts(R, obj) { var h = mainHost(R); if (h) h.send(JSON.stringify(obj)); } // tylko do ostatnio otwartego okna gry
+function viewers(R) { var n = 0; for (var k in R.pads) if (R.pads[k].view) n++; return n; }
+function roomName(code) { return code ? 'pokój ' + code : 'sieć domowa'; }
 
 server.on('upgrade', function (req, socket) {
   var q = (req.url || '').split('?');
   if (q[0] !== '/ws') { socket.destroy(); return; }
   var params = {};
   (q[1] || '').split('&').forEach(function (kv) { var p = kv.split('='); params[p[0]] = decodeURIComponent(p[1] || ''); });
+  var code = String(params.room || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  var R = getRoom(code);
 
   if ('host' in params) {
+    var key = String(params.key || '').slice(0, 40);
     var hc = wsAccept(req, socket, function (c, data, bin) {
       if (bin) { // klatka obrazu dla padów z podglądem (tylko z głównego okna gry)
-        if (c !== mainHost()) return;
+        if (c !== mainHost(R)) return;
         var fr = wsFrame(2, data);
-        for (var k in pads) {
-          var P = pads[k];
+        for (var k in R.pads) {
+          var P = R.pads[k];
           if (P.view && P.c.socket.writableLength < 400000) { try { P.c.socket.write(fr); } catch (e) {} }
         }
         return;
       }
       var m; try { m = JSON.parse(String(data)); } catch (e) { return; }
-      if (m.t === 'info' && c === mainHost()) {
-        for (var id in pads) pads[id].c.send(JSON.stringify({ t: 'me', st: m.st, diff: m.diff, hidden: !!m.hidden, cast: m.cast !== false, p: (m.pads && m.pads[id]) || null }));
+      if (m.t === 'info' && c === mainHost(R)) {
+        for (var id in R.pads) R.pads[id].c.send(JSON.stringify({ t: 'me', st: m.st, diff: m.diff, hidden: !!m.hidden, cast: m.cast !== false, p: (m.pads && m.pads[id]) || null }));
       }
     }, function (c) {
-      var i = hosts.indexOf(c);
-      if (i >= 0) hosts.splice(i, 1);
-      console.log('Okno gry zamknięte.');
+      for (var i = 0; i < R.hosts.length; i++) if (R.hosts[i].c === c) { R.hosts.splice(i, 1); console.log('Okno gry zamknięte (' + roomName(code) + ').'); break; }
+      dropRoom(code);
     });
-    if (hc) {
-      hosts.push(hc);
-      hc.send(JSON.stringify({ t: 'hello', urls: padUrls() }));
-      hc.send(JSON.stringify({ t: 'view', n: viewers() }));
-      console.log('Okno gry połączone.');
+    if (!hc) return;
+    // pokój ma jednego gospodarza: inny klucz = kod zajęty, ten sam = to samo okno połączyło się ponownie
+    var old = R.hosts.slice(), i;
+    if (code) {
+      for (i = 0; i < old.length; i++) {
+        if (old[i].key !== key) { hc.send(JSON.stringify({ t: 'taken' })); hc.close(); return; }
+      }
     }
+    R.hosts.push({ c: hc, key: key }); // najpierw nowe okno, potem zamykamy stare (pusty pokój znika)
+    if (code) for (i = 0; i < old.length; i++) { old[i].c.send(JSON.stringify({ t: 'replaced' })); old[i].c.close(); }
+    hc.send(JSON.stringify({ t: 'hello', urls: code ? [] : padUrls(), room: code }));
+    hc.send(JSON.stringify({ t: 'view', n: viewers(R) }));
+    console.log('Okno gry połączone (' + roomName(code) + ').');
     return;
   }
 
   var cid = String(params.cid || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 16) || crypto.randomBytes(4).toString('hex');
-  if (pads[cid]) pads[cid].c.close(); // ten sam telefon połączył się ponownie
+  if (R.pads[cid]) { var oldPad = R.pads[cid].c; delete R.pads[cid]; oldPad.close(); } // ten sam telefon połączył się ponownie (bez "bye" do gry)
   var pc = wsAccept(req, socket, function (c, data, bin) {
     if (bin) return;
     var m; try { m = JSON.parse(String(data)); } catch (e) { return; }
-    var P = pads[cid];
+    var P = R.pads[cid];
     if (!P || P.c !== c) return;
-    if (m.t === 'in' && m.s && typeof m.s === 'object') toHosts({ t: 'in', id: cid, s: m.s });
-    else if (m.t === 'view') { P.view = !!m.on; toHosts({ t: 'view', n: viewers() }); }
+    if (m.t === 'in' && m.s && typeof m.s === 'object') toHosts(R, { t: 'in', id: cid, s: m.s });
+    else if (m.t === 'view') { P.view = !!m.on; toHosts(R, { t: 'view', n: viewers(R) }); }
   }, function (c) {
-    if (pads[cid] && pads[cid].c === c) {
-      delete pads[cid];
-      toHosts({ t: 'bye', id: cid });
-      toHosts({ t: 'view', n: viewers() });
-      console.log('Pad ' + cid + ' rozłączony.');
+    if (R.pads[cid] && R.pads[cid].c === c) {
+      delete R.pads[cid];
+      toHosts(R, { t: 'bye', id: cid });
+      toHosts(R, { t: 'view', n: viewers(R) });
+      console.log('Pad ' + cid + ' rozłączony (' + roomName(code) + ').');
     }
+    dropRoom(code);
   });
-  if (pc) { pc.send(JSON.stringify({ t: 'hello', v: BUILD, host: hosts.length > 0 })); pads[cid] = { c: pc, view: false }; console.log('Pad ' + cid + ' połączony (' + (req.socket.remoteAddress || '') + ').'); }
+  if (pc) {
+    pc.send(JSON.stringify({ t: 'hello', v: BUILD, host: R.hosts.length > 0 }));
+    R.pads[cid] = { c: pc, view: false };
+    console.log('Pad ' + cid + ' połączony (' + roomName(code) + ', ' + (req.socket.remoteAddress || '') + ').');
+  }
 });
 
 server.on('error', function (e) {

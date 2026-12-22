@@ -16,11 +16,14 @@
 <body>
 <img id="v" alt="">
 <canvas id="c"></canvas>
+<script src="config.js?v=19"></script>
 <script>
 /*
- * Pad przez sieć domową: telefon, tablet albo drugi komputer steruje bohaterem w grze
- * uruchomionej na komputerze (server.js). Dotyk: gałka pod lewym kciukiem, przyciski pod prawym.
- * Na komputerze działa klawiatura (WASD + J K I L) i pad. Przycisk TV włącza podgląd obrazu gry.
+ * Pad przez sieć: telefon, tablet albo drugi komputer steruje bohaterem w grze.
+ *  - sieć domowa: gra uruchomiona na komputerze (serwer.js), adres http://<komputer>:8080/pad;
+ *  - internet: pad.html#ABCD (albo <adres gry>/ABCD) łączy się przez przekaźnik z config.js z grą o kodzie ABCD.
+ * Dotyk: gałka pod lewym kciukiem, przyciski pod prawym. Na komputerze: WASD, lewy klik atak, prawy klik strzał,
+ * kursor celuje, Shift unik, spacja obrót (oraz J K I L) albo pad. Przycisk TV włącza podgląd obrazu gry.
  * ES5, żeby działało też na starszych telefonach.
  */
 (function () {
@@ -31,6 +34,13 @@
   var KEYS = ['atk', 'sp', 'dash', 'shot', 'opt', 'tri', 'l2', 'r2'];
   var isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
   var w = 0, h = 0, u = 1, dpr = 1, STICK_R = 58;
+
+  // Kod gry przez internet: #ABCD albo /ABCD w adresie
+  var room = ((/^#([A-Za-z]{4})$/.exec(location.hash) || /\/([A-Za-z]{4})$/.exec(location.pathname) || [])[1] || '').toUpperCase();
+  var relayM = /[?&]relay=([^&#]+)/.exec(location.search); // do testów: ?relay=ws://localhost:8080
+  var relay = String(relayM ? decodeURIComponent(relayM[1]) : (window.JELENIOWO_RELAY || '')).replace(/\/+$/, '');
+  var full = false;
+  var mouse = { x: 0, y: 0, l: false, r: false, moveT: 0, touchT: 0 };
 
   var cid = '';
   try { cid = localStorage.getItem('jeleniowo_cid') || ''; } catch (e) {}
@@ -78,16 +88,21 @@
 
   // ---------------- połączenie z grą ----------------
   function connect() {
-    try { ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws?pad&cid=' + cid); }
+    if (room && !relay) return; // gra przez internet nie jest ustawiona — komunikat rysuje draw()
+    var url = room ? relay + '/ws?pad&room=' + room + '&cid=' + cid
+      : (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws?pad&cid=' + cid;
+    try { ws = new WebSocket(url); }
     catch (e) { setTimeout(connect, 2000); return; }
     ws.binaryType = 'blob';
     ws.onopen = function () { connected = true; lastJs = ''; sendView(); };
-    ws.onclose = function () { connected = false; me = null; ws = null; setTimeout(connect, 1500); };
+    ws.onclose = function () { connected = false; me = null; ws = null; setTimeout(connect, full ? 5000 : 1500); };
     ws.onerror = function () {};
     ws.onmessage = function (ev) {
       if (typeof ev.data !== 'string') { showFrame(ev.data); return; }
       var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (m.t === 'full') { full = true; return; }
       if (m.t === 'hello') {
+        full = false;
         if (build && m.v && build !== m.v) { location.reload(); return; } // serwer uruchomiony od nowa: świeża strona pada
         build = m.v || build;
       }
@@ -138,7 +153,7 @@
     } catch (e) {}
   }
   function onTouch(e) {
-    touchOn = true;
+    touchOn = true; mouse.touchT = Date.now();
     var i, t, ch = e.changedTouches;
     for (i = 0; i < ch.length; i++) {
       t = ch[i];
@@ -168,12 +183,29 @@
   try { opts = { passive: false }; } catch (e) {}
   ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(function (n) { document.addEventListener(n, onTouch, opts); });
 
-  // myszka (np. komputer bez klawiatury pod ręką): klik w TV
+  // myszka: klik w TV przełącza obraz; poza nim lewy klik = atak, prawy = strzał, kursor na obrazie celuje
   cv.addEventListener('mousedown', function (e) {
+    if (Date.now() - mouse.touchT < 1000) return; // telefon po dotyku udaje kliknięcie
+    mouse.x = e.clientX; mouse.y = e.clientY; mouse.moveT = Date.now();
     var b = btnAt(e.clientX, e.clientY);
-    if (b && b.k === 'view') { toggleView(); }
-    else if (b) latch[b.k] = true;
+    if (b && b.k === 'view') { toggleView(); return; }
+    if (b && isTouch) { latch[b.k] = true; return; }
+    if (e.button === 0) { mouse.l = true; latch.atk = true; } else if (e.button === 2) { mouse.r = true; latch.shot = true; }
   });
+  window.addEventListener('mouseup', function (e) { if (e.button === 0) mouse.l = false; else if (e.button === 2) mouse.r = false; });
+  window.addEventListener('mousemove', function (e) {
+    if (Date.now() - mouse.touchT < 1000) return;
+    mouse.x = e.clientX; mouse.y = e.clientY; mouse.moveT = Date.now();
+  });
+  window.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  // Kierunek od bohatera do kursora; obraz gry (16:9) jest wpasowany w okno jak object-fit: contain
+  function mouseAim() {
+    if (!viewOn || !me || me.x === undefined || Date.now() - mouse.moveT > 2500) return null;
+    var iw = Math.min(w, h * 16 / 9), ih = iw * 9 / 16, ox = (w - iw) / 2, oy = (h - ih) / 2;
+    var gx = (mouse.x - ox) * 960 / iw, gy = (mouse.y - oy) * 540 / ih;
+    var dx = gx - me.x, dy = gy - me.y, d = Math.sqrt(dx * dx + dy * dy);
+    return d > 8 ? [dx / d, dy / d] : null;
+  }
 
   // ---------------- klawiatura ----------------
   window.addEventListener('keydown', function (e) {
@@ -182,7 +214,7 @@
     if ([8, 9, 32, 37, 38, 39, 40].indexOf(e.keyCode) >= 0) e.preventDefault();
   });
   window.addEventListener('keyup', function (e) { keys[e.keyCode] = false; });
-  window.addEventListener('blur', function () { keys = {}; });
+  window.addEventListener('blur', function () { keys = {}; mouse.l = false; mouse.r = false; });
   function anyKey(l) { for (var i = 0; i < l.length; i++) if (keys[l[i]]) return true; return false; }
 
   // ---------------- odczyt sterowania ----------------
@@ -204,10 +236,12 @@
     // klawiatura
     var kx = (anyKey([68, 39]) ? 1 : 0) - (anyKey([65, 37]) ? 1 : 0), ky = (anyKey([83, 40]) ? 1 : 0) - (anyKey([87, 38]) ? 1 : 0);
     if ((kx || ky) && !s.mx && !s.my) { var km = Math.sqrt(kx * kx + ky * ky); s.mx = kx / km; s.my = ky / km; }
-    if (anyKey([74, 32, 97])) s.atk = true;
-    if (anyKey([75, 98])) s.sp = true;
-    if (anyKey([76, 16, 99])) s.dash = true;
-    if (anyKey([73, 101])) s.shot = true;
+    if (anyKey([74, 97]) || mouse.l) s.atk = true;
+    if (anyKey([32, 75, 98])) s.sp = true;
+    if (anyKey([16, 76, 99])) s.dash = true;
+    if (anyKey([73, 101]) || mouse.r) s.shot = true;
+    var aim = mouseAim();
+    if (aim) { s.ax = aim[0]; s.ay = aim[1]; }
     if (anyKey([13, 27, 80])) s.opt = true;
     if (anyKey([81])) s.tri = true;
     if (anyKey([189, 109, 173])) s.l2 = true;
@@ -273,20 +307,23 @@
     if (viewOn && connected && Date.now() - lastFrame > 1500) { // obraz jeszcze nie przyszedł albo przestał przychodzić
       ctx.fillStyle = '#000'; ctx.fillRect(6, 6, w - 12, h - 12);
       var why = '';
-      if (Date.now() - lastMe > 2500) why = 'Gra na komputerze nie jest otwarta — otwórz ją (http://localhost:' + (location.port || '80') + '/).';
+      if (Date.now() - lastMe > 2500) why = room ? 'Nie ma otwartej gry o kodzie ' + room + '. Sprawdź kod.|Gospodarz włącza grę przez internet w menu gry: G na klawiaturze albo L3 na padzie.'
+        : 'Gra na komputerze nie jest otwarta — otwórz ją (http://localhost:' + (location.port || '80') + '/).';
       else if (hostHidden) why = 'Okno gry na komputerze jest schowane albo zminimalizowane — pokaż je na ekranie.';
       else if (!hostCast) why = 'Przeglądarka z grą nie umie wysyłać obrazu (np. PS4) — patrz na jej ekran.';
       else if (badFrames) why = 'Obraz przychodzi, ale telefon nie umie go pokazać (' + badFrames + ' błędów).';
       else if (Date.now() - viewSince > 4000) why = 'Obraz nie dochodzi. Sprawdź, czy okno gry na komputerze jest widoczne.';
       text('Czekam na obraz gry…', w / 2, h / 2 - 14 * u, 20 * u, '#ffe066');
-      if (why) text(why, w / 2, h / 2 + 16 * u, 13 * u, '#ddd');
-      text('klatki: ' + frames, w / 2, h / 2 + 40 * u, 11 * u, 'rgba(255,255,255,0.5)');
+      if (why) { var wl = why.split('|'); for (var li = 0; li < wl.length; li++) text(wl[li], w / 2, h / 2 + (16 + li * 18) * u, 13 * u, '#ddd'); }
+      text('klatki: ' + frames, w / 2, h / 2 + 58 * u, 11 * u, 'rgba(255,255,255,0.5)');
     }
 
     // kto gra i ile ma życia
     var ty = 30 * u, i;
-    if (!connected) text('Łączenie z grą…', 16 * u, ty, 20 * u, '#ffe066', 'left');
-    else if (!me) text(isTouch ? 'Naciśnij X, aby dołączyć' : 'Naciśnij J (albo X na padzie), aby dołączyć', 16 * u, ty, 20 * u, '#ffe066', 'left');
+    if (room && !relay) text('Gra przez internet nie jest ustawiona (brak adresu przekaźnika w config.js).', 16 * u, ty, 16 * u, '#ff9090', 'left');
+    else if (full) text('W grze ' + room + ' jest już komplet padów.', 16 * u, ty, 18 * u, '#ff9090', 'left');
+    else if (!connected) text(room ? 'Łączenie z grą ' + room + ' przez internet…' : 'Łączenie z grą…', 16 * u, ty, 20 * u, '#ffe066', 'left');
+    else if (!me) text(isTouch ? 'Naciśnij X, aby dołączyć' : 'Kliknij (albo J, X na padzie), aby dołączyć', 16 * u, ty, 20 * u, '#ffe066', 'left');
     else {
       text(me.name, 16 * u, ty, 22 * u, col, 'left');
       ctx.font = 'bold ' + Math.round(22 * u) + 'px ' + FONT;
@@ -298,7 +335,7 @@
     }
     if (!viewOn && isTouch && touchOn === false) text('Gałka: dotknij lewej połowy ekranu', w * 0.27, h * 0.55, 16 * u, 'rgba(255,255,255,0.6)');
     if (!isTouch) {
-      text('Klawiatura: WASD / strzałki — ruch,  J atak,  K obrót,  I strzał,  L unik,  Enter pauza,  - / = trudność,  V obraz', w / 2, h - 18, 14, 'rgba(255,255,255,0.75)');
+      text('WASD ruch,  lewy klik / J atak,  prawy klik / I strzał,  kursor celuje,  Shift unik,  spacja obrót,  Enter pauza,  - / = trudność,  V obraz', w / 2, h - 18, 14, 'rgba(255,255,255,0.75)');
       if (!viewOn) text('Ten komputer steruje bohaterem w grze. Naciśnij V, żeby widzieć obraz gry.', w / 2, h / 2, 18, '#fff');
     }
 

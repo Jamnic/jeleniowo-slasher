@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Jeleniowo Slash</title>
+<script>
+  // Link od kolegi z kodem gry (…/#ABCD albo …/?ABCD) otwiera pad, który dołącza do jego gry przez internet
+  (function () {
+    var m = /^#([A-Za-z]{4})$/.exec(location.hash) || /^\?([A-Za-z]{4})$/.exec(location.search);
+    if (m) location.replace('pad.html' + location.search.replace(/^\?[A-Za-z]{4}$/, '') + '#' + m[1].toUpperCase());
+  })();
+</script>
 <style>
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #111; }
   #game { position: absolute; display: block; background: #000; }
@@ -12,6 +19,7 @@
 <body>
 <canvas id="game" width="960" height="540"></canvas>
 <!-- Po każdej zmianie gry podbij numer ?v=, żeby PS4 nie brało starej wersji z pamięci podręcznej -->
-<script src="game.js?v=18"></script>
+<script src="config.js?v=19"></script>
+<script src="game.js?v=19"></script>
 </body>
 </html>
