@@ -2276,19 +2276,62 @@
     }
   }
 
+  // Kolor rozjaśniony (k > 0, w stronę bieli) albo przyciemniony (k < 0, w stronę czerni); wyniki w pamięci
+  var shadeMemo = {};
+  function shadeHex(hex, k) {
+    var key = hex + k;
+    if (shadeMemo[key]) return shadeMemo[key];
+    var n = parseInt(hex.slice(1), 16), rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255], i;
+    for (i = 0; i < 3; i++) rgb[i] = Math.round(k > 0 ? rgb[i] + (255 - rgb[i]) * k : rgb[i] * (1 + k));
+    return (shadeMemo[key] = 'rgb(' + rgb.join(',') + ')');
+  }
+
+  // Ręce bohaterów: z barku (naramiennik z boku tułowia) do łapki na rękojeści. A = { p: gracz, x, y: środek tułowia }
+  // Bark jest po tej stronie ekranu, po której jest łapka (tułów rysujemy zawsze od przodu albo od tyłu).
+  function drawArm(A, hx, hy) {
+    var p = A.p, h = p.hero, r = p.r;
+    var sx = A.x + (hx >= A.x ? 1 : -1) * (r - 3), sy = A.y;
+    var dx = hx - sx, dy = hy - sy, d = Math.sqrt(dx * dx + dy * dy) || 1, L = r * 1.5;
+    // łokieć: im bliżej łapka, tym bardziej ręka zgięta (na zewnątrz, od tułowia)
+    var bend = Math.sqrt(Math.max(0, L * L / 4 - d * d / 4)) * 0.55;
+    var nx = -dy / d, ny = dx / d, mx = (sx + hx) / 2, my = (sy + hy) / 2;
+    if (nx * (mx - A.x) + ny * (my - A.y) < 0) { nx = -nx; ny = -ny; }
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(mx + nx * bend, my + ny * bend, hx, hy);
+    ctx.strokeStyle = h.dark; ctx.lineWidth = 7; ctx.stroke();
+    ctx.strokeStyle = h.fur; ctx.lineWidth = 4.6; ctx.stroke();
+    ctx.lineCap = 'butt';
+  }
+  function drawPaw(A, hx, hy) { circle(hx, hy, 3.3, A.p.hero.fur, A.p.hero.dark, 1.4); }
+
   // guard: 'cross' (miecz), 'small' (szabla), 'big' (dwuręczny), 'bell' (szpada)
-  function drawBlade(x, y, ang, from, len, w, edge, blade, curve, guard) {
+  // arm (opcjonalnie): bohater, który trzyma broń — wtedy rysujemy też rękę i łapkę (dwuręczny: dwie)
+  // Ostrze ma grań: połówka od strony światła (z góry) jaśniejsza, druga ciemniejsza.
+  function drawBlade(x, y, ang, from, len, w, edge, blade, curve, guard, arm) {
     var c = Math.cos(ang), s = Math.sin(ang);
     var hx = x + c * from, hy = y + s * from, tx = x + c * len, ty = y + s * len;
     var mx = (hx + tx) / 2 - s * curve, my = (hy + ty) / 2 + c * curve;
     var grip = guard === 'big' ? 9 : 5;
+    // łapki na rękojeści (dwuręczny: dwie, ręce z obu barków)
+    var hands = !arm ? [] : guard === 'big' ? [[hx - c * 2.5, hy - s * 2.5], [hx - c * 7.5, hy - s * 7.5]] : [[hx - c * grip * 0.5, hy - s * grip * 0.5]];
+    var i;
+    if (hands.length === 2) { // druga ręka z drugiego barku
+      drawArm(arm, hands[0][0], hands[0][1]);
+      var other = { p: arm.p, x: arm.x + (hands[1][0] >= arm.x ? 2 : -2) * (arm.p.r - 3), y: arm.y };
+      drawArm(other, hands[1][0], hands[1][1]);
+    } else if (hands.length) drawArm(arm, hands[0][0], hands[0][1]);
     ctx.lineCap = 'round';
     ctx.strokeStyle = '#5a3a1e'; ctx.lineWidth = guard === 'big' ? 4.5 : 3.5;
     ctx.beginPath(); ctx.moveTo(hx - c * grip, hy - s * grip); ctx.lineTo(hx, hy); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(hx, hy); ctx.quadraticCurveTo(mx, my, tx, ty);
     ctx.strokeStyle = edge; ctx.lineWidth = w + 2.5; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(hx, hy); ctx.quadraticCurveTo(mx, my, tx, ty);
-    ctx.strokeStyle = blade; ctx.lineWidth = w; ctx.stroke();
+    // dwie połówki ostrza wzdłuż, przesunięte w bok o ćwierć szerokości
+    var nx = -s, ny = c, up = ny < 0 || (ny === 0 && nx < 0) ? 1 : -1, off = w / 4;
+    for (i = -1; i <= 1; i += 2) {
+      var ox = nx * off * i, oy = ny * off * i;
+      ctx.beginPath(); ctx.moveTo(hx + ox, hy + oy); ctx.quadraticCurveTo(mx + ox, my + oy, tx + ox * 0.3, ty + oy * 0.3);
+      ctx.strokeStyle = i === up ? shadeHex(blade, 0.55) : shadeHex(blade, -0.38); ctx.lineWidth = w / 2 + 0.3; ctx.stroke();
+    }
     if (guard === 'bell') {
       circle(hx, hy, 4.2, '#f7c948', '#9a7c06', 1.2);
     } else {
@@ -2299,6 +2342,7 @@
       if (guard === 'big') circle(hx - c * 10, hy - s * 10, 3, '#d4a72c', '#8a6a10', 1);
     }
     ctx.lineCap = 'butt';
+    for (i = 0; i < hands.length; i++) drawPaw(arm, hands[i][0], hands[i][1]);
   }
 
   // Okrągła tarcza Witka w kolorze gracza, z łapką
@@ -2504,13 +2548,13 @@
   }
 
   function drawGerbilHero(p, h, x, by, fx, fy, away, r) {
-    var oR = weaponPose(p, h, 1.0, r + 12, 1);
-    var oL = weaponPose(p, h, -1.0, r + 12, -1);
+    var oR = weaponPose(p, h, 1.0, r + 17, 1);
+    var oL = weaponPose(p, h, -1.0, r + 17, -1);
     var sabers = function () {
       drawSwoosh(p, h, x, by, (p.spT > 0 || p.swingSide > 0) ? oR : oL);
       // szable wygięte grzbietem do tyłu: lewa i prawa w przeciwne strony
-      drawBlade(x, by, oL.ang, r * 0.6, oL.len, 3, '#000000', '#34343c', 4, 'small');
-      drawBlade(x, by, oR.ang, r * 0.6, oR.len, 3, '#000000', '#34343c', -4, 'small');
+      drawBlade(x, by, oL.ang, r * 0.95, oL.len, 3, '#000000', '#34343c', 4, 'small', { p: p, x: x, y: by, side: -1 });
+      drawBlade(x, by, oR.ang, r * 0.95, oR.len, 3, '#000000', '#34343c', -4, 'small', { p: p, x: x, y: by, side: 1 });
     };
     if (away) {
       sabers(); gerbilBody(p, x, by, r, h, true); gerbilTail(p, x, by, fx, fy, h); gerbilHead(p, x, by, fx, fy, h, true);
@@ -2591,10 +2635,10 @@
   }
 
   function drawDeerHero(p, h, x, by, fx, fy, away, r) {
-    var o = weaponPose(p, h, 0.75, r + 30, 0);
+    var o = weaponPose(p, h, 0.75, r + 34, 0);
     var sword = function () {
       drawSwoosh(p, h, x, by, o);
-      drawBlade(x, by, o.ang, r * 0.55, o.len, 6, '#4a5560', '#e6ecf1', 0, 'big');
+      drawBlade(x, by, o.ang, r * 0.85, o.len, 6, '#4a5560', '#e6ecf1', 0, 'big', { p: p, x: x, y: by });
     };
     if (away) {
       sword(); deerBody(p, x, by, r, h, fx, true); catCape(p, x, by, fx, fy, r); deerTail(x, by, fx, fy, r); deerHead(p, x, by, fx, fy, h, true);
@@ -2662,21 +2706,12 @@
   }
 
   function drawFrogHero(p, h, x, by, fx, fy, away, r) {
-    var rest = r + 20, o = weaponPose(p, h, 0.8, rest, 0);
+    var rest = r + 24, o = weaponPose(p, h, 0.8, rest, 0);
     var rapier = function () {
       drawSwoosh(p, h, x, by, o);
-      // pchnięcie: szpada ma stałą długość, cała przesuwa się do przodu i wraca (łapka się wyciąga)
+      // pchnięcie: szpada ma stałą długość, cała przesuwa się do przodu i wraca (ręka się wyciąga)
       var ext = Math.max(0, o.len - rest);
-      if (ext > 1) {
-        var c = Math.cos(o.ang), s = Math.sin(o.ang);
-        ctx.lineCap = 'round';
-        ctx.strokeStyle = h.dark; ctx.lineWidth = 5.5;
-        ctx.beginPath(); ctx.moveTo(x + c * r * 0.5, by + s * r * 0.5); ctx.lineTo(x + c * (r * 0.7 + ext), by + s * (r * 0.7 + ext)); ctx.stroke();
-        ctx.strokeStyle = h.fur; ctx.lineWidth = 3.5;
-        ctx.beginPath(); ctx.moveTo(x + c * r * 0.5, by + s * r * 0.5); ctx.lineTo(x + c * (r * 0.7 + ext), by + s * (r * 0.7 + ext)); ctx.stroke();
-        ctx.lineCap = 'butt';
-      }
-      drawBlade(x, by, o.ang, r * 0.7 + ext, rest + ext, 1.8, '#6d7780', '#f4f8fb', 0, 'bell');
+      drawBlade(x, by, o.ang, r * 0.95 + ext, rest + ext, 1.8, '#6d7780', '#f4f8fb', 0, 'bell', { p: p, x: x, y: by });
     };
     if (away) {
       rapier(); frogBody(p, x, by, r, h, fx, true); catCape(p, x, by, fx, fy, r); frogHead(p, x, by, fx, fy, h, true);
@@ -2708,12 +2743,14 @@
             a = p.face + side * 0.35 * (1 - Math.sin(tk * Math.PI));
             d = r * 0.7 + (h.reach - 6) * Math.sin(tk * Math.PI);
             px = x + Math.cos(a) * d; py = by + Math.sin(a) * d;
+            var A = { p: p, x: x, y: by, side: side }, hx0 = x + Math.cos(a) * r * 1.0, hy0 = by + Math.sin(a) * r * 1.0;
+            drawArm(A, hx0, hy0); drawPaw(A, hx0, hy0); // łapka, która rzuciła
             ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 3; ctx.setLineDash ? ctx.setLineDash([3, 4]) : 0;
             ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r * 0.7, by + Math.sin(a) * r * 0.7); ctx.lineTo(px, py); ctx.stroke();
             if (ctx.setLineDash) ctx.setLineDash([]);
             drawHeroShot({ x: px, y: py, vx: 1, vy: 0, kind: 'dagger', rot: a + tk * Math.PI * 4, p: p });
           } else {
-            drawBlade(x, by, p.face + side * 1.0, r * 0.6, r + 8, 2.5, '#3a3f45', '#e6ebef', 0, 'small');
+            drawBlade(x, by, p.face + side * 1.0, r * 0.95, r + 13, 2.5, '#3a3f45', '#e6ebef', 0, 'small', { p: p, x: x, y: by, side: side });
           }
         }
       };
@@ -2721,11 +2758,11 @@
       else { catTail(p, x, by, fx, fy, h); catBody(p, x, by, r, h); daggers(); catHead(p, x, by, fx, fy, h); }
       return;
     }
-    var o = weaponPose(p, h, 1.2, r + 14, 0);
+    var o = weaponPose(p, h, 1.2, r + 19, 0);
     var shFront = Math.sin(p.face - 1.3) >= -0.1;
     var sword = function () {
       drawSwoosh(p, h, x, by, o);
-      drawBlade(x, by, o.ang, r * 0.7, o.len, 3.5, '#5a6470', '#eef3f7', 0, 'cross');
+      drawBlade(x, by, o.ang, r * 0.95, o.len, 3.5, '#5a6470', '#eef3f7', 0, 'cross', { p: p, x: x, y: by });
     };
     if (away) {
       sword();
@@ -4089,7 +4126,13 @@
   }
   function drawRabbitHero(p, h, x, by, fx, fy, away, r) {
     var o = weaponPose(p, h, 0.9, r + 10, 0), glow = p.shotT > 0 ? p.shotT / 0.25 : 0;
-    var staff = function () { drawSwoosh(p, h, x, by, o); drawWizardStaff(p, x, by, o.ang, r, glow); };
+    var staff = function () {
+      drawSwoosh(p, h, x, by, o);
+      var c = Math.cos(o.ang), s = Math.sin(o.ang), A = { p: p, x: x, y: by };
+      // łapka na kosturze: ok. 1/3 od dołu (kostur idzie od x - 6c, by + 8 do x + (r + 16)c, by + (r + 16)s - 8)
+      var t = 0.4, gx = x - c * 6 + (c * (r + 22)) * t, gy = by - s * 6 + 8 + (s * (r + 22) - 16) * t;
+      drawArm(A, gx, gy); drawWizardStaff(p, x, by, o.ang, r, glow); drawPaw(A, gx, gy);
+    };
     var tail = function () { circle(x - fx * r * 0.9, by + 6 - fy * r * 0.4, 4.5, '#ffffff', '#cfc6bd', 1.2); };
     var body = function () {
       var step = Math.sin(p.walk) * 2.5;
@@ -4132,8 +4175,12 @@
     ctx.fillStyle = '#d6dde2'; ctx.fill(); ctx.strokeStyle = '#4f5a64'; ctx.lineWidth = 1.3; ctx.stroke();
   }
   function drawSquirrelHero(p, h, x, by, fx, fy, away, r) {
-    var o = weaponPose(p, h, 1.1, r + 10, 0);
-    var axe = function () { drawSwoosh(p, h, x, by, o); drawHatchet(x, by, o.ang, r * 0.5, o.len); };
+    var o = weaponPose(p, h, 1.1, r + 15, 0);
+    var axe = function () {
+      drawSwoosh(p, h, x, by, o);
+      var A = { p: p, x: x, y: by }, gx = x + Math.cos(o.ang) * (r * 0.9 + 3), gy = by + Math.sin(o.ang) * (r * 0.9 + 3);
+      drawArm(A, gx, gy); drawHatchet(x, by, o.ang, r * 0.9, o.len); drawPaw(A, gx, gy);
+    };
     var tail = function () { // wielki puszysty ogon w kształcie S
       var sw = Math.sin(time * 4 + p.slot) * 3 + Math.sin(p.walk) * 2;
       var tx = x - fx * (r + 4), ty = by + 2 - fy * 4;
