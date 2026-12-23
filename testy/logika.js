@@ -186,7 +186,7 @@ try {
   });
   ok(!badLinks.length, 'każdą drogą na mapie da się przejść ' + badLinks.join(', '));
   for (n = 1; n <= N; n++) {
-    if (G.STAGES[n].L.home) continue; // miasta, osobny test niżej
+    if (G.STAGES[n].L.home || G.STAGES[n].L.quest) continue; // miasta i przygody, osobne testy niżej
     if (G.state === 'gameover') { wait(80); tap('atk'); wait(60); }
     walkTo(n);
     var d0 = G.diff;
@@ -245,6 +245,50 @@ try {
   G.state = 'play'; G.goToMap(1); wait(60); ok(G.mapNeighbor(1, 0, -1) === 30 && G.mapNeighbor(1, 1, 0) === 2 && G.mapNeighbor(G.HOME_NO, 1, 0) === 1 && G.STAGES[1].lvl === 1 && G.STAGES[2].lvl === 4, 'mapa: Podgrodzie w środku, na prawo Królewskie Łąki, z nich w górę Chomiczówka');
   ok(G.mapNeighbor(7, 0, 1) === 27 && G.mapNeighbor(27, -1, 1) === 28 && G.mapNeighbor(27, 1, 0) === 10 && G.mapNeighbor(7, -1, 0) === 8 && G.mapNeighbor(8, -1, 1) === 9 && G.mapNeighbor(16, 0, 1) === 8 && G.mapNeighbor(22, 1, 1) === 13 && G.mapNeighbor(35, 1, 0) === 36 && G.landDef(30).name === 'Chomiczówka', 'mapa: sawanny pod Hienowym Lasem, dolina na lewo, Jagódkowo łączy się z bagnami, Podziemia za Uldaharem');
   walkTo(G.HOME_NO); tap('atk'); ok(G.state === 'lobby' && G.land.home && G.folk.length > 25 && G.players.length === 1, 'wejście do Podgrodzia na mapie wraca do miasta');
+  // --- Przygody: bot przechodzi każdą samymi przyciskami, raz przegrywa, nic nie robiąc
+  var questNo = function (k) { for (var j = 1; j <= N; j++) if (G.STAGES[j].L.quest === k) return j; }, oldDf = G.diff;
+  var toward = function (x, y, stop) { var P = G.players[0], dx = x - P.x, dy = y - P.y, d = Math.sqrt(dx * dx + dy * dy); return d < (stop || 6) ? { mx: 0, my: 0 } : { mx: dx / d, my: dy / d }; };
+  var pulse = function () { return frameNo % 16 < 2; };
+  var play = function (kind, max, bot, god) { // zwraca liczbę sekund albo opis porażki
+    G.players.length = 1; G.players[0].src = 'bot'; G.state = 'play'; G.enterStage(questNo(kind)); G.beginStage();
+    for (var k = 0; k < max * 60; k++) {
+      if (god) godMode();
+      step(bot(G.quest, G.players[0]) || {});
+      if (k % 240 === 0) checkSync();
+      if (G.waveState === 'clear') { var sec = Math.round(k / 60); for (k = 0; k < 200 && G.waveState === 'clear'; k++) step({}); return sec; }
+      if (G.state === 'gameover') return 'przegrana: ' + G.quest.lost + ' ' + Math.round(k / 60) + ' s';
+    }
+    return 'limit: ' + JSON.stringify(G.quest).slice(0, 300);
+  };
+  var fightB = function (P) { var b = null, bd = 1e9; G.enemies.forEach(function (e) { var d = G.dist2(P.x, P.y, e.x, e.y); if (d < bd && !e.dead) { bd = d; b = e; } }); if (!b) return null; var o = toward(b.x, b.y, 34); if (bd < 60 * 60) o.atk = pulse(); return o; };
+  var BOTS = {
+    train: function (q, P) { var o; if (q.warn > 0 && q.warn < 0.15 || q.bx > -60) return { sp: true };
+      if (P.hold) o = toward(790, 250); else if (q.fire < 55) { o = toward(P.x > 640 ? 700 : 605, 225 + 0); if (P.x > 630 && P.x < 742 && Math.abs(P.y - 302) < 90) { o = toward(680, 240); o.atk = pulse(); } } else { var hk = G.enemies.filter(function (e) { return e.job === 'hook' && !e.dead; })[0]; o = hk ? toward(hk.x, hk.y, 32) : fightB(P) || toward(G.TRAIN_CARS[q.first][1] - 50, 300); if (hk && G.dist2(hk.x, hk.y, P.x, P.y) < 3600) o.atk = pulse(); }
+      var next = o.mx > 0.3 ? G.carAt(P.x + 14) < 0 : o.mx < -0.3 && G.carAt(P.x - 14) < 0; if (next) o.dash = pulse(); return o; },
+    ball: function (q, P) { if (q.phase === 'roofs') { var c = G.enemies.filter(function (e) { return e.type === 'culprit'; })[0], o = c ? toward(c.x, c.y, 30) : { mx: 0.6, my: 0 }; if (c && G.dist2(c.x, c.y, P.x, P.y) < 4900) o.atk = pulse(); q.gaps.forEach(function (g) { if (g.x > P.x && g.x - P.x < 24) { o.mx = 1; o.my = 0; o.dash = pulse(); } }); return o; }
+      var T = null, all = q.clues[0] && q.clues[1] && q.clues[2], th = q.guests[q.thief];
+      if (all) T = q.guests.filter(function (g) { return g.cape === th.cape && g.hat === th.hat && g.mask === th.mask; })[0];
+      else if (!q.clues[2]) T = q.places.filter(function (p) { return !p.open; })[0]; else T = q.guests.filter(function (g) { return g.clue >= 0 && !q.clues[g.clue]; })[0];
+      var t = toward(T.x, T.y, 36); if (!t.mx && !t.my) t.atk = pulse(); return t; },
+    giant: function (q, P) { var o, k = q.keys.filter(function (j) { return !j.in && j.by < 0; })[0]; if (P.hold) o = toward(135, 320); else o = k ? toward(k.x, k.y, 20) : {}; if (!P.hold && k && G.dist2(P.x, P.y, k.x, k.y) < 900) return { atk: true, sp: q.ph > 3.9 };
+      if (q.ph > 3.7 && P.x > 160) o.sp = true; return o; },
+    fair: function (q, P) { if (q.ph !== 'go') return {}; if (q.ev === 0) { var t = q.targets[0]; return t ? { my: t.y > P.y + 8 ? 1 : t.y < P.y - 8 ? -1 : 0, mx: 0, atk: true } : {}; }
+      if (q.ev === 1) { var f = G.FAIR_FLAGS[q.runs[0] % 5], o = toward(f[0], f[1]); o.dash = frameNo % 40 === 0; return o; } if (q.ev === 2) return { atk: frameNo % 12 < 6 };
+      var e = q.foes[0]; return { my: e.y > P.y + 6 ? 1 : e.y < P.y - 6 ? -1 : 0, mx: P.face > 0.9 || P.face < -0.9 || Math.cos(P.face) < 0.5 ? 1 : 0, atk: true }; },
+    kitchen: function (q, P) { var o, r = G.enemies.length && !P.hold ? fightB(P) : null; if (r) return r; var g = q.guests.filter(function (x) { return x && !x.end; })[0], pt = q.pots[0];
+      if (P.hold.charAt(0) === 'i') { if (pt.b >= 0 && pt.dish < 0) return {}; o = toward(420, 160, 16); } else if (P.hold) { var w = P.hold === 'd3' ? null : q.guests.filter(function (x) { return x && !x.end && 'd' + x.dish === P.hold; })[0]; o = w ? toward(w.x + 62, w.y + 60, 20) : toward(860, 470, 16); }
+      else if (pt.a >= 0 && pt.b >= 0) { o = toward(420, 160, 16); if (pt.dish < 0) return o; } else { if (!g) return {}; var need = pt.a < 0 ? g.dish * 2 : (pt.a % 2 ? pt.a - 1 : pt.a + 1), b = G.KITCHEN_BOX[need]; o = toward(b[0], b[1] + 40, 16); }
+      if (!o.mx && !o.my) o.atk = pulse(); return o; },
+    egg: function (q, P) { var f = !P.hold && G.enemies.length && G.enemies.some(function (e) { return G.dist2(e.x, e.y, P.x, P.y) < 150 * 150; }) ? fightB(P) : null; if (f || q.nest) return f || fightB(P) || {}; if (!P.hold) { f = toward(q.x, q.y, 30); if (!f.mx && !f.my) f.atk = pulse(); return f; }
+      if (q.part === 2) return toward(G.EGG_NEST[0], G.EGG_NEST[1]); var fr = G.EGG_PARTS[q.part].fires[0]; if (q.warm < 45 && P.x < 520 || q.warm < 85 && Math.sqrt(G.dist2(P.x, P.y, fr[0], fr[1])) < 80) return toward(fr[0], fr[1] + 40, 30); var y = 300; G.obstacles.forEach(function (b) { if (b.x > P.x - 20 && b.x - P.x < 90 && Math.abs(b.y - P.y) < b.r + 30) y = b.y > 300 ? b.y - 90 : b.y + 90; }); return { mx: 0.8, my: y > P.y + 8 ? 0.6 : y < P.y - 8 ? -0.6 : 0 }; }
+  };
+  G.diff = 2;
+  Object.keys(BOTS).forEach(function (k) {
+    var r = play(k, 260, BOTS[k], true); ok(typeof r === 'number', 'przygoda ' + G.landDef(questNo(k)).name + ': bot przechodzi (' + r + (typeof r === 'number' ? ' s)' : ')')); if (G.state === 'gameover') { wait(80); tap('atk'); wait(60); }
+    var z = play(k, 400, function () { return k === 'giant' ? { mx: G.players[0].x < 300 || frameNo % 60 < 30 ? 1 : -1, my: 0, dash: pulse() } : {}; }, k !== 'egg'); ok(/^przegrana: ./.test(z), '   a gdy nikt się nie stara: ' + z); if (G.state === 'gameover') { wait(80); tap('atk'); wait(60); }
+  });
+  G.done = {}; G.goHome(); ok(!G.folk.some(function (f) { return f.k === 12; }), 'bez Smoczego Jaja nie ma smoczka w Podgrodziu'); G.done.jajo = 0; G.goHome(); wait(600); ok(G.folk.filter(function (f) { return f.k === 12; }).length === 1, 'po Smoczym Jaju smoczek mieszka w Podgrodziu');
+  G.DEBUG = true; G.done = {}; ok(!G.townMissing(37).length, 'wersja lokalna: miasteczka otwarte'); G.DEBUG = false; ok(G.townMissing(37).length === 3, 'na stronie: miasteczka zamknięte'); G.diff = oldDf;
   G.startGame(); ok(G.travelT >= 0.5, 'wejście na mapę zaczyna się od ciemnego ekranu, bez Królewskiej Łąki'); wait(60);
   // Doświadczenie: punkty raz za każdy poziom trudności, co 20 punktów wyższy poziom drużyny; miasteczka otwierają się po swoich krainach
   var oldDiff = G.diff, win = function (n, d) { G.wave = n; G.diff = d; return G.markDone(); };
@@ -252,7 +296,7 @@ try {
   ok(/^\+2 dośw/.test(e1) && x1 === 2 && /^\+1 dośw/.test(e2) && x2 === 3 && e3 === '' && x3 === 3, 'doświadczenie: łatwy 2, potem normalny tylko +1, ten sam drugi raz nic');
   var hb = G.players[0].maxhp; [2, 3, 4].forEach(function (n) { win(n, 4); }); var e4 = win(5, 1); // 3 + 15 + 2 = 20
   ok(G.teamXp() === 20 && G.teamLevel() === 1 && /POZIOM 1/.test(e4) && hb === 5 && G.players[0].maxhp === 6 && Math.abs(G.heroPower() - 1.05) < 1e-9, 'za 20 punktów poziom 1: +1 serce i mocniejsze ciosy (' + e4 + ')');
-  for (i = 1; i <= N; i++) G.done[G.STAGES[i].key] = 4; ok(G.teamXp() === (N - 5) * 5 && G.teamLevel() === 8 && G.heroMaxHp() === 9, 'wszystko na bardzo trudnym: poziom ' + G.teamLevel() + ', serc ' + G.heroMaxHp());
+  for (i = 1; i <= N; i++) G.done[G.STAGES[i].key] = 4; ok(G.teamXp() === (N - 5) * 5 && G.teamLevel() === 10 && G.heroMaxHp() === 10, 'wszystko na bardzo trudnym: poziom ' + G.teamLevel() + ', serc ' + G.heroMaxHp());
   var lockBad = [[37, [10, 11, 12]], [38, [2, 3, 5, 6]], [39, [23, 24, 25, 26]], [40, [8, 9, 17, 18, 19]]].filter(function (T) {
     G.done = {}; G.state = 'play'; G.goToMap(T[0]); wait(60); if (G.townMissing(T[0]).join() !== T[1].join()) return true;
     for (var k = 0; k < T[1].length; k++) { tap('atk'); wait(3); if (G.state !== 'play') return true; G.done[G.STAGES[T[1][k]].key] = 0; }
@@ -471,6 +515,19 @@ try {
   G.enemies.forEach(function (e) { if (e.gang === 3) e.dead = true; }); step({}); step({});
   ok(G.enemies.length > 0 && !G.town.gangs[3].live, 'pokonana banda od razu znika z planu, także gdy inne jeszcze walczą');
   G.players.length = 1;
+  // groźniejsi bandyci: wilk bije za 2, opos rzuca nożem z daleka, ropucha z bliska pcha szpadą
+  (function () {
+    var P0 = G.players[0], keepE = G.enemies, S0 = G.town.gangs, seen, k, e, hp0;
+    function duel(type, dist, sec) {
+      e = G.makeEnemy(type, P0.x + dist, P0.y); e.gang = 0; e.awake = true; e.hp = e.maxhp = 999; G.enemies = [e]; G.projectiles = []; seen = {}; hp0 = 0;
+      for (k = 0; k < sec * 60; k++) { P0.hp = 5; P0.down = false; P0.inv = 0; P0.face = Math.atan2(P0.y - e.y, P0.x - e.x); step({}); seen[e.mode] = 1; if (P0.hp < 5) hp0 = Math.max(hp0, 5 - P0.hp); G.projectiles.forEach(function (q) { seen['p-' + q.kind] = 1; }); }
+    }
+    G.town.gangs = [{ x: 0, y: 0, q: [], out: true, live: true }]; G.waveState = 'fight';
+    duel('wolf', 60, 4); ok(hp0 === 2 && G.makeEnemy('wolf', 0, 0).maxhp >= 8, 'miasto: wilk bije za 2 serca i ma dużo życia');
+    duel('opossum', 200, 4); ok(seen['p-knife'], 'miasto: opos rzuca nożami');
+    duel('toad', 70, 4); ok(seen.fence && hp0 >= 1, 'miasto: ropucha z bliska walczy szpadą');
+    G.enemies = keepE; G.projectiles = []; G.town.gangs = S0; P0.hp = P0.maxhp;
+  })();
   // bandyta z pomostu nie idzie prosto w wodę, tylko dookoła, po deskach
   G.enterStage(32); G.beginStage(); G.waveState = 'fight'; G.enemies = []; G.town.gangs.forEach(function (g) { g.out = true; g.q = []; }); G.navFlood();
   var wf = G.makeEnemy('wolf', 160, 500); wf.gang = 0; wf.awake = true; G.enemies.push(wf); for (i = 0; i < 60 * 9; i++) { pl0.x = 500; pl0.y = 700; pl0.hp = 5; pl0.down = false; step({}); }
@@ -514,6 +571,16 @@ try {
   for (i = 0; i < 60 * 120 && G.state === 'play'; i++) { pl0.x = 1300; pl0.y = 900; pl0.hp = 5; pl0.inv = 1; pl0.down = false; step({}); if (G.castle.ladders.some(function (l) { return l.open; })) lad = 1; if (i % 120 === 0) checkSync(); }
   ok(G.castle.gate.open && lad && G.castleLost && G.state === 'gameover', 'zamek: bez obrony wrogowie rozbijają bramę, wchodzą po drabinach i zrywają flagę (' + Math.round(i / 60) + ' s)');
   G.leaveStage();
+  // kapitan szczurów: jest w załodze, wskakuje na pokład i bije za 2 serca
+  (function () {
+    for (var n9 = 1; n9 <= N; n9++) if (G.landDef(n9).name === 'Na Morzu') break;
+    G.state = 'play'; G.enterStage(n9); G.beginStage(); wait(130);
+    var crew = G.spawnQueue.concat(G.enemies.map(function (e) { return e.type; })).filter(function (t) { return t === 'ratcaptain'; }).length, P0 = G.players[0], lost = 0, jumped9 = false;
+    G.enemies = []; G.ship.boats = []; G.ship.t = 0; G.spawnQueue = ['ratcaptain'];
+    for (var k9 = 0; k9 < 60 * 25 && !lost; k9++) { P0.hp = 5; P0.down = false; P0.inv = 0; step({}); if (G.enemies[0] && G.enemies[0].mode === 'jump') jumped9 = true; lost = 5 - P0.hp; }
+    ok(crew >= 2 && jumped9 && lost === 2, 'Na Morzu: kapitanowie w załodze (' + crew + '), kapitan wskakuje na pokład i bije za ' + lost);
+    P0.hp = P0.maxhp;
+  })();
   // Na Morzu: szczur skacze z łodzi i rąbie maszt; bez obrony maszt pada; dopóki płynie, nie widać go na pokładzie
   G.enterStage(33); G.beginStage(); G.spawnQueue[2] = 'ratcannon'; G.waveState = 'fight'; var mast0 = G.ship.mast.hp, jumped = 0, balls = 0, shots = 0, aboard = true, ghost = 0, said1 = 0;
   for (i = 0; i < 60 * 150 && G.state === 'play'; i++) {
@@ -578,7 +645,7 @@ try {
   ok(sizes.length > 50 && !syncBad, 'stan gry przechodzi do gościa bez zmian (' + sizes.length + ' paczek, różnych: ' + syncBad + ')');
   sizes.sort(function (a, b) { return a - b; });
   console.log('      rozmiar paczki: mediana ' + sizes[sizes.length >> 1] + ' B, największa ' + sizes[sizes.length - 1] + ' B');
-  ok(Object.keys(visited).length === N - 5, 'odwiedzone krainy: ' + Object.keys(visited).length);
+  ok(Object.keys(visited).length === N - 11, 'odwiedzone krainy: ' + Object.keys(visited).length);
   ok(fx.snd > 100 && fx.burst > 100 && fx.land >= N, 'logika zgłasza efekty przez FX: ' + JSON.stringify(fx));
   // pauza i koniec gry
   tap('opt'); ok(G.state === 'pause', 'pauza'); tap('opt'); ok(G.state === 'play', 'powrót z pauzy');

@@ -27,7 +27,7 @@ i witają bohaterów po imieniu.
 
 Za ukończenie krainy drużyna dostaje punkty: bardzo łatwy 1, łatwy 2, normalny 3, trudny 4, bardzo trudny 5. Każda kraina daje je tylko raz:
 kto wygrał na łatwym (2), a potem wygra na normalnym (3), dostanie już tylko 1. **Co 20 punktów rośnie poziom drużyny**: ciosy, strzały i czary
-są za każdy poziom o 5% mocniejsze, a poziomy 1, 3, 5 i 7 dają po jednym sercu. Najwyższy jest poziom 8 (8, 9 albo 10 serc, zależnie od wielkości bohatera, i +40% siły).
+są za każdy poziom o 5% mocniejsze, a poziomy 1, 3, 5, 7 i 9 dają po jednym sercu. Najwyższy jest poziom 10 (9, 10 albo 11 serc, zależnie od wielkości bohatera, i +50% siły).
 Doświadczenie jest wspólne i liczy się z zapisanych postępów, więc krainy ukończone wcześniej też się liczą.
 
 ## Miasteczka na szlaku
@@ -49,10 +49,14 @@ Miasteczka są na początku **zamknięte** (kłódka na mapie). Otwierają się,
 
 | Miasteczko | Świątynia | Najpierw trzeba przejść |
 |---|---|---|
-| **Castelvetrano** | minaret | Pustynne Piaski, Oazę i Jaskinię Skarbów |
-| **Lisia Huta** | pagoda | Kamienny Wąwóz, Drogę na Zagórzu, Białe Drzewo i Ruiny Zamku (Guziec) |
-| **Wioska Barbarzyńców** | pogańska bożnica | Śnieżne Szczyty, Zimowy Las, Zamarznięte Jezioro i Lodowego Smoka |
-| **Kretowisko** | synagoga | Mewie Skały, Statek, Krecie Wybrzeże (Arcymewa), Złotą Dolinę i Obóz Hien (Sęp) |
+| **Castelvetrano** | minaret: Kapłan Jaszczur, wiara w Pustynną Żmiję | Pustynne Piaski, Oazę i Jaskinię Skarbów |
+| **Lisia Huta** | kościół: Ksiądz Zając, wiara w Baranka | Kamienny Wąwóz, Drogę na Zagórzu, Białe Drzewo i Ruiny Zamku (Guziec) |
+| **Wioska Barbarzyńców** | dom ogniska domowego: dwie kapłanki w bieli | Śnieżne Szczyty, Zimowy Las, Zamarznięte Jezioro i Lodowego Smoka |
+| **Kretowisko** | cerkiew: Kapłan Szpak, wiara w Feniksa | Mewie Skały, Statek, Krecie Wybrzeże (Arcymewa), Złotą Dolinę i Obóz Hien (Sęp) |
+
+W kościele w Podgrodziu Ksiądz Sowa mówi o błogosławieństwach Baranka.
+
+**Gra uruchomiona z własnego komputera** (plik `index.html` albo `localhost` i adresy domowej sieci) jest wersją testową: wszystkie miasteczka są od razu otwarte. Dopisek `?debug=0` w adresie włącza zwykłe zasady.
 
 Z miasteczka wychodzi się bramą po prawej i wraca na mapę w to samo miejsce.
 
@@ -244,9 +248,9 @@ Postać zmienia się w karczmach, a broń w kuźni, u łuczarza i w świątyniac
 
 | Bandyta | Uzbrojenie | Jak walczy |
 |---|---|---|
-| wilk w czarnym płaszczu | miecz | zamach (wykrzyknik), potem cięcie |
-| opos w brązowym kapturze | dwa sztylety | szybki, biegnie zygzakiem i zadaje serię 3 ciosów |
-| ropucha w ciemnozielonym kapturze | kusza | strzela z daleka, potem ładuje kuszę; zawsze zostawia kołczan |
+| wilk w czarnym płaszczu | miecz | dużo życia; zamach (wykrzyknik), potem mocne cięcie za 2 serca (tarcza je zatrzyma) |
+| opos w brązowym kapturze | dwa sztylety i noże | bardzo szybki, z daleka rzuca nożami, a z bliska zadaje serię 3 ciosów i odskakuje |
+| ropucha w ciemnozielonym kapturze | kusza i szpada | strzela z daleka, a gdy podejdziecie, wyciąga szpadę: dwa szybkie pchnięcia; zawsze zostawia kołczan |
 
 ## Wrogowie: daleka północ
 
@@ -320,13 +324,19 @@ Po przegranej, po ukończeniu krainy i po przerwaniu jej w pauzie (Trójkąt) wr
 - **Napad na Jeleniowo**: miasto większe niż ekran. Jest noc, a ulice oświetlają okna kamieniczek. Dwie ulice krzyżują się na środku, za domami są podwórka (wchodzi się bramami między kamieniczkami), a w prawej dolnej części jest park z fontanną. Trzeba przejść miasto i pokonać 14 band.  Plan miasta w rogu pokazuje bandy, a strzałka prowadzi do najbliższej. Domy zatrzymują strzały.
 - **Kopalnie Złotoryi**: ciemne korytarze, w których świecą pochodnie bohaterów i latarnie. Mieszkają tu koboldy i **głazaki**, stwory z głazów, które walą pięściami w ziemię. W zaułkach stoją skrzynie ze złotem.
 - **Port w Cezarei**: słoneczne nabrzeże, targ i pomosty. Wilki, ropuchy i oposy trzeba przepędzić z całego miasta. Przez wodę się nie przejdzie.
-- **Na Morzu**: Morskie Szczury podpływają łodziami, wskakują na pokład i **rąbią maszt**; inne strzelają z muszkietów i armat. Gdy maszt padnie, gra się kończy.
+- **Na Morzu**: Morskie Szczury podpływają łodziami, wskakują na pokład i **rąbią maszt**; inne strzelają z muszkietów i armat. Co jakiś czas przypływa **kapitan**: wielki szczur z siwą brodą i w białej czapce, który ma dużo życia i bije kordelasem za 2 serca. Gdy maszt padnie, gra się kończy.
 - **Głębina**: Kraken bije mackami o pokład. Po odcięciu kilku macek na chwilę wynurza się głowa i wtedy można ją zranić.
 - **Ruiny Uldahar**: wielki ciemny zamek ze zbrojami, obrazami i zniszczonymi biblioteczkami. Trzeba znaleźć **5 kolorowych kryształów**. Pilnuje ich Żelazna Straż: borsuki z tarczami, łasice kapłani (włócznia i spowalniający urok) i ratele z mieczem i toporem. Jest ich mało, ale każdy jest silny.
 - **Podziemia Uldahar**: ciemna grota z fioletowymi kryształami. **Magiczny Golem** wali pięściami raz z jednej, raz z drugiej strony, uderza w ziemię dookoła siebie i zrzuca z sufitu **głazy**: trzeba uciekać z czerwonych kół. Gdy straci połowę życia, rzuca też magicznymi odłamkami. Pomagają mu koboldy i głazaki.
 - **Śnieżne Szczyty** i **Zimowy Las**: śnieżyca wieje w lewo. Kto idzie pod wiatr, idzie wolniej, i strzały pod wiatr też lecą wolniej (wrogom tak samo). W Szczytach drogę zagradzają ściany głazów z przejściami, w Lesie stoi dużo świerków. Zaspy spowalniają.
 - **Zamarznięte Jezioro**: na lodzie rozpędza się i hamuje powoli, a unik niesie daleko.
 - **Chomiczówka**: mieszka tu 10 chomików. Hieny łapią je i wloką do najbliższego brzegu planszy. Wystarczy **uderzyć porywacza**, a wypuści chomika (+20 punktów). Nad porwanym chomikiem skacze czerwona strzałka. Gdy hieny wywloką 5 chomików, gra się kończy.
+- **Nocny Pociąg** (przygoda): pędzicie pod ziemią do Kretowiska. Noście węgiel z tendra do pieca (**X**), schylajcie się pod skałami (**kwadrat**), skaczcie unikiem między wagonami i nie dajcie bandytom odczepić wagonów.
+- **Wielki Bal** (przygoda bez wrogów): ktoś ukradł koronę. Wypytajcie gości, zajrzyjcie za zasłony, do wazy i pod tort, a gdy macie trzy ślady, wskażcie złodzieja. Potem pościg po dachach. Złodziej jest za każdym razem inny.
+- **Śpiący Olbrzym** (przygoda): mapą jest olbrzym. Zbierzcie trzy klucze i otwórzcie skrzynię. Gdy chrapie, można biegać, a gdy cichnie, skradajcie się z **kwadratem**. Gdy się przewraca, trzymajcie się wielkich guzików.
+- **Turniej** (przygoda): strzelanie do tarcz, wyścig z lisem, przeciąganie liny i bitwa na śnieżki. Trzeba dwóch gwiazdek z czterech, a na końcu wiadomo, kto jest mistrzem.
+- **Kuchnia Szopa** (przygoda): dwa składniki do garnka i danie do gościa, zanim straci cierpliwość. Szczury wyjadają z garnków.
+- **Smocze Jajo** (przygoda): zanieście jajo przez trzy przełęcze do gniazda. Kto niesie, nie walczy, ale może podać jajo koledze (**X**). Jajo trzeba grzać przy ogniskach. Potem mały smok zamieszka w Podgrodziu.
 - **Sawanny Burz**: co kilkanaście sekund przez planszę przechodzi **tornado** (wcześniej strzałka i napis pokazują, z której strony). Zabiera serce i wyrzuca w losowe miejsce każdego, kogo złapie, hieny też. Można przed nim uciec albo przeskoczyć je unikiem.
 - **Pościg**: plansza sama przesuwa się w bok, a wszyscy jadą na koniach. **Drzewa i kamienie** zabierają serce i odrzucają w tył, **krzaki i jeziorka** spowalniają. Unik to skok konia: przelatuje nad przeszkodą.
 - **Jagódkowo**: miasteczko owiec płonie, a wrogów tu nie ma. Zamiast broni każdy ma **wiadro**. Na brzegu jeziorka wiadro samo się napełnia (3 porcje wody, a pełne wiadro goi jedno serce), a **X** wylewa porcję przed siebie. Płomień na trawie gaśnie od jednej porcji, dom od kilku. Z płonących domów lecą iskry i zapalają trawę, a dom, który pali się za długo, zawala się i owce uciekają. Owce wynosi się jak myszki w Białym Drzewie: stanąć w drzwiach i zanieść na łąkę. Z owcą na rękach nie da się lać wody. Trzeba ugasić wszystko i uratować co najmniej połowę owiec.

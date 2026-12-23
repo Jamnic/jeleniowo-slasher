@@ -12,7 +12,7 @@ Zasady gry i sterowanie są w `README.md`; tutaj jest opisane, **jak to jest zbu
     Po każdej zmianie kod (`logika.js`, `game.js`, skrypty w HTML) jest sprawdzany parserem `acorn` z `ecmaVersion: 5`.
   - **Bez bibliotek, bez plików graficznych i dźwiękowych**: wszystko jest rysowane kodem na Canvas 2D,
     a dźwięki i muzyka są generowane przez WebAudio.
-  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=37`, także dla `logika.js`; ten sam numer przy `config.js` w `index.html` i `pad.html`).
+  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=38`, także dla `logika.js`; ten sam numer przy `config.js` w `index.html` i `pad.html`).
 
 ## Pliki
 
@@ -322,6 +322,8 @@ Starsze skrypty pomocnicze leżały w folderze tymczasowym sesji, poza repozytor
     Doświadczenie i poziomy drużyny, wnętrza budynków (karczma, kuźnia, łuczarz, krawiec), świątynie zamiast wież maga, miasteczka zamknięte do czasu przejścia okolicy.
     Siedmioro nowych bohaterów (numery 9–15), katana i szabla. Karczma w każdym mieście: `heroes` = kto w niej siedzi; życie karczmy (`tavern`: karczmarz, dania, rozmowy) liczy się z zegara w game.js, bez stanu i bez sieci.
     Wielkość bohatera (`size`, tabela `SIZES`): serca, unik (`dodging`), rozpęd (`ramHits`) i celność (`steadyAim`). Okrzyki wrogów: `SHOUTS`, `updateShouts`, dymek `e.say`.
+    Sześć przygód (krainy z `quest:`): cały stan w `quest` (jest w `SYNC_VARS`), zasady w tabeli `QUESTS` (`make`, `step`, `hands`, `clamp`, `nav`, `pace`, `spot`, `end`), rysunki w tabeli `QDRAW` w game.js (tło, ziemia, wierzch, paski).
+    Kapłani w świątyniach: tabela `PRIESTS` w game.js, liczeni z zegara, bez stanu i bez sieci. `DEBUG` (gra z własnego komputera) otwiera miasteczka.
 
 ## Znane problemy i plany
 

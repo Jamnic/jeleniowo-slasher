@@ -147,7 +147,9 @@ var ETYPES = {
   ironpriest: { hp: 6,  speed: 78, r: 16, mass: 1.6, dmg: 1, score: 90, col: '#a35ad0', contact: false, ai: 'iron' },       // łasica kapłan: włócznia i spowalniający urok
   ironratel:  { hp: 7,  speed: 92, r: 17, mass: 2,   dmg: 1, score: 90, col: '#dcdad4', contact: false, ai: 'iron' },       // ratel: miecz, a zaraz potem topór
   // Na Morzu: Morskie Szczury
+  culprit:   { hp: 9,  speed: 150, r: 13, mass: 1.5, dmg: 1, score: 150, col: '#3a3050', contact: false }, // złodziej korony z Wielkiego Balu: tylko ucieka
   ratsword:  { hp: 3,  speed: 92, r: 12, mass: 0.9, dmg: 1, score: 20,  col: '#8a7a70', contact: false },                // pirat z szablą: rąbie maszt
+  ratcaptain: { hp: 13, speed: 72, r: 17, mass: 2.4, dmg: 2, score: 60, col: '#6a5a50', contact: false },              // kapitan z brodą: wielki kordelas, bije za 2 serca
   ratgun:    { hp: 2,  speed: 0,  r: 12, mass: 0.9, dmg: 1, score: 25,  col: '#77685f', contact: false },                // muszkieter: strzela z łodzi
   ratcannon: { hp: 5,  speed: 0,  r: 15, mass: 3,   dmg: 1, score: 40,  col: '#5c524c', contact: false },                // armata na łodzi
   // Głębina
@@ -557,6 +559,7 @@ function beginStage() { // wrogowie ruszają
   else if (land.bucket) showBanner('JAGÓDKOWO PŁONIE!', 'Zamiast broni macie wiadra', 'Woda jest w jeziorku. X wylewa ją na płomienie. Wynieście owce na łąkę!');
   else if (village) showBanner('POŻAR!', land.name, 'Wejdźcie do płonących domów i wynieście myszki na łąkę!');
   else if (isCastle(wave)) showBanner('OBRONA ZAMKU!', land.name, 'Zbierzcie żołnierzy z dziedzińca (kwadrat) i ustawcie ich na murach!');
+  else if (quest) showBanner(QK().start[0], land.name, QK().start[1]);
   else if (hamlet) showBanner('PORYWACZE!', land.name, 'Hieny chcą wywlec chomiki z wioski! Uderzcie porywacza, a wypuści chomika.');
   else if (isBoss(wave)) showBanner('BOSS!', land.name, BOSS_NAMES[bossTypeFor(wave)] + ' nadchodzi!');
   else showBanner(land.name.toUpperCase(), DIFF[diff].name, land.tip);
@@ -569,11 +572,13 @@ function stageXp(n) { var v = done[STAGES[n].key]; return STAGES[n].L.home || v 
 function xpGainFor(n) { return STAGES[n].L.home ? 0 : Math.max(0, diff + 1 - stageXp(n)); } // ile jeszcze da ta kraina na wybranym poziomie
 function teamXp() { var n = 0; for (var i = 1; i < STAGES.length; i++) n += stageXp(i); return n; }
 function teamLevel() { return Math.floor(teamXp() / XP_LEVEL); }
-function heroMaxHp(p) { return (p && p.hero ? SIZES[p.hero.size].hp : MAXHP) + Math.ceil(teamLevel() / 2); } // poziomy 1, 3, 5 i 7 dają po jednym sercu
+function heroMaxHp(p) { return (p && p.hero ? SIZES[p.hero.size].hp : MAXHP) + Math.ceil(teamLevel() / 2); } // poziomy 1, 3, 5, 7 i 9 dają po jednym sercu
 function heroPower() { return 1 + LEVEL_POWER * teamLevel(); } // każdy poziom: ciosy, strzały i czary mocniejsze o 5%
 // Miasteczka na szlaku otwierają się dopiero po przejściu okolicy (need w STAGES): numery krain, których jeszcze brakuje
+var DEBUG = false; // włącza game.js, gdy gra działa z dysku albo z komputera w domu
 function townMissing(n) {
   var need = STAGES[n].need || [], out = [], i;
+  if (DEBUG) return out; // wersja lokalna: wszystkie miasteczka otwarte
   for (i = 1; i < STAGES.length; i++) if (need.indexOf(STAGES[i].key) >= 0 && done[STAGES[i].key] === undefined) out.push(i);
   return out;
 }
@@ -700,7 +705,7 @@ function updateBossSoldiers(dt) {
 }
 function buildWaveBase(n) {
   var q = [], i, k, L = landDef(n), pw = STAGES[n].lvl; // pw = siła krainy: rośnie z odległością od Podgrodzia
-  if (L.bucket) return q; // Jagódkowo: walczy się tylko z ogniem
+  if (L.bucket || L.quest) return q; // Jagódkowo i przygody: walczy się tylko z ogniem
   if (isCastle(n)) { // szturm na zamek: dużo wrogów, hieny i mewy razem
     var cc = 24 + Math.floor(pw * 1.5);
     for (i = 0; i < cc; i++) {
@@ -721,6 +726,7 @@ function buildWaveBase(n) {
   }
   if (L.ship) { // załogi łodzi, po trzech
     for (i = 0; i < 12 + pw * 1.3; i++) q.push(pickWeighted([['ratsword', 5], ['ratgun', 1.8], ['ratcannon', 0.8]]));
+    for (i = 0; i < 2 + Math.floor(pw / 4); i++) q.splice(Math.min(q.length, 4 + i * 5), 0, 'ratcaptain'); // co kilka łodzi płynie kapitan
     return q;
   }
   if (L.mine) { // koboldy i głazaki w korytarzach
@@ -761,16 +767,47 @@ function buildWaveBase(n) {
   return q;
 }
 
+// Bandyci w miastach (Napad na Jeleniowo i Port w Cezarei) są groźniejsi niż ci z pociągu: wilk bije za 2 serca, opos biega i rzuca nożami, ropucha z bliska walczy szpadą
+var TOUGH = { wolf: { hp: 8, dmg: 2, speed: 94 }, opossum: { hp: 3, dmg: 1, speed: 165 }, toad: { hp: 5, dmg: 1, speed: 78 } };
+function banditStep(e, tgt, d, ux, uy, ta, dt) { // noże oposa i szpada ropuchy; null: zwykłe zachowanie
+  var opos = e.type === 'opossum';
+  if (e.mode === 'kwind') { // zamach nożem
+    turnTo(e, ta, dt, 8); e.modeT -= dt;
+    if (e.modeT <= 0) { shoot(e.x + Math.cos(e.face) * (e.r + 6), e.y - 2 + Math.sin(e.face) * (e.r + 6), Math.cos(e.face), Math.sin(e.face), 330, 'knife', 1); SND.toss(); e.mode = 'walk'; e.trickT = rand(1.5, 2.6); }
+    return [0, 0];
+  }
+  if (e.mode === 'fwind' || e.mode === 'fence') { // szpada: dwa szybkie pchnięcia
+    turnTo(e, ta, dt, 5); e.modeT -= dt;
+    if (e.modeT <= 0) {
+      if (e.mode === 'fwind') { e.mode = 'fence'; e.modeT = 0.2; enemyStrike(e, e.r + 40, 0.9); SND.enemySwing(); }
+      else if (--e.combo > 0) { e.mode = 'fwind'; e.modeT = 0.22; } else { e.mode = 'walk'; e.trickT = rand(0.7, 1.2); }
+    }
+    return e.mode === 'fence' ? [Math.cos(e.face) * 70, Math.sin(e.face) * 70] : [0, 0];
+  }
+  if (e.mode !== 'walk') return null;
+  e.trickT = (e.trickT === undefined ? rand(0.1, 0.6) : e.trickT) - dt;
+  if (opos) {
+    if (e.trickT > 0) return null;
+    if (d > 135) { e.fleeT = 0; if (d > 330) return null; e.mode = 'kwind'; e.modeT = 0.35; return [0, 0]; }
+    e.fleeT = (e.fleeT || 0) + dt; // za blisko na rzut: odbiega bokiem, a gdy nie ma dokąd, wraca do sztyletów
+    if (e.fleeT > 1.1) { e.fleeT = 0; e.trickT = rand(1.5, 2.6); return null; }
+    var fa = ta + Math.PI + e.orbit * 0.5; turnTo(e, fa, dt, 12); return [Math.cos(fa) * e.speed, Math.sin(fa) * e.speed];
+  }
+  if (e.type !== 'toad' || d > 130) return null;
+  turnTo(e, ta, dt, 9);
+  if (e.trickT <= 0 && d < e.r + tgt.r + 34) { e.mode = 'fwind'; e.modeT = 0.38; e.combo = 2; return [0, 0]; }
+  return d > e.r + tgt.r + 18 ? [ux * e.speed * 1.25, uy * e.speed * 1.25] : [0, 0];
+}
 function makeEnemy(type, x, y) {
-  var d = ETYPES[type];
-  var hp = Math.ceil(d.hp * (1 + (lvl() - 1) * 0.07));
+  var d = ETYPES[type], tough = land.town && TOUGH[type];
+  var hp = Math.ceil((tough || d).hp * (1 + (lvl() - 1) * 0.07));
   if (isBossType(type)) hp = 30 + players.length * 15 + lvl() * 3;
   if (type === 'kraken') hp *= 0.6; // głowę widać tylko przez chwilę
   if (type === 'dummy') hp = 3;
   hp = Math.max(1, Math.round(hp * DIFF[diff].hp));
   var en = {
-    id: nextId++, type: type, x: x, y: y, r: d.r, hp: hp, maxhp: hp, mass: d.mass, dmg: d.dmg, score: d.score,
-    speed: d.speed * (1 + Math.min(0.4, (lvl() - 1) * 0.02)) * DIFF[diff].spd,
+    id: nextId++, type: type, x: x, y: y, r: d.r, hp: hp, maxhp: hp, mass: d.mass, dmg: (tough || d).dmg, score: d.score, tough: !!tough,
+    speed: (tough || d).speed * (1 + Math.min(0.4, (lvl() - 1) * 0.02)) * DIFF[diff].spd,
     kx: 0, ky: 0, flash: 0, t: rand(0, 10), cd: rand(1, 3), mode: 'walk', modeT: 0, cx: 0, cy: 0,
     hits: {}, spawnT: 0.3, atkN: 0, dead: false, contact: d.contact, face: rand(0, Math.PI * 2),
     hasSpear: (d.ai || type) === 'grey', cover: null, blockT: 0, slideDir: 1, fly: !!d.fly, diveHit: [], orbit: Math.random() < 0.5 ? -1 : 1, awake: true
@@ -860,6 +897,7 @@ function hurtPlayer(p, dmg, fx, fy) {
   }
   if (D.hard && Math.random() < D.hard) dmg++;
   p.hp -= dmg;
+  if (quest) questHurt(p);
   p.inv = 1.0;
   var a = Math.atan2(p.y - fy, p.x - fx);
   p.kx = Math.cos(a) * 260; p.ky = Math.sin(a) * 260;
@@ -1005,7 +1043,7 @@ function updatePlayer(p, dt) {
     p.ix = p.dx * dsp * 0.6; p.iy = p.dy * dsp * 0.6; // po uniku na lodzie jedzie się dalej
     addParticle({ x: p.x, y: p.y, vx: 0, vy: 0, life: 0.25, max: 0.25, col: p.col.light, size: 6 });
   } else {
-    var sp = p.hero.speed * (p.atkT > 0 ? 0.6 : 1) * (p.spT > 0 ? 0.75 : 1) * (p.stoneT > 0 ? 0.25 : 1) * (p.netT > 0 ? NET_SLOW : 1) * (p.chillT > 0 ? CHILL_SLOW : 1) * (p.hexT > 0 ? HEX_SLOW : 1) * slow * windSlow(mx, my, WIND_SLOW);
+    var sp = p.hero.speed * (quest && QK().pace ? QK().pace(p) : 1) * (p.atkT > 0 ? 0.6 : 1) * (p.spT > 0 ? 0.75 : 1) * (p.stoneT > 0 ? 0.25 : 1) * (p.netT > 0 ? NET_SLOW : 1) * (p.chillT > 0 ? CHILL_SLOW : 1) * (p.hexT > 0 ? HEX_SLOW : 1) * slow * windSlow(mx, my, WIND_SLOW);
     if (moving && ter && Math.random() < dt * 10) terrainPuff(ter, p.x, p.y + p.r * 0.6);
     if (ter === 'ice') { // ślizgawka: rozpędza się i hamuje powoli
       var gk = Math.min(1, dt * ICE_GRIP);
@@ -1024,9 +1062,9 @@ function updatePlayer(p, dt) {
   if (aiming) p.face = Math.atan2(inp.ay, inp.ax);
   else if (moving && p.atkT <= 0) p.face = Math.atan2(my, mx);
 
-  if (land.bucket) useBucket(p, inp, aiming, dt); else useWeapons(p, inp, aiming, moving);
+  if (land.bucket) useBucket(p, inp, aiming, dt); else if (!(quest && QK().hands(p, inp, aiming, dt))) useWeapons(p, inp, aiming, moving);
   // Unik
-  if (pressed(inp, 'dash') && p.dashCd <= 0) {
+  if (pressed(inp, 'dash') && p.dashCd <= 0 && !(quest && (p.hold && QK().noDash || QK().pace && !QK().pace(p)))) {
     var ddx = moving ? mx : Math.cos(p.face), ddy = moving ? my : Math.sin(p.face);
     var dm = Math.sqrt(ddx * ddx + ddy * ddy) || 1;
     p.dx = ddx / dm; p.dy = ddy / dm;
@@ -1126,6 +1164,7 @@ function updateHeroShots(dt) {
 
 function clampToArena(o) {
   if (ship) { o.x = clamp(o.x, DECK.x0 + o.r, DECK.x1 - o.r); o.y = clamp(o.y, DECK.y0 + o.r, DECK.y1 - o.r); return; } // z pokładu nikt nie wypada
+  if (quest && QK().clamp && waveState !== 'travel') QK().clamp(o);
   o.x = clamp(o.x, ARENA.x0 + o.r, ARENA.x1 - o.r);
   o.y = clamp(o.y, ARENA.y0 + o.r + (chase && o.hero ? 48 : 0), ARENA.y1 - o.r); // jeździec jest wysoki: nie wjeżdża pod paski u góry
 }
@@ -1241,9 +1280,9 @@ function killEnemy(e, p) {
     projectiles = [];
     hazards = [];
   } else {
-    if (e.type === 'yellow' || e.type === 'xbow' || e.type === 'ratgun' || e.type === 'ratcannon' || e.type === 'toad' || e.type === 'dragonfly' || e.type === 'snakebow' || e.type === 'lemming' || ((e.type === 'grey' || e.type === 'pig' || e.type === 'gull' || e.type === 'mosquito' || e.type === 'gecko' || e.type === 'opossum' || e.type === 'kobold' || e.type === 'ironbadger' || e.type === 'ironpriest' || e.type === 'ironratel' || e.type === 'ratsword' || e.type === 'tentacle') && Math.random() < 0.35)) dropPickup(e.x, e.y, 'ammo');
+    if (e.type === 'yellow' || e.type === 'xbow' || e.type === 'ratgun' || e.type === 'ratcannon' || e.type === 'ratcaptain' || e.type === 'toad' || e.type === 'dragonfly' || e.type === 'snakebow' || e.type === 'lemming' || ((e.type === 'grey' || e.type === 'pig' || e.type === 'gull' || e.type === 'mosquito' || e.type === 'gecko' || e.type === 'opossum' || e.type === 'kobold' || e.type === 'ironbadger' || e.type === 'ironpriest' || e.type === 'ironratel' || e.type === 'ratsword' || e.type === 'tentacle') && Math.random() < 0.35)) dropPickup(e.x, e.y, 'ammo');
     var r = Math.random();
-    if (r < 0.10) dropPickup(e.x, e.y, 'heart');
+    if (r < 0.10 || e.type === 'ratcaptain') dropPickup(e.x, e.y, 'heart');
     else if (r < 0.45) dropPickup(e.x, e.y, 'coin');
   }
 }
@@ -1280,7 +1319,7 @@ function enemyStrike(e, reach, arc) {
     if (d > reach + p.r) continue;
     if (d > e.r + p.r && Math.abs(angDiff(Math.atan2(dy, dx), e.face)) > arc / 2) continue;
     // tarcza Witka zatrzymuje zwykłe cięcia z przodu (ale nie ciężką halabardę)
-    if (e.dmg < 2 && p.inv <= 0 && !dodging(p) && shieldBlocks(p, e.x, e.y)) {
+    if ((e.dmg < 2 || e.type === 'wolf') && p.inv <= 0 && !dodging(p) && shieldBlocks(p, e.x, e.y)) {
       showBlock(p, (p.x + e.x) / 2, (p.y + e.y) / 2);
       e.kx -= dx / (d || 1) * 160 / e.mass; e.ky -= dy / (d || 1) * 160 / e.mass;
       continue;
@@ -1772,7 +1811,7 @@ var BOAT_SLOTS = [[270, 157, 0, -1], [480, 157, 0, -1], [690, 157, 0, -1], [270,
 var ARM_SLOTS = [[245, 186], [385, 186], [575, 186], [715, 186], [245, 442], [385, 442], [575, 442], [715, 442], [152, 312]]; // skąd wychodzą macki
 var HEAD_SLOTS = [[310, 158], [480, 158], [650, 158]];
 var ARM_LEN = 190, ARM_W = 24, ARM_SEGS = 8, HEAD_TIME = 10, KRAKEN_BITE = 112;
-var RATS = { ratsword: 1, ratgun: 1, ratcannon: 1 };
+var RATS = { ratcaptain: 1, ratsword: 1, ratgun: 1, ratcannon: 1 };
 function onShip(e) { return !!(ship && (RATS[e.type] || e.type === 'tentacle' || e.type === 'kraken')); }
 function makeShip() {
   var n = Math.max(1, players.length), hp = 40 + n * 12;
@@ -1810,7 +1849,7 @@ function updateShip(dt) {
       if (e.boat !== b.id || e.dead) continue;
       crew++;
       e.x = b.x + e.seat; e.y = b.y - 5 + Math.sin(b.bob * 2.2) * 2; e.kx = e.ky = 0;
-      if (b.st === 'dock' && e.type === 'ratsword' && b.jumpT <= 0) { // skok na pokład
+      if (b.st === 'dock' && (e.type === 'ratsword' || e.type === 'ratcaptain') && b.jumpT <= 0) { // skok na pokład
         b.jumpT = 0.7; e.boat = 0; e.air = true; e.mode = 'jump'; e.modeT = 0.55;
         e.jump = { x0: e.x, y0: e.y, x1: clamp(e.x, DECK.x0 + 26, DECK.x1 - 26), y1: S[3] < 0 ? DECK.y0 + 24 : (S[3] > 0 ? DECK.y1 - 24 : clamp(e.y, DECK.y0 + 30, DECK.y1 - 30)) };
       }
@@ -1846,7 +1885,7 @@ function updateRat(e, dt) {
     if (q >= 1) { e.mode = 'walk'; e.air = false; e.z = 0; e.jump = null; e.cd = rand(0.2, 0.7); SND.wood(); }
     return;
   }
-  if (e.type !== 'ratsword') { // muszkieter i armata strzelają z łodzi
+  if (e.type !== 'ratsword' && e.type !== 'ratcaptain') { // muszkieter i armata strzelają z łodzi
     if (!tgt || !e.boat) return;
     var aimMast = e.type === 'ratcannon' && e.onMast, ax = aimMast ? M.x : tgt.x, ay = aimMast ? M.y : tgt.y;
     if (e.mode === 'walk') {
@@ -1867,20 +1906,20 @@ function updateRat(e, dt) {
     return;
   }
   if (e.boat) return; // jeszcze płynie: miejsce w łodzi ustawia updateShip
-  // z szablą: rąbie maszt, chyba że bohater stoi mu na drodze
-  var chop = M && M.hp > 0 && (!tgt || (e.id % 4 !== 0 && dist2(e.x, e.y, tgt.x, tgt.y) > 80 * 80)), T = chop ? M : tgt;
+  // z szablą: rąbie maszt, chyba że bohater stoi mu na drodze; kapitan woli bohaterów
+  var big = e.type === 'ratcaptain', chop = M && M.hp > 0 && (!tgt || !big && (e.id % 4 !== 0 && dist2(e.x, e.y, tgt.x, tgt.y) > 80 * 80)), T = chop ? M : tgt;
   if (T) {
     dx = T.x - e.x; dy = T.y - e.y; d = Math.sqrt(dx * dx + dy * dy) || 1;
     var ta = Math.atan2(dy, dx), near = e.r + (T.r || 14) + 14;
     if (e.mode === 'walk') {
       turnTo(e, ta, dt, 8); e.cd -= dt;
       if (d > near) { mx = dx / d * e.speed; my = dy / d * e.speed; }
-      if (e.cd <= 0 && d < near + 14) { e.mode = 'wind'; e.modeT = 0.45; e.chop = !!chop; }
+      if (e.cd <= 0 && d < near + 14) { e.mode = 'wind'; e.modeT = big ? 0.6 : 0.45; e.chop = !!chop; }
     } else if (e.mode === 'wind') {
       turnTo(e, ta, dt, 4);
       if (e.modeT <= 0) {
         e.mode = 'strike'; e.modeT = 0.18; SND.enemySwing();
-        enemyStrike(e, e.r + 32, 1.9);
+        enemyStrike(e, e.r + (big ? 42 : 32), big ? 2.3 : 1.9); if (big) { SND.slam(); fxShake(3); }
         if (e.chop && M && dist2(e.x, e.y, M.x, M.y) < 62 * 62) hurtMast(1, M.x + (e.x - M.x) * 0.3, M.y - 8);
       }
     } else if (e.modeT <= 0) { e.mode = 'walk'; e.cd = rand(0.9, 1.5); }
@@ -2485,7 +2524,7 @@ var SANDS = makeCity({ // Castelvetrano: domy z pustynnej cegły, piramida, obel
 });
 var FOXTOWN = makeCity({ // Lisia Huta: ceglane domy z kominami, wielki piec i jesienny las
   theme: 'fox', w: 1400, h: 960, cy: 560, hw: 74, plaza: { x: 980, y: 690, r: 130 }, spawn: { x: 740, y: 540 },
-  shops: [{ id: 'wpn', name: 'KUŹNIA', x: 440, y: 466 }, { id: 'mag', name: 'PAGODA', x: 760, y: 466 }, { id: 'fit', name: 'KRAWIEC', x: 1060, y: 466 }, { id: 'hero', name: 'KARCZMA', x: 1262, y: 466 }],
+  shops: [{ id: 'wpn', name: 'KUŹNIA', x: 440, y: 466 }, { id: 'mag', name: 'KOŚCIÓŁ', x: 760, y: 466 }, { id: 'fit', name: 'KRAWIEC', x: 1060, y: 466 }, { id: 'hero', name: 'KARCZMA', x: 1262, y: 466 }],
   heroes: [6, 8, 10], wpns: [6, 10, 8, 11], mags: [15], fits: [1, 9], folk: [[6, 11, 8]],
   say: ['W hucie robota wre!', 'Uwaga, gorące!', 'Nasz piec nigdy nie gaśnie.', 'Lisie topory rąbią najlepiej.', 'Dobry młot to podstawa.', 'Słychać, jak kują?', 'Jesień w lesie jest ruda jak my.'],
   pond: { x: 1240, y: 730, rx: 90, ry: 42 }, big: [70, 290, 300, 460], tree: 'tree',
@@ -2495,7 +2534,7 @@ var FOXTOWN = makeCity({ // Lisia Huta: ceglane domy z kominami, wielki piec i j
 });
 var BARBAR = makeCity({ // Wioska Barbarzyńców: domy z bali pod śniegiem, ognisko, totemy i zamarznięty staw
   theme: 'snow', w: 1360, h: 960, cy: 520, hw: 78, plaza: { x: 600, y: 660, r: 140 }, spawn: { x: 600, y: 500 },
-  shops: [{ id: 'wpn', name: 'KUŹNIA', x: 280, y: 422 }, { id: 'mag', name: 'BOŻNICA', x: 600, y: 422 }, { id: 'fit', name: 'KRAWIEC', x: 920, y: 422 }, { id: 'hero', name: 'KARCZMA', x: 1180, y: 422 }],
+  shops: [{ id: 'wpn', name: 'KUŹNIA', x: 280, y: 422 }, { id: 'mag', name: 'OGNISKO', x: 600, y: 422 }, { id: 'fit', name: 'KRAWIEC', x: 920, y: 422 }, { id: 'hero', name: 'KARCZMA', x: 1180, y: 422 }],
   heroes: [7, 13], wpns: [17, 2, 5], mags: [14], fits: [5, 6], folk: [[7, 4, 2], [8, 3, 3], [0, 3, 1], [5, 3, 0], [6, 2, 1], [3, 2, 1]],
   say: ['Brrr! Dobrze, że mam czapkę.', 'Chodź, ogrzej się przy ognisku!', 'Zupa z rzepy stawia na nogi.', 'Widziałem ślady yeti!', 'Topór wahadłowy? Tam i z powrotem!', 'U nas lato trwa jeden dzień.', 'Kto lepi bałwana?'],
   pond: { x: 990, y: 740, rx: 130, ry: 56 }, tree: 'pine',
@@ -2505,7 +2544,7 @@ var BARBAR = makeCity({ // Wioska Barbarzyńców: domy z bali pod śniegiem, ogn
 });
 var MOLETOWN = makeCity({ // Kretowisko: miasteczko pod ziemią, domki w kopcach, tory i świecące grzyby
   theme: 'mole', w: 1300, h: 920, cy: 500, hw: 78, plaza: { x: 850, y: 645, r: 130 }, spawn: { x: 620, y: 480 },
-  shops: [{ id: 'wpn', name: 'KUŹNIA', x: 270, y: 400 }, { id: 'mag', name: 'SYNAGOGA', x: 620, y: 400 }, { id: 'fit', name: 'KRAWIEC', x: 960, y: 400 }, { id: 'hero', name: 'KARCZMA', x: 1160, y: 400 }],
+  shops: [{ id: 'wpn', name: 'KUŹNIA', x: 270, y: 400 }, { id: 'mag', name: 'CERKIEW', x: 620, y: 400 }, { id: 'fit', name: 'KRAWIEC', x: 960, y: 400 }, { id: 'hero', name: 'KARCZMA', x: 1160, y: 400 }],
   heroes: [4, 12], wpns: [18, 19, 20], mags: [16], fits: [7, 8], folk: [[3, 13, 8]],
   say: ['Kto zgasił światło? A, to ja.', 'Kopiemy tunel aż na Statek!', 'Na powierzchni jest za jasno.', 'Kilof w dłoń i do roboty!', 'Świder sam nie wywierci. A nie, wywierci!', 'Uważaj na głowę, niski sufit.', 'Dżdżownice w cieście, palce lizać!'],
   pond: { x: 1110, y: 690, rx: 92, ry: 42 }, tree: 'mushroom',
@@ -3053,6 +3092,7 @@ function updateEnemy(e, dt) {
     if (!moveToss(e, dt)) { e.air = false; damageEnemy(e, 1, e.x, e.y + 1, 0, null); }
     return;
   }
+  if (e.type === 'culprit') { updateCulprit(e, dt); return; }
   if (onShip(e)) { updateSailor(e, dt); return; }
   var tgt = nearestPlayer(e.x, e.y);
   if (king && !king.down && e.huntKing) tgt = king;
@@ -3071,13 +3111,16 @@ function updateEnemy(e, dt) {
     tgt = null;
   }
   var mvx = 0, mvy = 0, nav = null;
+  if (quest && tgt && QK().nav) nav = QK().nav(e);
   if (hamlet && tgt) nav = thiefStep(e, tgt); // porywacz idzie po chomika albo z chomikiem za planszę
   if (castle && tgt && tgt.flag) { if (e.mode === 'walk') nav = flagStep(e); }
   else if (tgt && land.town && !castle && e.mode === 'walk' && !seeInTown(e.x, e.y, tgt.x, tgt.y, land.port && !(aiOf(e) === 'xbow' && dist2(e.x, e.y, tgt.x, tgt.y) < 240 * 240))) nav = townStep(e);
   if (tgt) {
     var dx = tgt.x - e.x, dy = tgt.y - e.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
     var ux = dx / d, uy = dy / d, ta = Math.atan2(dy, dx);
-    switch (nav ? 'nav' : aiOf(e)) {
+    var bst = e.tough && !nav ? banditStep(e, tgt, d, ux, uy, ta, dt) : null;
+    if (bst) { mvx = bst[0]; mvy = bst[1]; }
+    else switch (nav ? 'nav' : aiOf(e)) {
       case 'nav': // nie widzi bohatera: idzie uliczkami w jego stronę
         mvx = nav[0] * e.speed; mvy = nav[1] * e.speed;
         turnTo(e, Math.atan2(nav[1], nav[0]), dt, 8);
@@ -3721,6 +3764,7 @@ var SHOUTS = {
   sand: ['Sssstój!', 'Ta pustynia jest nasza!', 'Gorąco ci?', 'Klap, klap!'], bandit: ['Ręce do góry!', 'Sakiewka albo guz!', 'Cicho, bo nas usłyszą!', 'To nasza ulica!'],
   ice: ['Brrr! Do ataku!', 'Zamienię cię w bałwana!', 'Zimno? Będzie zimniej!', 'Kto zabrał mi szalik?'], mine: ['To nasze złoto!', 'Kryształki! Moje!', 'Stuk, puk!'],
   iron: ['Stać! Kto idzie?', 'Za Żelazną Straż!', 'Tędy nie przejdziesz!', 'Honor i stal!'], rat: ['Abordaż!', 'Do masztu!', 'Arrr! Dajcie ser!', 'Zatopić ich!'],
+  captain: ['Tysiąc beczek sera!', 'Ja tu jestem kapitanem!', 'Do szabel, szczury!', 'Na moją brodę!'],
   boss: ['Zamienię was w żaby!', 'Moja magia jest potężna!', 'Kto śmie mi przeszkadzać?', 'Ha, ha, ha!'], archgull: ['Morze słucha tylko mnie!', 'Zmyję was z plaży!', 'KRAAA!'],
   basilisk: ['Spójrz mi w oczy…', 'Ładny będzie z ciebie posąg!', 'Sssss!'], warthog: ['CHRUM! Zgniotę was!', 'Dwa kły, dwa guzy!', 'To moje góry!'],
   serpent: ['Śpię tu od tysiąca lat!', 'Kto mnie obudził?', 'Sssmaczne maluchy!'], icedragon: ['Zamarznijcie!', 'Zima nigdy się nie skończy!', 'ROAAAR!'],
@@ -3728,7 +3772,7 @@ var SHOUTS = {
 };
 var SHOUT_OF = { grey: 'hyena', blue: 'hyena', yellow: 'hyena', red: 'hyena', gull: 'gull', xbow: 'gull', flamingo: 'gull', pelican: 'gull', mosquito: 'bug', dragonfly: 'bug', spider: 'bug',
   pig: 'pig', spearpig: 'pig', boar: 'pig', tusker: 'pig', gecko: 'sand', snake: 'sand', snakebow: 'sand', croc: 'sand', catapult: 'sand', wolf: 'bandit', opossum: 'bandit', toad: 'bandit',
-  penguin: 'ice', lemming: 'ice', reindeer: 'ice', polarbear: 'ice', kobold: 'mine', golem: 'mine', ironbadger: 'iron', ironpriest: 'iron', ironratel: 'iron', ratsword: 'rat', ratgun: 'rat', ratcannon: 'rat' };
+  penguin: 'ice', lemming: 'ice', reindeer: 'ice', polarbear: 'ice', kobold: 'mine', golem: 'mine', ironbadger: 'iron', ironpriest: 'iron', ironratel: 'iron', ratsword: 'rat', ratgun: 'rat', ratcannon: 'rat', ratcaptain: 'captain' };
 var shoutT = 5;
 function shout(e, n) { var L = SHOUTS[SHOUT_OF[e.type] || e.type]; if (!L) return; e.say = L[n === undefined ? Math.floor(Math.random() * L.length) : n]; e.sayT = 2.4; }
 function updateShouts(dt) {
@@ -3935,7 +3979,7 @@ function updateLobby(dt) {
 
 // --- mieszkańcy
 var FOLK_KINDS = ['sheep', 'kangaroo', 'lizard', 'mole', 'turtle', 'squirrel', 'fox', 'bear', 'hare', 'fennec'];
-var FOLK_SPEED = [44, 78, 62, 36, 22, 96, 70, 34, 86, 80];
+var FOLK_SPEED = [44, 78, 62, 36, 22, 96, 70, 34, 86, 80, 0, 0, 74]; // 12: smoczek (10 i 11 to karczmarze)
 var FOLK_SAY = ['Chwała Królowi!', 'Dobrze się tu mieszka.', 'Piękny dziś dzień!', 'Niech żyje Jeleniowo!', 'Świeże bułeczki pachną aż tutaj!', 'Król dba o nas wszystkich.', 'Słyszeliście? Bandyci uciekli!', 'Nie ma to jak w domu.', 'Dobrego dnia, sąsiedzie!'];
 var FOLK_OWN = [ // to mówi tylko ten gatunek
   ['Beee! Znaczy: dzień dobry!', 'Zima niestraszna, mam wełnę.'], ['Hop, hop, na targ!', 'W kieszeni mam zakupy.'], ['Ach, słoneczko…', 'Ten kamień jest taki ciepły.'],
@@ -3969,8 +4013,9 @@ function makeFolk() {
     for (i = 0; i < CITY.folk[j][1]; i++) mums.push(add(k, 0, 0, 0, -1));
     for (i = 0; i < CITY.folk[j][2]; i++) add(k, 1, mums[i % mums.length].x, mums[i % mums.length].y, mums[i % mums.length].id);
   }
+  if (CITY === HOME && done.jajo !== undefined) add(12, 0, CITY.spawn.x + 70, CITY.spawn.y - 40, -1); // wykluty w Smoczym Jaju
 }
-function folkSay(f, t) { f.say = t; f.sayT = 2.2 + t.length * 0.05; f.coolT = f.sayT + rand(6, 11); }
+function folkSay(f, t) { if (f.k === 12) t = pick(['Pii! Ogień!', 'Grrr… hik!', 'Mama? Tata?', 'Lubię was!', 'Umiem już trochę latać!']); f.say = t; f.sayT = 2.2 + t.length * 0.05; f.coolT = f.sayT + rand(6, 11); }
 function updateFolk(dt) {
   var i, j, f, p, near, best, d, q, sp, talk = 0, free = [];
   for (i = 0; i < folk.length; i++) {
@@ -3998,7 +4043,7 @@ function updateFolk(dt) {
   if (folkT <= 0) { // co chwilę ktoś na ekranie coś mówi
     folkT = rand(1.3, 2.8);
     for (i = 0; i < folk.length; i++) { f = folk[i]; if (f.coolT <= 0 && !f.say && nearView(f.x, f.y, -70)) free.push(f); }
-    if (free.length && talk < 4) { f = pick(free); folkSay(f, f.kid ? pick(FOLK_KID) : (Math.random() < 0.35 ? pick(FOLK_OWN[f.k]) : pick(CITY.say || FOLK_SAY))); }
+    if (free.length && talk < 4) { f = pick(free); folkSay(f, f.kid ? pick(FOLK_KID) : (Math.random() < 0.35 ? pick(FOLK_OWN[f.k] || FOLK_SAY) : pick(CITY.say || FOLK_SAY))); }
   }
 }
 function folkGoal(f) {
@@ -4100,6 +4145,7 @@ function updatePlay(dt) {
   if (chase) updateChase(dt);
   if (storm) updateStorm(dt);
   if (hamlet) updateHamlet(dt);
+  if (quest) QK().step(quest, dt);
   if (ship) updateShip(dt);
   if (castle) updateGuards(dt); else if (allies.length) updateAllies(dt);
   if (village) updateVillage(dt);
@@ -4263,16 +4309,19 @@ function updatePlay(dt) {
       spawnFromQueue();
       spawnTimer = (endless ? Math.max(0.8, 1.7 - lvl() * 0.03) / DIFF[diff].n : (land.battle ? 0.28 : castle ? 1.05 : hamlet ? 1.7 : Math.max(0.3, 1.0 - lvl() * 0.04))) / Math.max(1, players.length);
     }
-    var finished = cart ? cart.done : (village ? village.done : ((!tut || TUT[tut.step] === 'fight') && !spawnQueue.length && !marks.length && !enemies.length && !gangsLeft()));
+    var finished = quest ? quest.done : cart ? cart.done : (village ? village.done : ((!tut || TUT[tut.step] === 'fight') && !spawnQueue.length && !marks.length && !enemies.length && !gangsLeft()));
     if (town && town.gems) finished = !gemsLeft(); // liczą się tylko kryształy
     if (finished) {
       waveState = 'clear'; waveTimer = 2.5;
       var xpText = markDone();
-      if (cart || village || (town && town.gems)) { // reszta wrogów ucieka
+      if (quest || cart || village || (town && town.gems)) { // reszta wrogów ucieka
         for (i = 0; i < enemies.length; i++) burst(enemies[i].x, enemies[i].y, 10, ETYPES[enemies[i].type].col, 150);
         enemies = []; marks = []; projectiles = [];
       }
-      if (cart) {
+      if (quest) {
+        var qe = QK().end(quest); showBanner(qe[0], qe[1], '+' + qe[2] + ' dla każdego bohatera');
+        for (i = 0; i < players.length; i++) { players[i].score += qe[2]; players[i].hold = ''; players[i].duck = false; }
+      } else if (cart) {
         showBanner('DOJECHALIŚCIE!', 'Zagórze czeka na was!', '+60 dla każdego bohatera');
         for (i = 0; i < players.length; i++) players[i].score += 60;
       } else if (land.bucket) {
@@ -4330,6 +4379,456 @@ function updatePlay(dt) {
     SND.over();
   }
 }
+
+// ---------------------------------------------------------------------------
+// Przygody: krainy z własnymi zasadami zamiast fal wrogów (pole quest w definicji krainy)
+// ---------------------------------------------------------------------------
+// quest to cały stan przygody (idzie do gości). Każdy rodzaj ma w QUESTS: make (stan), spot (gdzie staje bohater),
+// step (co klatkę), hands (przyciski; true = w tej klatce bez broni) i niekiedy clamp, nav (dokąd idzie wróg), pace (tempo marszu).
+// p.hold: co bohater niesie ('' = nic), p.duck: schylony albo skrada się (kwadrat).
+var quest = null;
+var LOCO_X = 916, TRAIN_Y0 = 205, TRAIN_Y1 = 400, TRAIN_CARS = [[44, 208], [236, 400], [428, 592], [620, 740], [768, 916]], TRAIN_GOAL = 70;
+function QK() { return quest ? QUESTS[quest.kind] : null; }
+function questOn() { return !!quest && waveState === 'fight' && state === 'play' && !quest.done && !quest.lost; }
+function questLose(title, why) { if (!questOn()) return; quest.lost = title; quest.why = why; allHeroesDown(); }
+function questSay(p, t, col) { addText(p.x, p.y - (p.hero ? p.hero.top : 30) - 16, t, col || '#ffe9a0', 14); }
+function questSpawn(type, x, y) { marks.push({ x: clamp(x, ARENA.x0 + 16, ARENA.x1 - 16), y: clamp(y, ARENA.y0 + 16, ARENA.y1 - 16), type: type, t: 0.9, max: 0.9 }); }
+function questHurt(p) { // bohater dostał cios: upuszcza to, co niesie
+  if (!quest || !p.hold) return;
+  if (quest.kind === 'egg') dropEgg(p, true);
+  else if (quest.kind === 'giant') { if (p.down) dropKey(p); }
+  else { p.hold = ''; questSay(p, 'Upuszczone!', '#ffb0b0'); }
+}
+function near(p, x, y, d) { return dist2(p.x, p.y, x, y) < d * d; }
+function goTo(e, x, y, stop) { var dx = x - e.x, dy = y - e.y, d = Math.sqrt(dx * dx + dy * dy); return d < (stop || 3) ? [0, 0] : [dx / d, dy / d]; }
+function questPlaces(x, y) { return function (p) { return [x + (p.slot % 2) * 46, y + (p.slot < 2 ? -34 : 34)]; }; }
+
+// --- 1. Nocny Pociąg: podziemny pociąg do Kretowiska. Węgiel do pieca, przeskoki między wagonami, schylanie się pod skałami.
+function makeTrain() { return { first: 0, fire: 60, dist: 0, v: 0.6, hook: 0, beamT: 7, warn: 0, bx: -99, spawnT: 2.5, sab: 0, off: null, roll: 0 }; }
+function carAt(x) { for (var i = quest.first; i < 5; i++) if (x >= TRAIN_CARS[i][0] - 3 && x <= TRAIN_CARS[i][1] + 3) return i; return -1; }
+function trainStep(q, dt) {
+  var i, p, e, c, on = questOn(), n = Math.max(1, players.length);
+  q.v += ((q.done ? 0.15 : 0.35 + 0.65 * Math.min(1, q.fire / 45)) - q.v) * Math.min(1, dt); q.roll += dt * q.v * 420;
+  if (q.off) { q.off.v += dt * 130; q.off.x -= q.off.v * dt; if (q.off.x < -260) q.off = null; }
+  for (i = 0; i < players.length; i++) { // skok nad łączeniem to unik; kto po prostu wejdzie w dziurę, traci serce
+    p = players[i]; c = carAt(p.x);
+    if (c >= 0) { p.car = c; continue; }
+    if (p.dashT > 0) continue;
+    var a = TRAIN_CARS[Math.max(q.first, p.car || 0)], right = p.x > a[1], far = right && p.dashCd > SIZES[p.hero.size].dashCd - SIZES[p.hero.size].dash - 0.12;
+    if (far || p.down || p.x < a[0]) p.x = right && far ? a[1] + 28 + 4 : clamp(p.x, a[0] + 6, a[1] - 6);
+    else if (p.x > a[1] && p.dashCd > 0) p.x = p.x > a[1] + 14 ? a[1] + 32 : a[1] - 6;
+    else { p.x = p.x < a[0] ? a[0] + 14 : a[1] - 14; if (p.inv <= 0) questSay(p, 'Przeskocz unikiem!', '#ffb0b0'); hurtPlayer(p, 1, p.x + 10, p.y); p.kx = p.ky = 0; p.inv = Math.max(p.inv, 1.2); }
+  }
+  if (!on) return;
+  q.fire = Math.max(0, q.fire - dt * (2.1 + diff * 0.3)); q.dist += dt * q.v;
+  if (q.dist >= TRAIN_GOAL) { q.done = true; return; }
+  // skała pod sufitem: ostrzeżenie, a potem przelatuje nad całym pociągiem
+  if (q.warn > 0) { q.warn -= dt; if (q.warn <= 0) { q.bx = W + 40; q.beamN = (q.beamN || 0) + 1; SND.slam(); } }
+  else if (q.bx > -90) {
+    q.bx -= dt * 720;
+    for (i = 0; i < players.length; i++) { p = players[i]; if (!p.down && !p.duck && Math.abs(p.x - q.bx) < 18 && !dodging(p) && p.inv <= 0) { questSay(p, 'Schyl się!', '#ffb0b0'); hurtPlayer(p, 1, p.x + 20, p.y); } }
+    for (i = 0; i < enemies.length; i++) { e = enemies[i]; if (!e.dead && Math.abs(e.x - q.bx) < 22 && e.beamN !== q.beamN) { e.beamN = q.beamN; damageEnemy(e, 2, e.x + 20, e.y, 260, null); } }
+  } else if ((q.beamT -= dt) <= 0) { q.beamT = rand(8, 12); q.warn = 2; SND.roar(); }
+  // bandyci wskakują na ostatni wagon; co któryś odczepia go od pociągu
+  var L = TRAIN_CARS[q.first], work = 0, sabs = 0;
+  for (i = 0; i < enemies.length; i++) {
+    e = enemies[i];
+    if (!e.job) { q.sab++; e.job = q.sab % 3 === 1 ? 'hook' : 'fight'; }
+    if (e.job === 'hook' && !e.dead) { sabs++; if (Math.abs(e.x - (L[1] - 14)) < 22 && Math.abs(e.y - 302) < 26) work++; }
+  }
+  if (work) { if (Math.floor(q.hook * 9) !== Math.floor((q.hook + dt * 0.1) * 9)) SND.wood(); q.hook += dt * 0.1 * DIFF[diff].spd; } else q.hook = Math.max(0, q.hook - dt * 0.1);
+  if (q.hook >= 1) {
+    q.hook = 0; q.off = { i: q.first, x: 0, v: 20 }; q.first++; SND.slam(); fxShake(8);
+    for (i = 0; i < players.length; i++) if (players[i].x < TRAIN_CARS[q.first][0]) { players[i].x = TRAIN_CARS[q.first][0] + 20; players[i].car = q.first; }
+    for (i = enemies.length - 1; i >= 0; i--) if (enemies[i].x < TRAIN_CARS[q.first][0]) enemies.splice(i, 1);
+    for (i = marks.length - 1; i >= 0; i--) if (marks[i].x < TRAIN_CARS[q.first][0]) marks.splice(i, 1);
+    if (q.first >= 3) { questLose('WAGONY SKRADZIONE!', 'Bandyci odczepili wszystkie wagony. Pilnujcie łączenia z tyłu pociągu!'); return; }
+    showBanner('WAGON ODCZEPIONY!', 'Zostało wagonów: ' + (3 - q.first), 'Bijcie najpierw tego, kto stuka przy łączeniu!');
+  }
+  q.spawnT -= dt;
+  if (q.spawnT <= 0 && enemies.length + marks.length < 1 + n * 2) {
+    q.spawnT = rand(3.4, 4.8) / Math.pow(n, 0.7) / DIFF[diff].n; L = TRAIN_CARS[q.first];
+    questSpawn(pickWeighted([['opossum', 3], ['kobold', 3], ['toad', 1.2], ['wolf', 1]]), rand(L[0] + 18, L[1] - 50), Math.random() < 0.5 ? TRAIN_Y0 + 20 : TRAIN_Y1 - 20);
+  }
+}
+function trainHands(p, inp) {
+  p.duck = !!inp.sp && p.dashT <= 0;
+  if (p.duck) return true;
+  if (p.hold && p.x > 765 && Math.abs(p.y - 302) < 62) { p.hold = ''; quest.fire = Math.min(100, quest.fire + 24); p.score += 10; questSay(p, 'Więcej pary!', '#ffb050'); SND.fireShot(); return true; }
+  if (pressed(inp, 'atk')) {
+    if (p.hold) { p.hold = ''; SND.toss(); return true; }
+    if (Math.abs(p.x - 680) < 64 && Math.abs(p.y - 302) < 74) { p.hold = 'coal'; SND.pickMouse(); p.atkCd = 0.3; return true; }
+  }
+  return !!p.hold;
+}
+function trainClamp(o) { o.y = clamp(o.y, TRAIN_Y0 + o.r, TRAIN_Y1 - o.r); o.x = clamp(o.x, TRAIN_CARS[Math.min(4, quest.first)][0] + o.r * 0.6, LOCO_X - o.r); }
+function trainNav(e) { return e.job === 'hook' ? goTo(e, TRAIN_CARS[quest.first][1] - 14, 302, 10) : null; }
+
+// --- 2. Wielki Bal: ktoś ukradł koronę. Goście mówią, co widzieli, jeden ślad leży w sali, a potem pościg po dachach.
+var BALL_CAPE = ['czerwoną', 'niebieską', 'zieloną'], BALL_HAT = ['cylinder', 'kapelusz z piórem', 'kokardę'], BALL_MASK = ['srebrną maskę', 'złotą maskę'];
+var BALL_NAMES = ['Owca', 'Kangur', 'Jaszczurka', 'Kret', 'Żółw', 'Wiewiórka', 'Lis', 'Niedźwiedź'];
+var BALL_CHAT = ['Cudowna muzyka, prawda?', 'Ja tylko tańczę!', 'Korona zniknęła? Straszne!', 'Proszę nie deptać mi po ogonie.', 'Byłem wtedy przy cieście.', 'Zapytajcie innych gości.', 'Światło na chwilę zgasło…', 'Ten walc jest mój ulubiony!'];
+var BALL_SPOTS = [[190, 230], [330, 200], [470, 250], [620, 205], [760, 235], [260, 400], [480, 410], [700, 400]];
+var BALL_PLACES = [{ x: 90, y: 168, k: 'curtain' }, { x: 870, y: 168, k: 'curtain' }, { x: 98, y: 470, k: 'vase' }, { x: 862, y: 470, k: 'cake' }], ROOF_V = 105;
+function makeBall() {
+  var q = { phase: 'talk', guests: [], places: [], clues: [0, 0, 0], left: [260, 215, 180, 150, 130][diff], gaps: [], roll: 0, oops: 0 }, combos = [], i, j, k;
+  for (i = 0; i < 18; i++) combos.push(i);
+  for (i = 0; i < 8; i++) {
+    k = combos.splice(Math.floor(Math.random() * combos.length), 1)[0];
+    q.guests.push({ id: i, k: i, v: i, r: 12, x: BALL_SPOTS[i][0], y: BALL_SPOTS[i][1], face: rand(0, 6), walk: 0, wait: 1, say: '', sayT: 0, cape: k % 3, hat: Math.floor(k / 3) % 3, mask: k > 8 ? 1 : 0, clue: -1, no: false });
+  }
+  q.thief = Math.floor(Math.random() * 8);
+  for (i = 0; i < 2; i++) { do j = Math.floor(Math.random() * 8); while (j === q.thief || q.guests[j].clue >= 0); q.guests[j].clue = i; } // dwóch świadków
+  j = Math.floor(Math.random() * 4);
+  for (i = 0; i < 4; i++) q.places.push({ x: BALL_PLACES[i].x, y: BALL_PLACES[i].y, k: BALL_PLACES[i].k, has: i === j, open: false });
+  return q;
+}
+function ballClue(q, c, x, y) { if (!q.clues[c]) { q.clues[c] = 1; SND.clear(); addText(x, y - 60, 'NOWY ŚLAD!', '#7dffb0', 18); if (q.clues[0] && q.clues[1] && q.clues[2]) showBanner('MACIE WSZYSTKIE ŚLADY!', 'Znajdźcie gościa, który do nich pasuje', 'Podejdźcie i wciśnijcie X, żeby go wskazać.'); } }
+function ballStep(q, dt) {
+  var i, g, p, on = questOn();
+  if (q.phase === 'talk') {
+    for (i = 0; i < q.guests.length; i++) {
+      g = q.guests[i]; g.sayT = Math.max(0, g.sayT - dt); if (g.sayT <= 0) g.say = '';
+      p = nearestPlayer(g.x, g.y);
+      if (p && near(p, g.x, g.y, 62) || g.say) { g.wait = 1; if (p) g.face = Math.atan2(p.y - g.y, p.x - g.x); continue; }
+      g.wait = 0; g.walk = (g.walk + dt * 7) % (Math.PI * 2); g.turn = (g.turn || 0) + dt * (i % 2 ? 0.8 : -0.8); // tańczą w kółko, każdy na swoim miejscu
+      g.x = BALL_SPOTS[i][0] + Math.cos(g.turn) * 26; g.y = BALL_SPOTS[i][1] + Math.sin(g.turn) * 15; g.face = g.turn + (i % 2 ? 1.57 : -1.57);
+    }
+    if (on && (q.left -= dt) <= 0) questLose('ZŁODZIEJ UCIEKŁ!', 'Wybiła północ i bal się skończył. Pytajcie wszystkich gości po kolei!');
+    return;
+  }
+  // dachy: przesuwają się w lewo, trzeba biec w prawo i przeskakiwać przerwy
+  var dx = ROOF_V * dt; q.roll += dx;
+  for (i = q.gaps.length - 1; i >= 0; i--) { q.gaps[i].x -= dx; if (q.gaps[i].x < -120) q.gaps.splice(i, 1); }
+  if (!q.gaps.length || q.gaps[q.gaps.length - 1].x < W - 330) q.gaps.push({ x: W + rand(10, 70), w: 44 });
+  for (i = 0; i < pickups.length; i++) pickups[i].x -= dx;
+  for (i = 0; i < hazards.length; i++) hazards[i].x -= dx;
+  for (i = 0; i < players.length; i++) {
+    p = players[i]; p.x = Math.max(ARENA.x0 + p.r, p.x - dx);
+    if (p.dashT > 0) continue;
+    for (var j = 0; j < q.gaps.length; j++) { g = q.gaps[j]; if (p.x > g.x && p.x < g.x + g.w) {
+      var jumped = p.dashCd > SIZES[p.hero.size].dashCd - SIZES[p.hero.size].dash - 0.12 || p.down;
+      p.x = g.x + g.w + p.r + 4;
+      if (!jumped) { questSay(p, 'Przeskocz unikiem!', '#ffb0b0'); hurtPlayer(p, 1, p.x, p.y + 1); p.kx = p.ky = 0; p.inv = Math.max(p.inv, 1.4); }
+    } }
+  }
+  if (!on) return;
+  var there = marks.length; for (i = 0; i < enemies.length; i++) if (enemies[i].type === 'culprit' && !enemies[i].dead) there++;
+  if (!there) q.done = true;
+}
+function ballHands(p, inp) {
+  var q = quest, i, g, best = null, bd = 58 * 58, d;
+  if (q.phase !== 'talk') return false;
+  if (!pressed(inp, 'atk') || waveState !== 'fight') return true;
+  for (i = 0; i < q.places.length; i++) if (!q.places[i].open && near(p, q.places[i].x, q.places[i].y, 62)) {
+    g = q.places[i]; g.open = true; SND.wood();
+    if (g.has) { ballClue(q, 2, g.x, g.y); addText(g.x, g.y - 36, 'Złodziej zgubił ' + ['srebrny', 'złoty'][q.guests[q.thief].mask] + ' cekin z maski!', '#ffe9a0', 14); }
+    else { addText(g.x, g.y - 36, pick(['Tylko kurz…', 'Mysz! Piii!', 'Ktoś schował tu ciastko.']), '#ffe9a0', 14); dropPickup(g.x, g.y + 24, 'coin'); }
+    return true;
+  }
+  for (i = 0; i < q.guests.length; i++) { d = dist2(p.x, p.y, q.guests[i].x, q.guests[i].y); if (d < bd) { bd = d; best = q.guests[i]; } }
+  if (!best) return true;
+  var T = q.guests[q.thief];
+  if (q.clues[0] && q.clues[1] && q.clues[2]) { // oskarżenie
+    if (best !== T) { if (!best.no) { best.no = true; q.left -= 15; q.oops++; addText(best.x, best.y - 60, '-15 s', '#ff6b6b', 18); } best.say = 'Ja?! Co za obraza!'; best.sayT = 2.5; SND.block(); return true; }
+    q.phase = 'roofs'; p.score += 100; SND.roar(); fxShake(6);
+    showBanner('TO ON!', BALL_NAMES[T.k] + ' ucieka po dachach!', 'Biegnijcie w prawo i przeskakujcie przerwy unikiem.');
+    for (i = 0; i < players.length; i++) { players[i].x = 150 + (i % 2) * 60; players[i].y = 240 + i * 50; players[i].inv = 2; }
+    pickups = []; marks.push({ x: 700, y: 300, type: 'culprit', t: 0.8, max: 0.8 });
+    return true;
+  }
+  if (best.clue >= 0) { best.say = best.clue === 0 ? 'Widziałam! Złodziej miał ' + BALL_CAPE[T.cape] + ' pelerynę!' : 'Ten, kto uciekał, nosił ' + BALL_HAT[T.hat] + '!'; best.sayT = 5; ballClue(q, best.clue, best.x, best.y); }
+  else { best.say = pick(BALL_CHAT); best.sayT = 2.8; SND.select(); }
+  return true;
+}
+function updateCulprit(e, dt) { // ucieka po dachach, rzuca doniczkami, a co kilka sekund łapie oddech
+  var ph = e.t % 6.5, tired = ph > 4.3, tx = tired ? 430 : 650 + Math.sin(e.t * 0.8) * 200, ty = 300 + Math.sin(e.t * 1.3) * 150;
+  e.mode = tired ? 'tired' : 'walk'; e.face = tired ? 0 : Math.sin(e.t * 2) > 0 ? 0 : 0.6;
+  e.x += clamp(tx - e.x, -1, 1) * (tired ? 105 : 190) * dt + e.kx * dt; if (!tired) e.y += clamp(ty - e.y, -1, 1) * 150 * dt; e.y += e.ky * dt;
+  e.kx -= e.kx * Math.min(1, dt * 8); e.ky -= e.ky * Math.min(1, dt * 8); clampToArena(e);
+  e.cd -= dt;
+  if (e.cd <= 0 && !tired) { var p = nearestPlayer(e.x, e.y); e.cd = 1.5 / DIFF[diff].spd; if (p) { hazards.push({ kind: 'boulder', pot: true, x: clamp(p.x + rand(20, 70), 60, 900), y: clamp(p.y + rand(-30, 30), 110, 490), r: 30, t: 0.95, max: 0.95, done: false, sx: e.x, sy: e.y - 20 }); SND.toss(); } }
+}
+
+// --- 3. Śpiący Olbrzym: trzy klucze do skrzyni. Gdy olbrzym chrapie, wolno hałasować; gdy cichnie, trzeba się skradać.
+var GIANT_KEYS = [[742, 352], [505, 395], [852, 168]], GIANT_CHEST = [92, 300], GIANT_KNOBS = [[250, 236], [250, 368], [440, 300], [560, 300], [668, 236]], SNORE_T = 7.6, SNORE_ON = 4;
+function makeGiant() { return { noise: 0, ph: 0, wakes: 0, woke: 0, opened: 0, keys: GIANT_KEYS.map(function (k) { return { x: k[0], y: k[1], by: -1, in: false }; }), tiltT: 13, warn: 0, tilt: 0, dir: 1, spawnT: 6, got: 0 }; }
+function snoring(q) { return q.ph < SNORE_ON; }
+function addNoise(n) { var q = quest; if (questOn() && !snoring(q) && q.woke <= 0) q.noise += n * [0.65, 0.82, 1, 1.15, 1.3][diff] / Math.sqrt(Math.max(1, players.length)); }
+function dropKey(p) { for (var i = 0; i < 3; i++) { var k = quest.keys[i]; if (k.by === p.slot) { k.by = -1; k.x = p.x; k.y = p.y; } } p.hold = ''; }
+function giantStep(q, dt) {
+  var i, j, p, k, on = questOn();
+  if (!on) { q.tilt = 0; return; }
+  if (q.woke > 0) { // obudzony: rozgląda się, mruczy i zasypia z powrotem
+    q.woke -= dt; q.ph = 0; if (q.woke <= 0) q.noise = 25; return;
+  }
+  var was = snoring(q); q.ph = (q.ph + dt) % SNORE_T;
+  if (snoring(q) && !was) SND.grunt();
+  q.noise = Math.max(0, q.noise - dt * 8);
+  if (q.warn > 0) { q.warn -= dt; if (q.warn <= 0) { q.tilt = 2.2; SND.creak(); } }
+  else if (q.tilt > 0) { q.tilt -= dt; if (q.tilt <= 0) q.tiltT = rand(11, 16); }
+  else if ((q.tiltT -= dt) <= 0) { q.warn = 1.6; q.dir = Math.random() < 0.5 ? -1 : 1; SND.grunt(); }
+  for (i = 0; i < players.length; i++) {
+    p = players[i];
+    if (p.down) { if (p.hold) dropKey(p); p.keyT = 0; continue; }
+    var ground = p.x < 168;
+    if (!ground) {
+      if (p.moving && !p.duck) addNoise(27 * dt);
+      if (p.dashT > 0 && !p.wasDash) addNoise(9);
+      if (q.tilt > 0) {
+        var held = false; for (j = 0; j < GIANT_KNOBS.length; j++) if (near(p, GIANT_KNOBS[j][0], GIANT_KNOBS[j][1], 46)) held = true;
+        p.brace = held; if (!held) p.y += q.dir * 155 * dt; clampToArena(p); pushOut(p);
+      } else p.brace = false;
+      if (p.y < 122 || p.y > 488) { if (p.inv <= 0 && !dodging(p)) { questSay(p, 'Pokrzywy!', '#a8ff5a'); hurtPlayer(p, 1, p.x, p.y < 300 ? p.y - 5 : p.y + 5); } }
+    }
+    p.wasDash = p.dashT > 0;
+    if (p.hold && near(p, GIANT_CHEST[0], GIANT_CHEST[1], 58)) {
+      for (j = 0; j < 3; j++) if (q.keys[j].by === p.slot) { q.keys[j].by = -1; q.keys[j].in = true; }
+      p.hold = ''; q.opened++; p.score += 60; addText(p.x, p.y - 50, 'KLUCZ ' + q.opened + ' z 3', '#ffe066', 18); SND.clear();
+      if (q.opened >= 3) { q.done = true; for (j = 0; j < 8; j++) dropPickup(GIANT_CHEST[0] + 30, GIANT_CHEST[1], 'coin'); return; }
+    }
+  }
+  q.spawnT -= dt;
+  if (q.got && q.spawnT <= 0 && enemies.length + marks.length < 1 + players.length + (diff > 2 ? 1 : 0)) { q.spawnT = 6 / DIFF[diff].n; questSpawn('mosquito', rand(300, 900), Math.random() < 0.5 ? 100 : 500); }
+  if (q.noise >= 100) { // pobudka: wielka ręka odgarnia wszystkich na łąkę
+    q.wakes++; q.woke = 2.6; q.noise = 0; q.tilt = q.warn = 0; q.tiltT = 14; SND.roar(); fxShake(16); enemies = []; marks = []; projectiles = [];
+    for (i = 0; i < players.length; i++) { p = players[i]; if (p.hold) dropKey(p); var sp = QUESTS.giant.spot(p); p.x = sp[0]; p.y = sp[1]; p.dashT = 0; }
+    for (j = 0; j < 3; j++) { k = q.keys[j]; if (!k.in) { k.x = GIANT_KEYS[j][0]; k.y = GIANT_KEYS[j][1]; k.by = -1; } }
+    if (q.wakes >= 3) { questLose('OLBRZYM WSTAŁ!', 'Obudził się trzeci raz i poszedł na śniadanie. Gdy nie chrapie, skradajcie się!'); return; }
+    showBanner('KTO MNIE ŁASKOCZE?!', 'Olbrzym zdmuchnął was na łąkę', 'Jeszcze ' + (3 - q.wakes === 1 ? 'jedna pobudka' : '2 pobudki') + ' i pójdzie sobie razem ze skrzynią!');
+  }
+}
+function giantHands(p, inp, dt) {
+  var q = quest, i, k; p.duck = !!inp.sp && p.dashT <= 0;
+  if (p.hold) return true;
+  for (i = 0; i < 3; i++) { k = q.keys[i]; if (k.by >= 0 || k.in || !near(p, k.x, k.y, 44)) continue;
+    if (inp.atk && waveState === 'fight' && q.woke <= 0) { p.keyT = (p.keyT || 0) + dt; if (p.keyT > 0.9) { p.keyT = 0; k.by = p.slot; p.hold = 'key' + i; q.got++; questSay(p, 'Mam klucz!', '#ffe066'); SND.rescue(); } } else p.keyT = 0;
+    return true;
+  }
+  p.keyT = 0;
+  if (p.duck) return true;
+  if (inp.atk && p.atkCd <= 0 && p.shotCd <= 0 && p.x > 168) addNoise(9);
+  return false;
+}
+
+// --- 4. Turniej w Podgrodziu: strzelanie do tarcz, wyścig z lisem, przeciąganie liny i bitwa na śnieżki.
+var FAIR = [['STRZELANIE', 'Trafiajcie w tarcze! Złota daje 3 punkty.', 24], ['WYŚCIG', 'Dwa okrążenia przez wszystkie chorągiewki. Wyprzedźcie lisa!', 45], ['PRZECIĄGANIE LINY', 'Wciskajcie X tak szybko, jak umiecie!', 26], ['ŚNIEŻKI', 'X rzuca śnieżką. Trafiajcie lisy częściej niż one was!', 30]];
+var FAIR_FLAGS = [[850, 150], [850, 450], [480, 300], [110, 450], [110, 160]], FAIR_LAPS = 2;
+function makeFair() { return { ev: 0, ph: 'ready', t: 3.5, pts: [0, 0, 0, 0], ep: [0, 0, 0, 0], foe: 0, stars: 0, won: false, need: 0, targets: [], balls: [], foes: [], rope: 0, runs: [0, 0, 0, 0], order: [], fox: null }; }
+function fairSpot(p) { var e = quest.ev, s = p.slot; return e === 1 ? [70, 220 + s * 46] : e === 2 ? [390 - s * 62, 320] : e === 3 ? [150 + (s % 2) * 90, 180 + s * 78] : [120 + (s % 2) * 60, 190 + s * 70]; }
+function fairSetup(q) {
+  var i, p, n = players.length; q.ph = 'ready'; q.t = 3.6; q.ep = [0, 0, 0, 0]; q.foe = 0; q.targets = []; q.balls = []; q.foes = []; q.rope = 0; q.runs = [0, 0, 0, 0]; q.order = []; q.fox = null; heroShots = []; obstacles = []; slows = [];
+  if (q.ev === 1) {
+    q.fox = { id: 1, k: 6, v: 0, r: 12, x: 70, y: 170, face: 0, walk: 0, wait: 1, say: '', run: 0 };
+    obstacles = [[330, 200], [560, 150], [690, 260], [650, 400], [330, 380], [230, 470]].map(function (o) { return { kind: 'hay', x: o[0], y: o[1], r: 19 }; });
+    slows = [[450, 160, 34], [700, 350, 32], [300, 300, 30]].map(function (o) { return { kind: 'swamp', x: o[0], y: o[1], r: o[2] }; });
+  }
+  if (q.ev === 3) for (i = 0; i < 2 + n; i++) q.foes.push({ id: 10 + i, k: 6, v: i, r: 13, kid: 0, x: 640 + (i % 2) * 130, y: 150 + i * 330 / (1 + n), face: Math.PI, walk: 0, wait: 0, say: '', cd: rand(0.5, 2), stun: 0, ty: 300 });
+  for (i = 0; i < n; i++) { p = players[i]; var s = fairSpot(p); p.x = s[0]; p.y = s[1]; p.face = 0; p.dashT = 0; p.kx = p.ky = 0; p.stun = 0; if (p.down) { p.down = false; p.hp = 2; } }
+  q.need = q.ev === 0 ? Math.round([5, 7, 10, 12, 15][diff] * (1 + 0.6 * (n - 1))) : 0;
+}
+function fairEnd(q, won) {
+  var i; q.ph = 'end'; q.t = 3.4; q.won = won; if (won) q.stars++;
+  for (i = 0; i < players.length; i++) { var s = players[i].slot; q.pts[s] += q.ep[s]; players[i].score += q.ep[s] * 5; }
+  if (won) SND.clear(); else SND.down();
+}
+function fairSum(q) { return q.ep[0] + q.ep[1] + q.ep[2] + q.ep[3]; }
+function fairStep(q, dt) {
+  var i, j, p, b, f, t, n = players.length; if (!questOn()) return;
+  q.t -= dt;
+  for (i = 0; i < n; i++) players[i].stun = Math.max(0, (players[i].stun || 0) - dt);
+  if (q.ph === 'ready') { if (!q.set) { q.set = true; fairSetup(q); } if (q.t <= 0) { q.ph = 'go'; q.t = FAIR[q.ev][2]; SND.wave(); } return; }
+  if (q.ph === 'end') {
+    if (q.t > 0) return;
+    if (q.ev === 3) { if (q.stars >= 2) q.done = true; else questLose('TURNIEJ PRZEGRANY', 'Zdobyliście gwiazdek: ' + q.stars + ' z 4, a potrzeba dwóch. Spróbujcie jeszcze raz!'); obstacles = []; slows = []; return; }
+    q.ev++; fairSetup(q); return;
+  }
+  if (q.ev === 0) {
+    while (q.targets.length < 3 + n) { var gold = Math.random() < 0.2; q.targets.push({ x: rand(540, 880), y: rand(140, 480), vy: rand(-60, 60) * (gold ? 1.7 : 1), r: gold ? 17 : 24, gold: gold, t: rand(4, 7) }); }
+    for (i = q.targets.length - 1; i >= 0; i--) {
+      t = q.targets[i]; t.t -= dt; t.y += t.vy * dt; if (t.y < 130 && t.vy < 0 || t.y > 485 && t.vy > 0) t.vy = -t.vy;
+      var hit = null; for (j = heroShots.length - 1; j >= 0; j--) if (dist2(heroShots[j].x, heroShots[j].y, t.x, t.y) < (t.r + 6) * (t.r + 6)) { hit = heroShots[j].p; heroShots.splice(j, 1); break; }
+      if (hit) { q.ep[hit.slot] += t.gold ? 3 : 1; burst(t.x, t.y, 12, t.gold ? '#ffd34d' : '#e8c08a', 180); addText(t.x, t.y - 24, t.gold ? '+3' : '+1', hit.col.light, 18); SND.wood(); }
+      if (hit || t.t <= 0) q.targets.splice(i, 1);
+    }
+    if (q.t <= 0) fairEnd(q, fairSum(q) >= q.need);
+  } else if (q.ev === 1) {
+    var F = FAIR_FLAGS, all = F.length * FAIR_LAPS, left = 0; f = q.fox;
+    if (f.run < all) { t = F[f.run % F.length]; f.wait = 0; f.walk += dt * 13; b = goTo(f, t[0], t[1]); f.face = Math.atan2(b[1], b[0]); var ter = terrainAt(f.x, f.y), v = [138, 152, 166, 178, 190][diff] * (ter ? 0.75 : 1); f.x += b[0] * v * dt; f.y += b[1] * v * dt; pushOut(f); if (near(f, t[0], t[1], 26)) { f.run++; if (f.run >= all) q.order.push(-1); } } else f.wait = 1;
+    for (i = 0; i < n; i++) { p = players[i]; j = q.runs[p.slot]; if (j >= all) continue; left++; t = F[j % F.length];
+      if (near(p, t[0], t[1], 48)) { q.runs[p.slot]++; SND.coin(); addText(t[0], t[1] - 50, (j + 1) + '/' + all, p.col.light, 15); if (j + 1 >= all) { q.ep[p.slot] = [10, 7, 5, 3, 2][q.order.length]; q.order.push(p.slot); questSay(p, q.order.length + '. MIEJSCE!', '#ffe066'); SND.clear(); } } }
+    if (f.run >= all && q.t > 5) q.t = 5; // lis dobiegł: reszta ma jeszcze 5 sekund
+    if (!left || q.t <= 0) fairEnd(q, q.order.length > 0 && q.order[0] >= 0);
+  } else if (q.ev === 2) {
+    q.rope = clamp(q.rope - dt * [0.08, 0.11, 0.145, 0.18, 0.22][diff], -1, 1);
+    if (q.t <= 0 || Math.abs(q.rope) >= 1) fairEnd(q, q.rope > 0);
+  } else {
+    for (i = 0; i < q.foes.length; i++) {
+      f = q.foes[i]; f.stun = Math.max(0, f.stun - dt); f.wait = f.stun > 0 ? 1 : 0; if (f.stun > 0) continue;
+      if (Math.abs(f.ty - f.y) < 6) f.ty = rand(130, 480); f.y += (f.ty > f.y ? 1 : -1) * 75 * dt; f.walk += dt * 8; f.cd -= dt;
+      p = players[Math.floor(Math.random() * n)];
+      if (f.cd <= 0) { f.cd = rand(1.5, 2.8) / DIFF[diff].spd; b = goTo(f, p.x, p.y + rand(-26, 26)); q.balls.push({ x: f.x, y: f.y - 8, vx: b[0] * 270, vy: b[1] * 270, s: -1 }); }
+    }
+    for (i = q.balls.length - 1; i >= 0; i--) {
+      b = q.balls[i]; b.x += b.vx * dt; b.y += b.vy * dt; hit = b.x < 30 || b.x > 930 || b.y < 80 || b.y > 520;
+      if (b.s < 0) { for (j = 0; j < n; j++) { p = players[j]; if (p.stun <= 0 && !dodging(p) && near(p, b.x, b.y, p.r + 8)) { hit = true; p.stun = 0.7; q.foe++; questSay(p, 'BACH!', '#d8f2ff'); SND.hit(); break; } } }
+      else for (j = 0; j < q.foes.length; j++) { f = q.foes[j]; if (f.stun <= 0 && near(f, b.x, b.y, f.r + 9)) { hit = true; f.stun = 1; q.ep[b.s]++; addText(f.x, f.y - 40, '+1', '#ffffff', 16); SND.hit(); break; } }
+      if (hit) { burst(b.x, b.y, 8, '#ffffff', 120); q.balls.splice(i, 1); }
+    }
+    if (q.t <= 0) fairEnd(q, fairSum(q) > q.foe);
+  }
+}
+function fairHands(p, inp, aiming) {
+  var q = quest, i, a, bd = 1e9, d;
+  if (q.ph !== 'go' || p.stun > 0) return true;
+  if (q.ev === 0) {
+    if (!inp.atk && !inp.shot || p.shotCd > 0) return true;
+    if (!aiming) { a = p.face; for (i = 0; i < q.targets.length; i++) { d = Math.abs(angDiff(Math.atan2(q.targets[i].y - p.y, q.targets[i].x - p.x), p.face)); if (d < 0.3 && d < bd) { bd = d; a = Math.atan2(q.targets[i].y - p.y + q.targets[i].vy * 0.5, q.targets[i].x - p.x); } } p.face = a; }
+    p.shotCd = 0.42; p.shotT = 0.25; heroShoot(p); SND.toss();
+  } else if (q.ev === 2) { if (pressed(inp, 'atk')) { q.rope += 0.042 / Math.pow(players.length, 0.85); q.ep[p.slot]++; p.pullT = 0.15; SND.creak(); } p.pullT = Math.max(0, (p.pullT || 0) - 1 / 60); }
+  else if (q.ev === 3 && (inp.atk || inp.shot) && p.shotCd <= 0) {
+    a = p.face; if (!aiming) for (i = 0; i < q.foes.length; i++) { d = Math.abs(angDiff(Math.atan2(q.foes[i].y - p.y, q.foes[i].x - p.x), p.face)); if (d < 0.35 && d < bd) { bd = d; a = Math.atan2(q.foes[i].y - p.y, q.foes[i].x - p.x); } }
+    p.shotCd = 0.5; p.shotT = 0.2; q.balls.push({ x: p.x + Math.cos(a) * 16, y: p.y - 6, vx: Math.cos(a) * 400, vy: Math.sin(a) * 400, s: p.slot }); SND.toss();
+  }
+  return true;
+}
+function fairClamp(o) { if (!o.hero || quest.done) return; if (quest.ev === 0) o.x = Math.min(o.x, 380); else if (quest.ev === 3) o.x = Math.min(o.x, 440); }
+function fairPace(p) { return quest.done ? 1 : p.stun > 0 || quest.ev === 2 || quest.ev === 1 && quest.ph !== 'go' ? 0 : 1; }
+
+// --- 5. Kuchnia Grubego Szopa: dwa składniki do garnka, chwila gotowania i danie do gościa, który je zamówił.
+var FOODS = ['marchewka', 'grzyb', 'ser', 'pomidor', 'jajko', 'jabłko'], DISHES = ['zupa', 'pizza', 'ciasto', 'breja'];
+var KITCHEN_BOX = [[96, 122], [186, 122], [276, 122], [684, 122], [774, 122], [864, 122]], KITCHEN_POT = [[420, 122], [540, 122]], KITCHEN_BIN = [900, 486], KITCHEN_SEAT = [[200, 290], [480, 290], [760, 290], [200, 432], [480, 432], [760, 432]], COOK_T = 3;
+function makeKitchen() { return { guests: [null, null, null, null, null, null], pots: [{ a: -1, b: -1, t: 0, dish: -1 }, { a: -1, b: -1, t: 0, dish: -1 }], served: 0, angry: 0, max: 4, goal: Math.round((5 + diff) * (1 + 0.45 * (Math.max(1, players.length) - 1))), nextT: 0.5, ratT: 14, n: 0, talk: '', talkT: 0 }; }
+function kitchenStep(q, dt) {
+  var i, g, pt, e, n = Math.max(1, players.length), act = 0;
+  for (i = 0; i < 2; i++) { pt = q.pots[i]; if (pt.a >= 0 && pt.b >= 0 && pt.dish < 0) { pt.t += dt; if (pt.t >= COOK_T) { var lo = Math.min(pt.a, pt.b), hi = Math.max(pt.a, pt.b); pt.dish = lo % 2 === 0 && hi === lo + 1 ? lo / 2 : 3; pt.t = 0; SND.ping(); if (pt.dish === 3) { q.talk = 'Fuj, breja! Składniki muszą do siebie pasować.'; q.talkT = 3.5; } } } }
+  q.talkT = Math.max(0, q.talkT - dt);
+  if (!questOn()) return;
+  for (i = 0; i < 6; i++) {
+    g = q.guests[i]; if (!g) continue;
+    if (g.end > 0) { g.end -= dt; if (g.end <= 0) q.guests[i] = null; continue; }
+    act++; g.left -= dt;
+    if (g.left <= 0) { g.end = 1.6; g.mad = true; q.angry++; SND.block(); addText(g.x, g.y - 60, 'WYCHODZĘ!', '#ff6b6b', 17); if (q.angry >= q.max) { questLose('GOŚCIE UCIEKLI!', 'Za dużo gości wyszło głodnych. Podzielcie się pracą: jedni gotują, drudzy roznoszą.'); return; } }
+  }
+  q.nextT -= dt;
+  if (q.nextT <= 0 && act < 1 + Math.min(4, n + (diff > 2 ? 1 : 0)) && q.served + act < q.goal) {
+    var free = []; for (i = 0; i < 6; i++) if (!q.guests[i]) free.push(i); i = pick(free); q.nextT = rand(4, 7);
+    var T = [95, 82, 70, 60, 50][diff] * (n < 2 ? 1.35 : 1); // sam jeden kucharz ma więcej czasu
+    q.guests[i] = { id: q.n++, x: KITCHEN_SEAT[i][0], y: KITCHEN_SEAT[i][1] - 26, k: Math.floor(Math.random() * 9), v: Math.floor(Math.random() * 10), dish: Math.floor(Math.random() * 3), left: T, max: T, end: 0, mad: false }; SND.select();
+  }
+  q.ratT -= dt;
+  if (q.ratT <= 0) { q.ratT = rand(11, 16) * (n < 2 ? 1.5 : 1) / DIFF[diff].n; for (i = 0; i < 1 + Math.floor(n / 2) + (diff > 2 ? 1 : 0); i++) questSpawn('ratsword', Math.random() < 0.5 ? 60 : 900, rand(200, 380)); q.talk = 'Szczury w kuchni! Brońcie garnków!'; q.talkT = 3; }
+  for (i = 0; i < enemies.length; i++) { // szczur przy garnku wyjada, co w nim jest
+    e = enemies[i]; if (e.dead || e.food === undefined || e.food < 0) continue; pt = q.pots[e.food];
+    if (near(e, KITCHEN_POT[e.food][0], 172, 34) && pt.a >= 0) { e.eatT = (e.eatT || 0) + dt; if (e.eatT > 1.6) { e.eatT = 0; pt.a = pt.b = pt.dish = -1; pt.t = 0; addText(KITCHEN_POT[e.food][0], 90, 'Zjadł wszystko!', '#ff9080', 15); SND.down(); } } else e.eatT = 0;
+  }
+  if (q.served >= q.goal) q.done = true;
+}
+function kitchenNav(e) {
+  var q = quest, i, best = -1;
+  if (e.mode !== 'walk') return null;
+  for (i = 0; i < 2; i++) if (q.pots[i].a >= 0 && (best < 0 || Math.abs(e.x - KITCHEN_POT[i][0]) < Math.abs(e.x - KITCHEN_POT[best][0]))) best = i;
+  e.food = best; if (best >= 0) return goTo(e, KITCHEN_POT[best][0], 172, 12);
+  var p = nearestPlayer(e.x, e.y); if (!p) return null;
+  e.cd -= 1 / 60; if (near(p, e.x, e.y, 34) && e.cd <= 0) { e.cd = 1.4; hurtPlayer(p, 1, e.x, e.y); SND.enemySwing(); }
+  return near(p, e.x, e.y, 26) ? [0, 0] : goTo(e, p.x, p.y);
+}
+function kitchenHands(p, inp) {
+  var q = quest, i, g, pt, c = p.hold;
+  if (!pressed(inp, 'atk')) return !!c || inp.atk && p.busy > 0 && (p.busy -= 1 / 60) > 0;
+  p.busy = 0.35;
+  for (i = 0; i < 6; i++) if (near(p, KITCHEN_BOX[i][0], KITCHEN_BOX[i][1] + 34, 44)) { if (!c) { p.hold = 'i' + i; SND.pickMouse(); } else if (c === 'i' + i) p.hold = ''; else questSay(p, 'mam pełne łapki!'); return true; }
+  for (i = 0; i < 2; i++) if (near(p, KITCHEN_POT[i][0], KITCHEN_POT[i][1] + 36, 50)) {
+    pt = q.pots[i];
+    if (!c && pt.dish >= 0) { p.hold = 'd' + pt.dish; pt.a = pt.b = pt.dish = -1; SND.rescue(); return true; }
+    if (c.charAt(0) === 'i' && pt.b < 0) { if (pt.a < 0) pt.a = +c.charAt(1); else pt.b = +c.charAt(1); p.hold = ''; p.score += 5; SND.splash(); return true; }
+    if (!c && !enemies.length) { questSay(p, pt.a >= 0 && pt.b >= 0 ? 'jeszcze się gotuje!' : 'potrzeba 2 składników'); return true; }
+    if (c) { questSay(p, 'garnek zajęty!'); return true; }
+  }
+  if (!c) return false;
+  if (near(p, KITCHEN_BIN[0], KITCHEN_BIN[1], 56)) { p.hold = ''; SND.toss(); return true; }
+  for (i = 0; i < 6; i++) { g = q.guests[i]; if (!g || g.end > 0 || !near(p, KITCHEN_SEAT[i][0], KITCHEN_SEAT[i][1] - 4, 80)) continue;
+    if (c !== 'd' + g.dish) { addText(g.x, g.y - 60, c === 'd3' ? 'Fuj!' : 'To nie moje!', '#ffb0b0', 15); SND.block(); return true; }
+    p.hold = ''; q.served++; g.end = 2; var tip = 20 + Math.round(30 * g.left / g.max); p.score += tip; addText(g.x, g.y - 60, 'PYCHA! +' + tip, '#7dffb0', 16); SND.heart(); if (p.hp < p.maxhp && Math.random() < 0.4) p.hp++;
+    return true; }
+  questSay(p, c === 'd3' ? 'breja? do kosza!' : c.charAt(0) === 'd' ? 'komu to danie?' : 'to idzie do garnka');
+  return true;
+}
+
+// --- 6. Smocze Jajo: niosący nie walczy, więc jajo trzeba sobie podawać. Przy ogniskach się grzeje, w gnieździe wykluwa.
+var EGG_PARTS = [
+  { rocks: [[300, 170, 26], [330, 420, 30], [520, 300, 28], [690, 160, 24], [700, 440, 28]], pines: [[210, 130], [430, 130], [240, 480], [560, 480], [800, 300]], fires: [[430, 250], [640, 330]] },
+  { rocks: [[260, 300, 30], [450, 180, 26], [450, 420, 26], [640, 300, 30], [810, 170, 24], [810, 430, 24]], pines: [[350, 120], [560, 490]], fires: [[350, 200], [730, 400]] },
+  { rocks: [[290, 140, 26], [290, 470, 26], [560, 130, 24], [560, 480, 24]], pines: [[430, 120], [420, 490], [890, 130], [890, 480]], fires: [[400, 310]] }
+], EGG_NEST = [770, 300], EGG_THROW = 190;
+function makeEgg() { var hp = [10, 8, 7, 6, 5][diff] + (players.length < 2 ? 5 : 0); return { part: 0, x: 190, y: 300, by: -1, fly: 0, fx: 0, fy: 0, tx: 0, ty: 0, hp: hp, maxhp: hp, warm: 100, nest: false, hatch: 0, hurtT: 0, spawnT: 4, rockT: 3, baby: 0 }; }
+function eggLayout(q) { var P = EGG_PARTS[q.part]; obstacles = P.rocks.map(function (o, i) { return { kind: 'rock', x: o[0], y: o[1], r: o[2], v: i * 0.17 % 1 }; }).concat(P.pines.map(function (o, i) { return { kind: 'pine', x: o[0], y: o[1], r: 13, v: i * 0.23 % 1 }; })); }
+function dropEgg(p, hurt) { var q = quest; if (q.by !== p.slot) { p.hold = ''; return; } q.by = -1; p.hold = ''; q.x = p.x; q.y = p.y + 8; clampEgg(q); if (hurt) hurtEgg(); }
+function clampEgg(q) { q.x = clamp(q.x, ARENA.x0 + 20, ARENA.x1 - 20); q.y = clamp(q.y, ARENA.y0 + 20, ARENA.y1 - 20); }
+function hurtEgg() { var q = quest; if (q.hurtT > 0 || !questOn()) return; q.hurtT = 2.2; q.hp--; addText(q.x, q.y - 40, 'JAJO!', '#ff6b6b', 18); burst(q.x, q.y - 10, 8, '#fff3d8', 140); SND.block(); fxShake(5); if (q.hp <= 0) questLose('JAJO PRZEPADŁO!', 'Potwory zabrały smocze jajo. Kto je niesie, niech trzyma się za plecami kolegów!'); }
+function eggStep(q, dt) {
+  var i, p, e, on = questOn(), n = Math.max(1, players.length), P = EGG_PARTS[q.part];
+  if (!q.set) { q.set = true; eggLayout(q); }
+  q.hurtT = Math.max(0, q.hurtT - dt);
+  for (i = 0; i < players.length; i++) { p = players[i]; if (q.by === p.slot) { if (p.down) dropEgg(p, false); else { q.x = p.x; q.y = p.y - p.hero.top - 4; } } else if (p.hold) p.hold = ''; }
+  if (q.by >= 0 && !playerBySlot(q.by)) { q.by = -1; clampEgg(q); }
+  if (q.fly > 0) { // leci do kolegi
+    q.fly -= dt; var k = 1 - Math.max(0, q.fly) / 0.55; q.x = q.fx + (q.tx - q.fx) * k; q.y = q.fy + (q.ty - q.fy) * k;
+    if (q.fly <= 0) { q.fly = 0; for (i = 0; i < players.length; i++) { p = players[i]; if (!p.down && p.slot !== q.from && near(p, q.x, q.y, 52)) { eggTake(p); questSay(p, 'Mam!', '#7dffb0'); p.score += 5; break; } } if (q.by < 0) { pushOut({ x: q.x, y: q.y, r: 12 }); SND.wood(); } }
+  }
+  if (q.baby > 0 || !on) { if (q.baby > 0) q.baby += dt; if (!on) return; }
+  if (!q.nest) {
+    var hot = false; for (i = 0; i < P.fires.length; i++) if (dist2(q.x, q.by >= 0 ? playerBySlot(q.by).y : q.y, P.fires[i][0], P.fires[i][1]) < 85 * 85) hot = true;
+    q.warm = clamp(q.warm + dt * (hot ? 24 : -(2 + diff * 0.45) * (q.by < 0 ? 1.4 : 1)), 0, 100);
+    if (q.warm <= 0) { q.warm = 35; addText(q.x, q.y - 56, 'BRRR!', '#bfeaff', 18); hurtEgg(); if (!questOn()) return; }
+    p = q.by >= 0 ? playerBySlot(q.by) : null;
+    if (p && q.part < 2 && p.x > ARENA.x1 - 46) { // następna przełęcz
+      q.part++; eggLayout(q); enemies = []; marks = []; projectiles = []; hazards = []; pickups = []; q.spawnT = 3;
+      for (i = 0; i < players.length; i++) { var s = QUESTS.egg.spot(players[i]); players[i].x = s[0]; players[i].y = s[1]; players[i].inv = 1.5; if (players[i].down) { players[i].down = false; players[i].hp = 2; } }
+      showBanner(q.part === 1 ? 'SPADAJĄCE SKAŁY!' : 'SMOCZE GNIAZDO!', q.part === 1 ? 'Druga przełęcz' : 'Zanieście jajo do gniazda', q.part === 1 ? 'Uciekajcie z czerwonych kół!' : 'A potem brońcie go, aż się wykluje.'); SND.wave(); return;
+    }
+    if (p && q.part === 2 && near(p, EGG_NEST[0], EGG_NEST[1], 60)) { p.hold = ''; q.by = -1; q.nest = true; q.hp = Math.min(q.maxhp, q.hp + 3); q.x = EGG_NEST[0]; q.y = EGG_NEST[1] - 6; p.score += 50; showBanner('JAJO W GNIEŹDZIE!', 'Zaraz się wykluje', 'Nie dopuśćcie do niego potworów!'); SND.rescue(); }
+  } else if (!q.baby) {
+    q.hatch += dt / (20 + diff * 2);
+    if (Math.random() < dt * 2) burst(q.x, q.y - 14, 2, '#fff3d8', 80);
+    if (q.hatch >= 1) { q.hatch = 1; q.baby = 0.01; q.done = true; for (i = 0; i < enemies.length; i++) burst(enemies[i].x, enemies[i].y, 14, '#ff8a1a', 220, 5); SND.roar(); SND.fireShot(); burst(q.x, q.y - 10, 40, '#ffe066', 260, 5); return; }
+  }
+  if (q.part === 1 && (q.rockT -= dt) <= 0) { q.rockT = rand(2.4, 3.6); roofRocks(n + 1); }
+  q.spawnT -= dt;
+  if (q.spawnT <= 0 && enemies.length + marks.length < 1 + n * 2 + (q.nest ? 1 : 0)) { q.spawnT = rand(3.4, 4.8) * (q.nest ? 0.7 : 1) * (n < 2 ? 1.3 : 1) / Math.pow(n, 0.7) / DIFF[diff].n; var sd = Math.random(); questSpawn(pickWeighted([['gull', 3], ['penguin', 2.5], ['lemming', 1.5], ['reindeer', q.part ? 0.6 : 0]]), sd < 0.5 ? 910 : rand(400, 900), sd < 0.5 ? rand(120, 480) : sd < 0.75 ? 100 : 500); }
+  if (q.by < 0 && q.fly <= 0) for (i = 0; i < enemies.length; i++) { e = enemies[i]; if (!e.dead && !e.air && e.spawnT <= 0 && near(e, q.x, q.y, e.r + 24)) { hurtEgg(); if (!questOn()) return; } }
+}
+function eggTake(p) { quest.by = p.slot; quest.fly = 0; p.hold = 'egg'; p.atkT = p.spT = 0; }
+function eggHands(p, inp) {
+  var q = quest, i, m, a, d, bd = 1e9, t = null;
+  if (q.by !== p.slot) {
+    if (q.by < 0 && q.fly <= 0 && !q.nest && pressed(inp, 'atk') && near(p, q.x, q.y, 48)) { eggTake(p); SND.pickMouse(); p.atkCd = 0.3; return true; }
+    return false;
+  }
+  if (pressed(inp, 'atk') && p.atkCd <= 0) { // podaje najbliższemu koledze przed sobą; sam: odkłada na ziemię
+    for (i = 0; i < players.length; i++) { m = players[i]; if (m === p || m.down) continue; a = Math.abs(angDiff(Math.atan2(m.y - p.y, m.x - p.x), p.face)); d = Math.sqrt(dist2(m.x, m.y, p.x, p.y)); if (d < 340 && a < 1.2 && d + a * 80 < bd) { bd = d + a * 80; t = m; } }
+    p.hold = ''; q.by = -1; q.from = p.slot; p.atkCd = 0.3;
+    if (t) { q.fx = p.x; q.fy = p.y; q.tx = clamp(t.x + (t.ix || 0) * 0.4, ARENA.x0 + 20, ARENA.x1 - 20); q.ty = clamp(t.y + (t.iy || 0) * 0.4, ARENA.y0 + 20, ARENA.y1 - 20); q.fly = 0.55; SND.toss(); }
+    else { q.x = p.x + Math.cos(p.face) * 24; q.y = p.y + Math.sin(p.face) * 24; clampEgg(q); }
+  }
+  return true;
+}
+function eggNav(e) { // część potworów idzie do jaja leżącego na ziemi albo w gnieździe
+  var q = quest; if (q.by >= 0 || q.fly > 0 || e.mode !== 'walk' || e.id % 5 > (q.nest ? 2 : 1)) return null;
+  return goTo(e, q.x, q.y, 10);
+}
+
+var QUESTS = {
+  train: { make: makeTrain, step: trainStep, hands: trainHands, clamp: trainClamp, nav: trainNav, spot: questPlaces(480, 302), pace: function (p) { return p.duck ? 0.3 : p.hold ? 0.85 : 1; },
+    start: ['ODJAZD!', 'X: weź węgiel i zanieś do pieca. Unik: skok nad łączeniem. Kwadrat: schyl się pod skałą!'], end: function (q) { return ['STACJA KRETOWISKO!', 'Dowieźliście wagonów: ' + (3 - q.first) + ' z 3', (3 - q.first) * 25]; } },
+  ball: { make: makeBall, step: ballStep, hands: ballHands, clamp: function (o) { if (quest.phase === 'talk') o.y = clamp(o.y, 172, 456); else o.y = Math.max(o.y, 126); }, spot: questPlaces(440, 340), start: ['KTOŚ UKRADŁ KORONĘ!', 'Podejdźcie do gości i wciśnijcie X. Zajrzyjcie też za zasłony, do wazy i pod tort!'], end: function () { return ['KORONA ODZYSKANA!', 'Król może dalej tańczyć', 100]; } },
+  giant: { make: makeGiant, step: giantStep, hands: function (p, inp, aim, dt) { return giantHands(p, inp, dt); }, spot: questPlaces(75, 380), pace: function (p) { return p.duck ? 0.42 : 1; }, noDash: false,
+    start: ['CIII… OLBRZYM ŚPI!', 'Gdy chrapie, można biegać. Gdy cichnie, trzymajcie kwadrat i skradajcie się po 3 klucze!'], end: function () { return ['SKRZYNIA OTWARTA!', 'A olbrzym dalej smacznie śpi', 100]; } },
+  fair: { make: makeFair, step: fairStep, hands: fairHands, clamp: fairClamp, pace: fairPace, spot: fairSpot, start: ['TURNIEJ W PODGRODZIU!', 'Cztery konkurencje. Zdobądźcie przynajmniej dwie gwiazdki!'],
+    end: function (q) { var b = -1, i; for (i = 0; i < players.length; i++) if (b < 0 || q.pts[players[i].slot] > q.pts[b]) b = players[i].slot; return ['KONIEC TURNIEJU!', 'Gwiazdki: ' + q.stars + ' z 4' + (players.length > 1 ? '.  Mistrz: ' + playerBySlot(b).hero.name + '!' : ''), q.stars * 25]; } },
+  kitchen: { make: makeKitchen, clamp: function (o) { o.y = Math.max(o.y, 158); }, step: kitchenStep, hands: kitchenHands, nav: kitchenNav, spot: questPlaces(440, 215), start: ['GOŚCIE SĄ GŁODNI!', 'X: weź składnik, wrzuć 2 do garnka i zanieś danie temu, kto je zamówił.'], end: function (q) { return ['WSZYSCY NAJEDZENI!', 'Podane dania: ' + q.served + ', głodnych gości: ' + q.angry, 50 + (q.max - q.angry) * 15]; } },
+  egg: { make: makeEgg, foe: true, step: eggStep, hands: eggHands, nav: eggNav, spot: questPlaces(80, 300), noDash: true, pace: function (p) { return p.hold ? 0.72 : 1; }, start: ['SMOCZE JAJO!', 'X: podnieś jajo albo podaj je koledze. Kto niesie, nie walczy! Grzejcie jajo przy ogniskach.'], end: function () { return ['WYKLUŁ SIĘ SMOCZEK!', 'Od dziś mieszka w Podgrodziu', 100]; } }
+};
 
 // ---------------------------------------------------------------------------
 // Krainy: teren, przeszkody, tło i mapa wyprawy
@@ -4417,6 +4916,13 @@ var VOYAGE_LAND = { name: 'Na Morzu', ground: [166, 118, 70], ship: true, border
 var UNDER_LAND = { name: 'Podziemia Uldahar', ground: [80, 74, 94], under: true, dark: true, rocks: 6, chests: 2, deco: 'under', border: 'ruins', icon: 'under', tip: 'Uciekajcie z czerwonych kół: tam spadną kamienie z sufitu!',
   crystals: [[86, 66], [300, 60], [655, 60], [874, 66], [18, 250], [942, 270], [18, 440], [942, 455], [270, 530], [690, 530]] };
 var DEEP_LAND = { name: 'Głębina', ground: [150, 108, 68], ship: true, deep: true, border: 'ocean', icon: 'deep', tip: 'Odcinajcie macki, a wynurzy się głowa!' };
+// Przygody (quest): zamiast fal wrogów własne zasady, patrz QUESTS
+var TRAIN_LAND = { name: 'Nocny Pociąg', ground: [52, 44, 58], quest: 'train', icon: 'train', tip: 'Podziemny pociąg do Kretowiska! Dorzucajcie węgla i schylajcie się pod skałami.' };
+var BALL_LAND = { name: 'Wielki Bal', ground: [150, 96, 70], quest: 'ball', icon: 'ball', tip: 'Ktoś z gości ukradł koronę. Znajdźcie ślady i wskażcie złodzieja!' };
+var GIANT_LAND = { name: 'Śpiący Olbrzym', ground: [104, 160, 74], quest: 'giant', icon: 'giant', tip: 'Zabierzcie trzy klucze i nie obudźcie olbrzyma!' };
+var FAIR_LAND = { name: 'Turniej', ground: [112, 172, 80], quest: 'fair', icon: 'fair', tip: 'Tarcze, wyścig z lisem, przeciąganie liny i bitwa na śnieżki.' };
+var KITCHEN_LAND = { name: 'Kuchnia Szopa', ground: [176, 128, 84], quest: 'kitchen', icon: 'kitchen', tip: 'Gotujcie i roznoście dania, zanim goście stracą cierpliwość!' };
+var EGG_LAND = { name: 'Smocze Jajo', ground: [138, 146, 128], quest: 'egg', deco: 'stone', border: 'rocks', icon: 'egg', tip: 'Zanieście jajo do gniazda. Podawajcie je sobie, bo niosący nie walczy!' };
 var CASTLE_LAND = { name: 'Zamek Jeleniowo', ground: [96, 158, 70], town: true, castle: true, icon: 'castle', tip: 'Kwadrat przy żołnierzach: idą z wami. Drugi raz: zostają na straży. Zrzucajcie drabiny!' };
 // Mapa wyprawy. x, y: miejsce na mapie; par: z której krainy prowadzi droga; boss: kto czeka na końcu ścieżki.
 // d (odległość od Podgrodzia; własne d w wierszu = początek liczenia od nowa) i lvl (siła wrogów) liczą się same z par. Numer krainy (wave, landNo) = miejsce w tablicy.
@@ -4470,7 +4976,14 @@ var STAGES = [null,
   { key: 'castelvetrano', L: SANDS_LAND, x: 225, y: 535, par: 11, need: ['piaski', 'oaza', 'jaskinia'] }, // pod Oazą
   { key: 'lisiahuta', L: FOXTOWN_LAND, x: 485, y: -128, par: 3, need: ['wawoz', 'droga', 'drzewo', 'ruinyzamku'] }, // nad Drogą na Zagórzu
   { key: 'barbarzyncy', L: BARBAR_LAND, x: 95, y: -730, par: 25, need: ['szczyty', 'zimowylas', 'jezioro', 'kolce'] }, // na prawo od Zamarzniętego Jeziora
-  { key: 'kretowisko', L: MOLETOWN_LAND, x: -480, y: -3, par: 32, also: 18, need: ['skaly', 'statek', 'wybrzeze', 'dolina', 'oboz'] } // między Portem w Cezarei a Statkiem
+  { key: 'kretowisko', L: MOLETOWN_LAND, x: -480, y: -3, par: 32, also: 18, need: ['skaly', 'statek', 'wybrzeze', 'dolina', 'oboz'] }, // między Portem w Cezarei a Statkiem
+  // przygody
+  { key: 'pociag', L: TRAIN_LAND, x: -325, y: -205, par: 31 }, // nad Kopalniami
+  { key: 'bal', L: BALL_LAND, x: -205, y: -272, par: 20 }, // nad Zamkiem
+  { key: 'olbrzym', L: GIANT_LAND, x: 485, y: 172, par: 3 },
+  { key: 'turniej', L: FAIR_LAND, x: 165, y: 150, par: 1 },
+  { key: 'kuchnia', L: KITCHEN_LAND, x: 645, y: 142, par: 4 },
+  { key: 'jajo', L: EGG_LAND, x: 965, y: -158, par: 6 }
 ];
 (function () {
   function far(s) { return s.d !== undefined ? s.d : s.par ? far(STAGES[s.par]) + 1 : 0; }
@@ -4759,6 +5272,9 @@ function buildLand(n) {
       else { ci.r = CK[i] === 'tree' ? 13 : 14 + sr() * 5; obs.push(ci); }
     }
   }
+  if (L.quest === 'train') obs.push({ kind: 'boiler', x: 868, y: 302, w: 76, h: 92 }, { kind: 'coalbox', x: 680, y: 302, w: 62, h: 74 });
+  if (L.quest === 'giant') { for (k = 0; k < GIANT_KNOBS.length; k++) obs.push({ kind: 'knob', x: GIANT_KNOBS[k][0], y: GIANT_KNOBS[k][1], r: 13 }); obs.push({ kind: 'gchest', x: GIANT_CHEST[0], y: GIANT_CHEST[1], w: 46, h: 30 }); }
+  if (L.quest === 'kitchen') for (k = 0; k < 6; k++) obs.push({ kind: 'qtable', x: KITCHEN_SEAT[k][0], y: KITCHEN_SEAT[k][1], w: 92, h: 30 });
   if (L.hamlet) { // chatki chomików wokół studni
     var HM = [[X0 + 290, Y0 + 88], [X0 + 590, Y0 + 80], [X0 + 330, Y1 - 62], [X0 + 640, Y1 - 70], [X0 + 740, (Y0 + Y1) / 2 - 10]];
     for (k = 0; k < HM.length; k++) obs.push({ kind: 'cottage', x: HM[k][0], y: HM[k][1], w: 88, h: 46, v: sr() });
@@ -4864,6 +5380,7 @@ function setLand(n) {
   cart = land.road ? makeCart() : null;
   chase = land.chase ? { dist: 0, speed: 0 } : null;
   hamlet = land.hamlet ? makeHamlet() : null;
+  quest = land.quest ? QUESTS[land.quest].make() : null; if (quest) { quest.kind = land.quest; quest.done = false; quest.lost = ''; quest.why = ''; }
   ship = land.ship ? makeShip() : null;
   storm = land.storm ? { t: rand(6, 9), n: 0, tw: null } : null;
   allies = []; // legion ustawia enterStage
@@ -4871,7 +5388,7 @@ function setLand(n) {
   town = null;
   if (!land.home) folk = []; // mieszkańcy są tylko w Jeleniowie (lobby)
   if (land.town && !land.home) buildNav();
-  for (var sp = 0; sp < players.length; sp++) { players[sp].onCart = false; players[sp].carry = false; players[sp].rescueT = 0; players[sp].water = 0; players[sp].fillT = 0; players[sp].pourT = 0; }
+  for (var sp = 0; sp < players.length; sp++) { players[sp].onCart = false; players[sp].carry = false; players[sp].hold = ''; players[sp].duck = false; players[sp].stun = 0; players[sp].rescueT = 0; players[sp].water = 0; players[sp].fillT = 0; players[sp].pourT = 0; }
   seaT = SEA_PERIOD * 0.7; // pierwsza fala przychodzi po chwili
 }
 
@@ -4880,6 +5397,11 @@ function placeAtEntry(p) {
   if (land.home) { // na rynku, naprzeciw sklepów
     p.x = CITY.spawn.x + [0, 1, -1, 2][p.slot] * 52; p.y = CITY.spawn.y; pushOut(p);
     p.face = Math.PI / 2; p.kx = 0; p.ky = 0; p.atkT = 0; p.spT = 0; p.dashT = 0;
+    return;
+  }
+  if (quest) {
+    var qs = QK().spot(p); p.x = qs[0]; p.y = qs[1]; p.hold = ''; p.duck = false; p.stun = 0;
+    p.face = 0; p.kx = 0; p.ky = 0; p.atkT = 0; p.spT = 0; p.dashT = 0; pushOut(p);
     return;
   }
   if (ship) { // na pokładzie, przy maszcie
@@ -4938,7 +5460,7 @@ var SYNC_VARS = [
   'waveTimer', 'spawnQueue', 'spawnTimer', 'bossT', 'shoutT', 'banner', 'swingCounter', 'overTimer', 'done', 'tut', 'diff', 'diffToast',
   'heroShots', 'castleLost', 'king', 'kingLost', 'cart', 'cartLost', 'allies', 'village', 'villageLost', 'town', 'landNo',
   'obstacles', 'stream', 'land', 'slows', 'sea', 'seaT', 'castle', 'pools', 'islands', 'travelT', 'travelBuilt',
-  'travelSel', 'travelFrom', 'travelPos', 'travelHold', 'travelGo', 'travelWant', 'travelOutT', 'travelDir', 'folk', 'gateT', 'chase', 'storm', 'hamlet', 'ship', 'spells'
+  'travelSel', 'travelFrom', 'travelPos', 'travelHold', 'travelGo', 'travelWant', 'travelOutT', 'travelDir', 'folk', 'gateT', 'chase', 'storm', 'hamlet', 'quest', 'ship', 'spells'
 ];
 function syncEnemies() { // w mieście goście dostają tylko wrogów z ekranu i okolicy (resztę pokazuje plan: town.gangs)
   if (!land || !land.town) return enemies;
@@ -5005,6 +5527,7 @@ function getSyncState() {
     chase: chase,
     storm: storm,
     hamlet: hamlet,
+    quest: quest,
     ship: ship,
     spells: spells
   };
@@ -5067,6 +5590,7 @@ function setSyncState(o) {
   chase = o.chase;
   storm = o.storm;
   hamlet = o.hamlet;
+  quest = o.quest;
   ship = o.ship;
   spells = o.spells;
 }
