@@ -2559,34 +2559,57 @@
     if (e.spawnT > 0) ctx.globalAlpha = 1 - e.spawnT / 0.3;
     shadow(x, e.y + r - 2, r);
     if (e.mode === 'wind') x += Math.sin(time * 50) * 1.2;
-    var shield = function () {
-      var sa = f - 1.0, sx = x + Math.cos(sa) * r * 0.95, sy = by + 2 + Math.sin(sa) * r * 0.75, q = r * (e.blockFx > 0 ? 0.78 : 0.68);
+    // Ręce zawsze wychodzą z lewego i prawego barku (na ekranie), z łokciem na zewnątrz; side: po której stronie jest broń
+    var side = Math.cos(f + 1) >= 0 ? 1 : -1, aw = ty === 'polarbear' ? r * 0.34 : r * 0.36, ac = ty === 'lemming' ? (fl ? '#fff' : '#4f7fb8') : fur, ad = ty === 'lemming' ? '#22406a' : (ty === 'polarbear' ? '#5d7387' : C.d);
+    var arm = function (sd, hx, hy) {
+      var sx = x + sd * r * 0.8, sy = by - r * 0.15, dx = hx - sx, dy = hy - sy, d = Math.sqrt(dx * dx + dy * dy), bend = Math.max(2, r * 0.75 - d * 0.35);
+      ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo((sx + hx) / 2 + sd * bend, (sy + hy) / 2 + bend * 0.7, hx, hy);
+      ctx.strokeStyle = ad; ctx.lineWidth = aw + 2.8; ctx.stroke(); ctx.strokeStyle = ac; ctx.lineWidth = aw; ctx.stroke(); ctx.lineCap = 'butt';
+    };
+    var paw = function (hx, hy) { circle(hx, hy, aw * 0.62, fur, ty === 'lemming' ? C.d : ad, 1.4); };
+    var pads = function () { for (var q = -1; q <= 1; q += 2) { circle(x + q * r * 0.88, by - r * 0.3, r * 0.36, steel, steelD, 2); circle(x + q * r * 0.88, by - r * 0.38, r * 0.13, '#e6eff6'); } };
+    var shield = function () { // w drugiej łapce niż miecz, przed tułowiem
+      var sx = x - side * r * 0.62 + fx * r * 0.4, sy = by + r * 0.3 + fy * r * 0.15, q = r * (e.blockFx > 0 ? 0.76 : 0.64);
+      arm(-side, sx, sy);
       ctx.beginPath(); ctx.moveTo(sx - q * 0.8, sy - q * 0.9); ctx.lineTo(sx + q * 0.8, sy - q * 0.9); ctx.quadraticCurveTo(sx + q * 0.9, sy + q * 0.4, sx, sy + q * 1.15); ctx.quadraticCurveTo(sx - q * 0.9, sy + q * 0.4, sx - q * 0.8, sy - q * 0.9); ctx.closePath();
       ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.strokeStyle = '#5b7ea3'; ctx.lineWidth = 2; ctx.stroke();
       ctx.strokeStyle = '#6fb6e2'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(sx, sy - q * 0.6); ctx.lineTo(sx, sy + q * 0.6); ctx.moveTo(sx - q * 0.45, sy - q * 0.25); ctx.lineTo(sx + q * 0.45, sy + q * 0.3); ctx.moveTo(sx + q * 0.45, sy - q * 0.25); ctx.lineTo(sx - q * 0.45, sy + q * 0.3); ctx.stroke(); // śnieżynka
     };
     var weapon = function () {
-      var a, hs;
-      if (ty === 'penguin') {
+      var a, c, s, hx, hy, gx, gy;
+      if (ty === 'penguin') { // miecz w jednej łapce, z boku tułowia
         a = e.mode === 'wind' ? f - 1.7 : (e.mode === 'strike' ? f - 1.7 + 3.4 * (1 - e.modeT / 0.18) : f + 0.95);
-        drawBlade(x, by + 2, a, r * 0.8, r + 21, 5, '#7f9ab4', '#ffffff', 0, 'small'); foeArms(x, by + 2, r, f, [foeAt(x, by + 2, a, r * 0.75)], fur, C.d);
-      } else if (ty === 'reindeer') {
-        a = crocWeaponAngle(e);
-        if (e.mode === 'strike') { ctx.fillStyle = 'rgba(210,240,255,0.35)'; ctx.beginPath(); ctx.moveTo(x, by); ctx.arc(x, by, HALB_REACH, f - HALB_ARC / 2, a, false); ctx.closePath(); ctx.fill(); }
-        drawBlade(x, by + 2, a, r * 0.95, HALB_REACH - 6, 9, '#38506b', '#c4d9e8', 0, 'big'); foeArms(x, by + 2, r, f, [foeAt(x, by + 2, a, r * 0.8), foeAt(x, by + 2, a, r * 0.4)], fur, C.d);
-      } else if (ty === 'polarbear') {
-        a = e.mode === 'wind' ? f - 2.1 : (e.mode === 'slam' ? f : f + 0.75);
-        var c = Math.cos(a), s = Math.sin(a), L = r + 24, tx = x + c * L, tyy = by + s * L;
-        ctx.lineCap = 'round'; ctx.strokeStyle = '#2f2015'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(x + c * r * 0.2, by + s * r * 0.2); ctx.lineTo(tx, tyy); ctx.stroke(); ctx.strokeStyle = '#8a5f38'; ctx.lineWidth = 4; ctx.stroke(); ctx.lineCap = 'butt';
-        ctx.save(); ctx.translate(tx, tyy); ctx.rotate(a); ctx.fillStyle = steel; ctx.strokeStyle = steelD; ctx.lineWidth = 2.2; ctx.fillRect(-9, -16, 18, 32); ctx.strokeRect(-9, -16, 18, 32); ctx.fillStyle = '#6fb6e2'; ctx.fillRect(-9, -4, 18, 8); ctx.restore();
-        foeArms(x, by, r, f, [foeAt(x, by, a, r * 0.95), foeAt(x, by, a, r * 0.45)], fur, C.d);
-      } else { // kostur z kryształem lodu
-        var sw = e.mode === 'wind', px = x + Math.cos(f + 0.8) * r * 1.05, py = by + 2 + Math.sin(f + 0.8) * r * 0.7, top = py - r * 1.9 - (sw ? 4 : 0);
-        ctx.strokeStyle = '#4a321c'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(px, py + r * 0.9); ctx.lineTo(px, top + 6); ctx.stroke();
+        c = Math.cos(a); s = Math.sin(a); hx = x + side * r * 0.95 + c * r * 0.3; hy = by + r * 0.2 + s * r * 0.35;
+        arm(side, hx, hy); drawBlade(hx, hy, a, 3, 27, 4.5, '#7f9ab4', '#ffffff', 0, 'small'); paw(hx, hy);
+      } else if (ty === 'lemming') { // kostur z kryształem lodu
+        var sw = e.mode === 'wind', px = x + side * r * 1.15, py = by + r * 0.25, top = py - r * 2 - (sw ? 4 : 0);
+        arm(-side, x - side * r * 0.75, by + r * 0.6); paw(x - side * r * 0.75, by + r * 0.6); arm(side, px, py);
+        ctx.strokeStyle = '#4a321c'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(px, py + r * 0.8); ctx.lineTo(px, top + 6); ctx.stroke();
         if (sw) circle(px, top, 9 + (1 - e.modeT / 0.75) * 7, 'rgba(160,230,255,0.45)');
         ctx.beginPath(); ctx.moveTo(px, top - 9); ctx.lineTo(px + 5, top); ctx.lineTo(px, top + 8); ctx.lineTo(px - 5, top); ctx.closePath(); ctx.fillStyle = '#bff0ff'; ctx.fill(); ctx.strokeStyle = '#2f7fb5'; ctx.lineWidth = 1.5; ctx.stroke();
-        foeArms(x, by + 2, r, f, [[px, py]], '#4f7fb8', '#22406a', fur);
+        paw(px, py);
+      } else { // broń dwuręczna: obie łapki na rękojeści, jedna za drugą, przed brzuchem
+        var bear = ty === 'polarbear';
+        a = !bear ? crocWeaponAngle(e) : (e.mode === 'wind' ? f - 2.1 : (e.mode === 'slam' ? f : f + 0.75));
+        c = Math.cos(a); s = Math.sin(a); hx = x + c * r * 0.62; hy = by + r * 0.32 + s * r * 0.42;
+        gx = hx - c * (bear ? 11 : 8); gy = hy - s * (bear ? 11 : 8);
+        if (!bear && e.mode === 'strike') { ctx.fillStyle = 'rgba(210,240,255,0.35)'; ctx.beginPath(); ctx.moveTo(x, by); ctx.arc(x, by, HALB_REACH, f - HALB_ARC / 2, a, false); ctx.closePath(); ctx.fill(); }
+        if (bear) {
+          var tx = hx + c * (r * 0.4 + 22), tyy = hy + s * (r * 0.4 + 22), bx = gx - c * 6, bY = gy - s * 6;
+          ctx.lineCap = 'round'; ctx.strokeStyle = '#2f2015'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(bx, bY); ctx.lineTo(tx, tyy); ctx.stroke(); ctx.strokeStyle = '#8a5f38'; ctx.lineWidth = 4; ctx.stroke(); ctx.lineCap = 'butt';
+          ctx.save(); ctx.translate(tx, tyy); ctx.rotate(a); ctx.fillStyle = steel; ctx.strokeStyle = steelD; ctx.lineWidth = 2.2; ctx.fillRect(-9, -16, 18, 32); ctx.strokeRect(-9, -16, 18, 32); ctx.fillStyle = '#6fb6e2'; ctx.fillRect(-9, -4, 18, 8); ctx.restore();
+        } else drawBlade(hx, hy, a, 4, HALB_REACH - r * 0.62 - 6, 8, '#38506b', '#c4d9e8', 0, 'big');
+        var ns = Math.abs(c) < 0.2 ? side : (c >= 0 ? 1 : -1); // bark po stronie broni trzyma bliżej ostrza
+        arm(-ns, gx, gy); arm(ns, hx, hy); paw(gx, gy); paw(hx, hy);
+        if (bear) pads();
       }
+    };
+    var backArms = function () { // od tyłu widać barki i łokcie, przedramiona są przed tułowiem
+      for (var q = -1; q <= 1; q += 2) {
+        ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x + q * r * 0.76, by - r * 0.2); ctx.quadraticCurveTo(x + q * r * 1.12, by + r * 0.05, x + q * r * 1.02, by + r * 0.38);
+        ctx.strokeStyle = ad; ctx.lineWidth = aw + 2.8; ctx.stroke(); ctx.strokeStyle = ac; ctx.lineWidth = aw; ctx.stroke(); ctx.lineCap = 'butt';
+      }
+      if (ty === 'polarbear') pads();
     };
     if (away) { weapon(); if (ty === 'penguin') shield(); }
     var st = Math.sin(e.t * 9) * 2.5;
@@ -2599,10 +2622,10 @@
       if (ty === 'polarbear') { // pancerz: napierśnik, pas i naramienniki
         ellipsePath(x + fx * 2, by + 1, r * 0.72, r * 0.78); ctx.fillStyle = steel; ctx.fill(); ctx.strokeStyle = steelD; ctx.lineWidth = 2; ctx.stroke();
         ctx.fillStyle = '#d7e4ee'; ellipsePath(x - r * 0.25, by - r * 0.25, r * 0.16, r * 0.3); ctx.fill(); ctx.fillStyle = '#3b6d9c'; ctx.fillRect(x - r * 0.75, by + r * 0.4, r * 1.5, r * 0.2);
-        for (k = -1; k <= 1; k += 2) { circle(x + k * r * 0.88, by - r * 0.3, r * 0.36, steel, steelD, 2); circle(x + k * r * 0.88, by - r * 0.38, r * 0.13, '#e6eff6'); }
       } else if (!away) { ellipsePath(x + fx * 2, by + r * 0.2, r * 0.6, r * 0.74); ctx.fillStyle = C.belly; ctx.fill(); }
       if (ty === 'reindeer') { ctx.fillStyle = fl ? '#fff' : '#355a86'; ctx.beginPath(); ctx.moveTo(x - r * 0.85, by - r * 0.35); ctx.lineTo(x + r * 0.85, by - r * 0.35); ctx.lineTo(x + r * 0.55, by + r * 0.55); ctx.lineTo(x - r * 0.55, by + r * 0.55); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#1a3354'; ctx.stroke(); ctx.fillStyle = '#e9f2f8'; ctx.fillRect(x - r * 0.62, by + r * 0.28, r * 1.24, 4); }
     }
+    if (away) backArms(); else { if (ty === 'penguin') shield(); weapon(); }
     // głowa
     var hr = r * (ty === 'polarbear' ? 0.62 : 0.68), hx = x + fx * 3, hy = by - r * (ty === 'lemming' ? 0.7 : 0.92) + fy * 2, ox = fx * hr * 0.35;
     if (ty === 'reindeer') for (k = -1; k <= 1; k += 2) { // poroże
@@ -2625,7 +2648,6 @@
         ctx.strokeStyle = ty === 'penguin' ? '#111a2a' : C.d; ctx.lineWidth = 1.7; ctx.beginPath(); ctx.moveTo(hx + ox + k * hr * 0.62, hy - hr * 0.42); ctx.lineTo(hx + ox + k * hr * 0.16, hy - hr * 0.24); ctx.stroke();
       }
       if (ty === 'penguin') { ctx.beginPath(); ctx.moveTo(hx + ox - 4, hy + hr * 0.15); ctx.lineTo(hx + ox + 4, hy + hr * 0.15); ctx.lineTo(hx + ox * 2.2, hy + hr * 0.62); ctx.closePath(); ctx.fillStyle = '#f29a2a'; ctx.fill(); ctx.strokeStyle = '#8a4a08'; ctx.lineWidth = 1; ctx.stroke(); }
-      weapon(); if (ty === 'penguin') shield();
     }
     if (e.mode === 'wind') text('!', e.x, hy - hr * (ty === 'reindeer' || ty === 'lemming' ? 3 : 1.8), 18, '#ff4040');
     ctx.globalAlpha = 1;
