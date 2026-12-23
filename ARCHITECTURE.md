@@ -12,7 +12,7 @@ Zasady gry i sterowanie są w `README.md`; tutaj jest opisane, **jak to jest zbu
     Po każdej zmianie kod (`logika.js`, `game.js`, skrypty w HTML) jest sprawdzany parserem `acorn` z `ecmaVersion: 5`.
   - **Bez bibliotek, bez plików graficznych i dźwiękowych**: wszystko jest rysowane kodem na Canvas 2D,
     a dźwięki i muzyka są generowane przez WebAudio.
-  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=31`, także dla `logika.js`; ten sam numer przy `config.js` w `index.html` i `pad.html`).
+  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=32`, także dla `logika.js`; ten sam numer przy `config.js` w `index.html` i `pad.html`).
 
 ## Pliki
 
@@ -24,7 +24,7 @@ Zasady gry i sterowanie są w `README.md`; tutaj jest opisane, **jak to jest zbu
 | `przekaznik/`              | przekaźnik do gry przez internet: Cloudflare Worker + Durable Object na pokój (`worker.js`, `wrangler.toml`) |
 | `logika.js`                | logika gry bez przeglądarki (~2400 linii, zmienne globalne): bohaterowie, wrogowie, fale, krainy, zderzenia, sterowanie w `sources` |
 | `game.js`                  | przeglądarka (~4700 linii, jedna funkcja IIFE): rysowanie, dźwięk, muzyka, pady/klawiatura/dotyk, sieć, pętla gry |
-| `testy/logika.js`          | `node testy/logika.js`: logika w pustym środowisku Node, bot przechodzi 36 krain, sprawdza dźwięki i brak odwołań do przeglądarki |
+| `testy/logika.js`          | `node testy/logika.js`: logika w pustym środowisku Node, bot przechodzi wszystkie krainy z mapy, sprawdza dźwięki i brak odwołań do przeglądarki |
 | `serwer.js`, `uruchom.bat` | wersja na komputer: serwer Node (tylko wbudowane moduły) na porcie 8080, bez cache, wypisuje adresy w sieci domowej, otwiera przeglądarkę; WebSocket `/ws` łączy grę z padami (też pokoje z kodem, jak przekaźnik) |
 | `pad.html`                 | strona pada dla telefonu / drugiego komputera (dotyk, klawiatura, pad; bez obrazu)  |
 | `README.md`                | instrukcja dla graczy: sterowanie, postacie, wrogowie, krainy                      |
@@ -92,7 +92,7 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
    - Klawiatura `kb1` z myszką (`mouse`): lewy klik atak, prawy strzał, kursor ustawia `ax/ay` względem bohatera
      przez 2,5 s od ruchu myszką; `cl/cr` zatrzaskują klik krótszy niż klatka. Telefon po dotyku udaje klik — pomijany.
    - Sieć: dwa łącza w `net.links` — `l` (sieć domowa) i `i` (internet). Źródło pada to `'net' + łącze + cid`.
-     Internet: `netSetInet` (G / SHARE / BACK w Jeleniowie i pauzie) łączy się z `JELENIOWO_RELAY/ws?host&room=KOD&key=…`;
+     Internet: `netSetInet` (G / SHARE / BACK w Podgrodziu i pauzie) łączy się z `JELENIOWO_RELAY/ws?host&room=KOD&key=…`;
      kod (`net.room`, 4 litery bez I/O/Q/V) i klucz gospodarza (`net.hkey`) są w `localStorage`. Przekaźnik odpowiada
      `taken` (kod ma inna gra: losujemy nowy) albo `replaced` (ta sama gra w nowym oknie: stare się wyłącza).
      Kod na środku ekranu rysuje `renderCode` (gdy `net.panel`), a w pauzie link pokazuje `renderInetLine` (`inetLink`).
@@ -116,7 +116,7 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
      `net<cid>` (z zatrzaskiem krótkich stuknięć). `netTick` co 0,3 s wysyła padom ich bohatera i życie (`info` → `me`).
      Bez serwera (GitHub Pages) ta część nic nie robi.
    - Sztuczka z `history.pushState`, żeby Kółko nie działało w przeglądarce PS4 jak „wstecz”.
-7. **Stan gry**: `state` przyjmuje wartości `lobby | test | play | pause | gameover`. `lobby` to Jeleniowo: kraina 0 (`HOME_LAND`, układ w `HOME`),
+7. **Stan gry**: `state` przyjmuje wartości `lobby | test | play | pause | gameover`. `lobby` to Podgrodzie (dawniej Jeleniowo): kraina 0 (`HOME_LAND`, układ w `HOME`),
    do której wchodzi się przez `goHome()`; `land.home` rozpoznaje ją także w pauzie. `autoPlayer` stawia bohatera (`p.auto`), którego przejmuje pierwsze
    źródło (`joinHome`). Sklepy: `HOME.shops`, `p.shop`, `updateShop`, okienko `renderShop`. Brama: `readyCount`, `gateT` → `startGame`.
    Mieszkańcy: `folk`, `updateFolk`, hasła w `FOLK_*`; goście dostają ich w skrócie (`packFolk`), rysuje `drawFolk` i `drawTalk`.
@@ -174,7 +174,7 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
     **Mapa wyprawy: `STAGES`** — jedyne miejsce, które mówi, gdzie leży kraina (`x`, `y`), skąd prowadzi do niej droga
     (`par`, dodatkowa `also`) i jaki ma boss (`boss`). Numer w tablicy to `wave` i `landNo`; `key` służy do zapisu ukończenia.
     Z odległości liczą się `d` i `lvl` (= 1 + 3·d); `lvl()` skaluje liczbę, życie i szybkość wrogów.
-    `buildWave` mnoży wrogów przez liczbę graczy i trudność. `changeDiff` działa tylko, gdy `canChangeDiff()` (Jeleniowo i mapa).
+    `buildWave` mnoży wrogów przez liczbę graczy i trudność. `changeDiff` działa tylko, gdy `canChangeDiff()` (Podgrodzie i mapa).
     Przebieg: `startGame` → `goToMap` → `updateMap` (chodzenie, `mapNeighbor`) → `enterStage` → `beginStage` → `markDone` → `goToMap`;
     `leaveStage` wraca na mapę po przegranej albo z pauzy. `done` (klucz krainy → poziom) zapisuje się w `jeleniowo_done`.
     Szkolenie na Królewskich Łąkach: flaga `tutorial`, stan `tut`, kroki `TUT`, `updateTut`; napisy rysuje `renderTut`.
@@ -184,6 +184,16 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
       Lód: `terrainAt` zwraca `'ice'` (kałuże z `ice: true` w `pools`; z `life` = ślizgawka po smoku, `iceFloor`), prędkość po lodzie `p.ix/iy`.
       `iceHit`: `frozenT` (zamrożony), `frostImm` (chwila odporności), `chillT` (spowolniony). Boss: `updateIceDragon`, w locie `e.air`.
       Rysowanie: `drawIceFoe`, `drawIceDragon`, `drawIceSpike`, `paintSnowDeco`, `paintIceLake`.
+    - Podgrodzie jest też na mapie: `STAGES[HOME_NO]` (środek, `x`, `y` = 0). Wejście = `goHome()`. Królewskie Łąki mają `d: 0`, żeby szkolenie zostało najłatwiejsze.
+    - Wioska (`HAMLET_LAND`, flaga `hamlet`): stan `hamlet` = { `folk`, `total`, `lost`, `max` }. `updateHamlet`: chomiki chodzą, uciekają, `by` = id hieny,
+      która je niesie; hiena ma `carry` i idzie do brzegu (`exitFor`). `thiefStep` daje kierunek porywacza, `aroundCottages` omija chatki.
+      Przegrana to `villageLost`. Rysowanie: `drawHamster`, `drawCottage`.
+    - Sawanny Burz (`storm: true`): stan `storm` = { `t`, `n`, `tw` }. `updateStorm` najpierw ostrzega (`tw.wait`), potem tornado `tw` jedzie
+      przez planszę; `tossAway` wyrzuca bohatera albo wroga (`o.toss`, lot liczy `moveToss`), wróg w locie ma `air`. Rysowanie: `drawTornado`, `renderStorm`.
+    - Pościg (`chase: true`): stan `chase` = { `dist`, `speed` }. `updateChase` przesuwa przeszkody, krzaki i `pools` z polem `scroll`
+      i wstawia je znów z prawej; zderzenie to `crashInto` (`p.crashT`), a nie `pushOut`. Król: `updateChaseKing`. Boss: `updateWyvern`
+      (`mode`: fly, wind, dive, land, rest; `z` = wysokość, `air` = nie da się trafić). Hieny nie atakują tu króla. Rysowanie: `drawRider`
+      (koń to `drawHorse` z `ride`), `drawWyvern`, `drawWyvernWarn`, `paintChaseBg`; u gościa przeszkody jadą razem z tłem (`G.rolling`).
     - Jagódkowo: `BERRY_LAND` (`quiet`: bez wrogów, nie liczy się do ukończonych). Gdy będzie pomysł na etap, usunąć `quiet`.
     - **Jeleniowo** (`TOWN_LAND`, flaga `town`): miasto 1960×1420. `buildLand` ustawia granice `ARENA` na rozmiar krainy.
       Kamera `cam` (stan, liczy `moveCam` z prostokąta wokół graczy; `clampToView` nie wypuszcza nikogo z ekranu);
@@ -291,6 +301,8 @@ Starsze skrypty pomocnicze leżały w folderze tymczasowym sesji, poza repozytor
     (`hint`: `KEY_OF`, `drawKey`). Każdy ma 3 legionistów, bossom przychodzą posiłki, wóz sam toczy się powoli. Kamienny Wąwóz zajęły świnie, a mewy i hieny już się nie mieszają (poza Zamkiem Jeleniowo).
 23. **v0.5 (w toku)**: zamiast menu miasto Jeleniowo, po którym się chodzi: fryzjer, zbrojmistrz, łuczarz, krawiec, brama na wyprawę, mieszkańcy
     z hasłami, kod dla kolegów na środku ekranu. Broń i strój niezależne od postaci. Dawna kraina „Jeleniowo” to „Napad na Jeleniowo”. Pady Xbox.
+    Sawanny Burz z tornadem i Pościg: jazda na koniach, Wiwerna goni króla.
+    Lobby nazywa się Podgrodzie i leży na środku mapy, Królewskie Łąki zaczynają drogę w prawo, a nad nimi jest Wioska chomików.
 
 ## Znane problemy i plany
 

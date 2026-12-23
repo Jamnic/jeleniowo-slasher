@@ -2,9 +2,9 @@
 
 Hack'n'slash dla 1–4 graczy na jednym ekranie, sterowany padami (PlayStation i Xbox 360 / One / Series), klawiaturą albo telefonem. Działa w przeglądarce (także na PS4).
 
-## Jeleniowo: tu zaczyna się gra (od wersji 0.5)
+## Podgrodzie: tu zaczyna się gra (od wersji 0.5)
 
-Po otwarciu strony od razu stoisz w swoim **Jeleniowie**. Pierwszy ruch padem, klawiaturą albo telefonem przejmuje bohatera;
+Po otwarciu strony od razu stoisz w swoim **Podgrodziu**. Pierwszy ruch padem, klawiaturą albo telefonem przejmuje bohatera;
 kolejni gracze naciskają atak (X / A / J, na strzałkach num. 1). Po mieście się chodzi, a do sklepu wchodzi się atakiem, stojąc przed drzwiami:
 
 | Sklep | Co zmienia |
@@ -24,10 +24,10 @@ i witają bohaterów po imieniu.
 ## Gra przez internet (od wersji 0.2; od 0.3 każdy rysuje grę u siebie)
 
 1. Otwórz grę (np. **https://jamnic.github.io/jeleniowo-slasher/** na komputerze albo PS4).
-2. W Jeleniowie naciśnij **G** na klawiaturze, **SHARE** / **BACK** na padzie albo **G** na ekranie telefonu. Na środku ekranu pojawi się kod i link,
+2. W Podgrodziu naciśnij **G** na klawiaturze, **SHARE** / **BACK** na padzie albo **G** na ekranie telefonu. Na środku ekranu pojawi się kod i link,
    np. `jamnic.github.io/jeleniowo-slasher/KXRT`. Ten sam link widać też w pauzie.
 3. Kolega otwiera ten link w przeglądarce na komputerze (albo telefonie) i dostaje całą grę jako **gość**: tę samą krainę,
-   tych samych bohaterów i wrogów, z dźwiękiem, płynnie. Pojawia się w Twoim Jeleniowie, gdy tylko się ruszy
+   tych samych bohaterów i wrogów, z dźwiękiem, płynnie. Pojawia się w Twoim Podgrodziu, gdy tylko się ruszy
    (do 4 graczy razem). Grę liczy gospodarz, a gość dostaje od niego stan gry ok. 30 razy na sekundę (paczka 5–25 KB, zależnie od liczby wrogów)
    i rysuje go sam — żaden obraz nie jest wysyłany. Gospodarz i gość muszą mieć tę samą wersję gry (inaczej gość widzi prośbę o odświeżenie).
 4. Kod jest zapamiętany w przeglądarce gospodarza, więc ten sam link działa następnym razem. **G** chowa i znów pokazuje kod, a przy widocznym kodzie **Trójkąt** / **Y** / **Q** wyłącza grę przez internet.
@@ -39,7 +39,7 @@ Połączenie idzie przez mały przekaźnik na Cloudflare (`przekaznik/`, instruk
 
 1. Na komputerze kliknij dwa razy `uruchom.bat` (potrzebny [Node.js](https://nodejs.org), wersja LTS).
    Gra sama otworzy się w przeglądarce. Przy pierwszym uruchomieniu Windows zapyta o zaporę: zezwól dla **sieci prywatnej**.
-2. W Jeleniowie u góry po prawej (i w czarnym oknie) widać adres pada, np. `http://192.168.0.147:8080/pad`.
+2. W Podgrodziu u góry po prawej (i w czarnym oknie) widać adres pada, np. `http://192.168.0.147:8080/pad`.
 3. Każdy, kto jest w tej samej sieci wifi, otwiera ten adres na **telefonie, tablecie albo drugim komputerze**
    i naciska X (na komputerze: J). Dołącza jako kolejny gracz, do 4 osób razem z padami i klawiaturą.
 
@@ -85,11 +85,11 @@ L1 / R1 → **LB / RB**, L2 / R2 → **LT / RT**, OPTIONS → **START**, SHARE �
 | Trójkąt lub L1 | prawy klik lub I / numeryczne 5 | strzał albo rzut od razu (można trzymać; zapas 5, patrz niżej) |
 | Kółko lub R1 | Shift lub L / numeryczne 3 | unik (chwilowa nieśmiertelność) |
 | Prawa gałka | kursor myszki | celowanie (myszka celuje, dopóki się nią rusza) |
-| SHARE (w Jeleniowie i w pauzie) | G | gra przez internet: kod dla kolegów |
+| SHARE (w Podgrodziu i w pauzie) | G | gra przez internet: kod dla kolegów |
 | OPTIONS | Enter / Esc | pauza |
 | L1 + R1 (w pauzie) | T | test pada |
 | Gałka w dowolną stronę, potem X (na mapie wyprawy) | WASD, potem J | chodzenie po mapie i wejście do krainy |
-| **L2 / R2 (w Jeleniowie i na mapie wyprawy)** | - / = | mniejsza / większa trudność (5 poziomów: Bardzo łatwy, Łatwy, Normalny, Trudny, Bardzo trudny): życie, szybkość i liczba wrogów. W trakcie krainy trudności nie da się zmienić. Wybór zapamiętuje się w przeglądarce. Dopóki `DIFF_KEYS = true`, L2 nie strzela, a R2 nie robi uniku (zostają Trójkąt / L1 i Kółko / R1) |
+| **L2 / R2 (w Podgrodziu i na mapie wyprawy)** | - / = | mniejsza / większa trudność (5 poziomów: Bardzo łatwy, Łatwy, Normalny, Trudny, Bardzo trudny): życie, szybkość i liczba wrogów. W trakcie krainy trudności nie da się zmienić. Wybór zapamiętuje się w przeglądarce. Dopóki `DIFF_KEYS = true`, L2 nie strzela, a R2 nie robi uniku (zostają Trójkąt / L1 i Kółko / R1) |
 
 ### Telefon / tablet
 
@@ -98,13 +98,13 @@ Wystarczy otworzyć stronę na telefonie i dotknąć ekranu: pojawią się przyc
 
 - **lewy kciuk**: gałka pojawia się tam, gdzie dotkniesz lewej połowy ekranu, i jedzie za palcem;
 - **prawy kciuk**: X (atak, dołączenie), Kwadrat (obrót), Trójkąt (strzał), Kółko (unik);
-- **w rogu**: pauza; „−” / „+” zmieniają trudność w Jeleniowie i na mapie wyprawy; „G” pokazuje kod dla kolegów.
+- **w rogu**: pauza; „−” / „+” zmieniają trudność w Podgrodziu i na mapie wyprawy; „G” pokazuje kod dla kolegów.
 
 Telefon to jeden gracz; inni mogą w tym czasie grać na padach podłączonych do telefonu.
 
 ## Postacie
 
-Postać zmienia się u fryzjera w Jeleniowie, a broń u zbrojmistrza i łuczarza; tabela pokazuje, z czym kto przychodzi. Dwoje dzieci może grać tą samą postacią: kolor gracza (peleryna, tunika, pióropusz) pokazuje, kto jest kim.
+Postać zmienia się u fryzjera w Podgrodziu, a broń u zbrojmistrza i łuczarza; tabela pokazuje, z czym kto przychodzi. Dwoje dzieci może grać tą samą postacią: kolor gracza (peleryna, tunika, pióropusz) pokazuje, kto jest kim.
 
 | Postać | Broń | Strzela / rzuca | Jak walczy |
 |---|---|---|---|
@@ -178,6 +178,12 @@ Postać zmienia się u fryzjera w Jeleniowie, a broń u zbrojmistrza i łuczarza
 
 **Lodowy Smok**: zionie lodem (schowajcie się za lodowym kolcem), zrzuca sople i przelatuje na drugi koniec planszy (w locie nie da się go trafić, czerwony krąg pokazuje, gdzie wyląduje). Gdzie stąpa, zostaje ślizgawka. Zamrożony bohater nie może się ruszać, ale wciskając przyciski szybciej kruszy lód.
 
+## Wiwerna (Pościg)
+
+**Wiwerna** goni króla, który ucieka na białym koniu. W powietrzu nie da się jej trafić: nurkuje (czerwony pas pokazuje, którędy) i pluje ogniem.
+Co chwilę opada z sił i ląduje (czerwony krąg pokazuje, gdzie). Konie wtedy zwalniają i przez kilka sekund można ją bić, ale uwaga na paszczę!
+Jeśli Wiwerna zabierze królowi wszystkie serca, gra się kończy. Hieny w Pościgu atakują tylko bohaterów.
+
 ## Obrona króla (Hienowy Las, Złota Dolina)
 
 W tych krainach z bohaterami idzie **Król**. Nie ma broni: trzyma się blisko drużyny, a gdy potwory podchodzą, ucieka i woła „RATUNKU!”. Część potworów poluje właśnie na niego. Pasek **KRÓL** na górze pokazuje jego serca (10, każdy cios zabiera jedno). Jeśli król padnie, gra się kończy. Za ocalenie króla każdy dostaje +50 punktów.
@@ -195,12 +201,14 @@ Zamiast bossa jest tu szturm na **Zamek Jeleniowo**. Przez cały ekran biegnie m
 ## Krainy
 
 Od wersji 0.4 po krainach chodzi się na **mapie wyprawy**: gałka prowadzi drużynę drogami, X wchodzi do krainy.
-Wszystkie drogi są otwarte od początku. Im dalej od Królewskich Łąk, tym wrogowie są silniejsi i jest ich więcej („Siła wrogów” pod mapą).
+Wszystkie drogi są otwarte od początku. Im dalej od Podgrodzia, tym wrogowie są silniejsi i jest ich więcej („Siła wrogów” pod mapą).
 
-- **środek**: **Królewskie Łąki** — szkolenie: ruch, cios, strzał, unik, obrót i kilka słabych hien,
-- **w prawo (świnie i knury)**: **Kamienny Wąwóz** → **Droga na Zagórzu** → **Pole Bitwy** → **Białe Drzewo** → **Ruiny Zamku** (Guziec Dwa Kły),
+- **środek**: **Podgrodzie** — wasze miasto ze sklepami; X wraca do niego z mapy,
+- **w prawo (świnie i knury)**: **Królewskie Łąki** (szkolenie: ruch, cios, strzał, unik, obrót i kilka słabych hien) → **Kamienny Wąwóz** → **Droga na Zagórzu** → **Pole Bitwy** → **Białe Drzewo** → **Ruiny Zamku** (Guziec Dwa Kły),
+- **z Królewskich Łąk w górę**: **Wioska** (hieny porywają chomiki),
 - **w dół (hieny)**: **Hienowy Las** (obrona króla) → **Złota Dolina** (obrona króla) → **Obóz Hien** (Sęp Czarnoksiężnik),
 - **z Hienowego Lasu w dół i na prawo (węże)**: **Pustynne Piaski** → **Oaza** → **Jaskinia Skarbów** (Pradawny Wąż),
+- **z Hienowego Lasu w dół i na lewo (sawanna)**: **Sawanny Burz** (hieny i tornado) → **Pościg** (Wiwerna goni króla),
 - **w górę (pająki i komary)**: **Żabie Bagna** → **Czarne Moczary** → **Ruiny Bazyliszka** (Bazyliszek),
 - **w lewo**: **Rzeczka Jeleniówka** (hieny) → **Mewie Skały** → **Statek** (abordaż: dwa statki połączone wąskimi kładkami) → **Krecie Wybrzeże** (Arcymewa),
 - **w lewo i trochę w górę**: **Napad na Jeleniowo** (bandyci w mieście) → **Zamek Jeleniowo** (obrona zamku).
@@ -224,6 +232,9 @@ Po przegranej, po ukończeniu krainy i po przerwaniu jej w pauzie (Trójkąt) wr
 - **Napad na Jeleniowo**: jedyna kraina większa niż ekran (oprócz miasta, w którym zaczyna się gra). Jest noc, a ulice oświetlają okna kamieniczek. Dwie ulice krzyżują się na środku, za domami są podwórka (wchodzi się bramami między kamieniczkami), a w prawej dolnej części jest park z fontanną. Trzeba przejść miasto i pokonać 14 band. Obraz idzie za drużyną, więc nikt nie może odejść dalej niż na szerokość ekranu. Plan miasta w rogu pokazuje bandy, a strzałka prowadzi do najbliższej. Domy zatrzymują strzały.
 - **Śnieżne Szczyty** i **Zimowy Las**: śnieżyca wieje w lewo. Kto idzie pod wiatr, idzie wolniej, i strzały pod wiatr też lecą wolniej (wrogom tak samo). W Szczytach drogę zagradzają ściany głazów z przejściami, w Lesie stoi dużo świerków. Zaspy spowalniają.
 - **Zamarznięte Jezioro**: na lodzie rozpędza się i hamuje powoli, a unik niesie daleko.
+- **Wioska**: mieszka tu 10 chomików. Hieny łapią je i wloką do najbliższego brzegu planszy. Wystarczy **uderzyć porywacza**, a wypuści chomika (+20 punktów). Nad porwanym chomikiem skacze czerwona strzałka. Gdy hieny wywloką 5 chomików, gra się kończy.
+- **Sawanny Burz**: co kilkanaście sekund przez planszę przechodzi **tornado** (wcześniej strzałka i napis pokazują, z której strony). Zabiera serce i wyrzuca w losowe miejsce każdego, kogo złapie, hieny też. Można przed nim uciec albo przeskoczyć je unikiem.
+- **Pościg**: plansza sama przesuwa się w bok, a wszyscy jadą na koniach. **Drzewa i kamienie** zabierają serce i odrzucają w tył, **krzaki i jeziorka** spowalniają. Unik to skok konia: przelatuje nad przeszkodą.
 - **Jagódkowo**: na razie puste; z prawej strony wychodzi się z powrotem na mapę.
 - **Pustynne Piaski**: **wydmy** spowalniają, ale nie blokują,
 - **Oaza**: jeziorko na środku spowalnia jak rzeka; dookoła piaszczysty brzeg i palmy, które blokują ruch i strzały,
@@ -231,7 +242,7 @@ Po przegranej, po ukończeniu krainy i po przerwaniu jej w pauzie (Trójkąt) wr
 
 ## Muzyka
 
-Muzyka gra w tle (osobna w Jeleniowie i na mapie, w walce i przy bossie). **Kwadrat** w pauzie (klawisz K) włącza/wyłącza muzykę.
+Muzyka gra w tle (osobna w Podgrodziu i na mapie, w walce i przy bossie). **Kwadrat** w pauzie (klawisz K) włącza/wyłącza muzykę.
 
 Powalony gracz może się powoli czołgać. Kolega podnosi go, stojąc obok przez chwilę.
 Po każdej krainie wszyscy wracają do gry. Na końcu każdej drogi czeka boss, do którego co kilkanaście sekund przychodzą posiłki.
