@@ -12,7 +12,7 @@ Zasady gry i sterowanie są w `README.md`; tutaj jest opisane, **jak to jest zbu
     Po każdej zmianie kod (`logika.js`, `game.js`, skrypty w HTML) jest sprawdzany parserem `acorn` z `ecmaVersion: 5`.
   - **Bez bibliotek, bez plików graficznych i dźwiękowych**: wszystko jest rysowane kodem na Canvas 2D,
     a dźwięki i muzyka są generowane przez WebAudio.
-  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=24`, także dla `logika.js`; ten sam numer przy `config.js` w `index.html` i `pad.html`).
+  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=29`, także dla `logika.js`; ten sam numer przy `config.js` w `index.html` i `pad.html`).
 
 ## Pliki
 
@@ -63,7 +63,8 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
 
 1. **Ustawienia**: rozmiar świata 960×540 (canvas skalowany CSS-em do ekranu), `ARENA`, `MAXHP`,
    `MAXAMMO`, czasy obrotu i uniku, `COLORS` (4 kolory graczy).
-2. **`HEROES`**: dane 5 postaci: Kotek Witek, Myszoskoczek Leon, Jeleń, Żabka Rzekotka, Kotka Łatka.
+2. **`HEROES`**: dane 8 postaci: Kotek Witek, Myszoskoczek Leon, Jeleń, Żabka Rzekotka, Kotka Łatka,
+   Królik Archibald, Wiewiór Piotrek, Maltańczyk Ferbi.
    Każda ma `kind` (wybiera funkcję rysującą), rozmiar, prędkość, parametry ciosu
    (`atkTime`, `atkCd`, `reach`, `arc`, `dmg`, `kb`, `style`) oraz `shot`
    (rodzaj pocisku, prędkość, obrażenia, odstęp `cd`, `pierce`, `n`, `spread`).
@@ -74,7 +75,7 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
    `snake` (tarcza: `damageEnemy` blokuje ciosy z przodu z szansą `SHIELD_SNAKE`), `snakebow`, `croc` (zachowanie `pelican`)
    i `catapult` (żółw: kamień jako `hazards` `kind: 'boulder'` z miejscem startu `sx, sy`). Pole `ai` mówi, czyje zachowanie
    przejmuje wróg (`aiOf`). Sęp z bliska: tryb `claw` / `clawEnd` (uderzenie dookoła, `CLAW_REACH`). Flaga `fly` (szara mewa, komar, ważka) oznacza,
-   że postać lata: omija ją `pushOut` i spowolnienie terenu. `isBossType`, `bossTypeFor(fala)` (bossowie na zmianę)
+   że postać lata: omija ją `pushOut` i spowolnienie terenu. `isBossType`, `bossTypeFor(kraina)` (z tablicy `STAGES`)
    i `BOSS_NAMES`. Stałe spowolnienia: `WATER_SLOW`, `BUSH_SLOW`, `RUBBLE_SLOW`.
 4. **Dźwięk (`SND`)**: krótkie efekty z syntezatora (`sfx`).
 5. **Muzyka**: sekwencer z wyprzedzeniem 0,25 s, trzy utwory (`menu`, `battle`, `boss`).
@@ -137,10 +138,18 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
      wejście: 0 = brama, dalej drabiny; `e.climb` = właśnie wspina się w górę. `enemyStrike`/`enemySlam` rąbią też
      bramę (`damageGate`). `updateCastle`: stawianie drabin, zrywanie flagi, przegrana (`castleLost`).
    - komar (`mosquito`): ten sam kod co szara mewa (`case 'gull': case 'mosquito':`, zmienna `mq`), bliżej i krócej;
-   - ognista ważka (`dragonfly`): trzyma dystans, `wind` → kule `fire` (od fali 14 trzy), potem `rest` (wisi w miejscu);
+   - ognista ważka (`dragonfly`): trzyma dystans, `wind` → kule `fire` (od poziomu Normalny trzy), potem `rest` (wisi w miejscu);
    - pająk (`spider`): `wind` → `strike` z serią `combo` (3–4 ciosy `enemyStrike`);
    - Bazyliszek (`basilisk`): `wind` z `e.atk` = `gaze` (stożek `GAZE_REACH`/`GAZE_ARC`, ustawia `p.stoneT`), `tail`
      (krąg wokół), `spit` (wachlarz kul `poison`), `summon` (pająki i komary); potem `rest`.
+   - Pradawny Wąż (`serpent`): `e.atk` = `tail` (krąg `SERPENT_TAIL`) albo `spit` (`hazards` `kind: 'venom'`, po upadku
+     kałuża w `pools` z polem `life`: `terrainAt` zwraca `venom`, po `VENOM_LIFE` s znika). Ciało `e.body` ciągnie
+     `updateBody`; `nearPart` daje część najbliżej ciosu lub strzału, więc trafić można w całe ciało.
+   - Posiłki bossów: `BOSS_SOLDIERS`, `updateBossSoldiers`, odliczanie `bossT` (nowi dopiero, gdy poprzednich zostało mało).
+   - Wóz (`updateCart`): bez nikogo na pokładzie `CART_SLOW`, z bohaterem `CART_SPEED`.
+   - Lisi Legion: `makeSquad` daje każdemu bohaterowi 3 legionistów (`owner` = slot, szyk `SQUAD`); atakują w promieniu
+     `SQUAD_GUARD` od niego, dalej niż `SQUAD_LEASH` najpierw wracają. Podnosi ich tylko właściciel.
+   - Strach na wróble (`dummy`): cel do ćwiczeń w szkoleniu.
    - Obrona króla: `king` (obiekt z `king: true`, `makeKing`, `updateKing`, `hurtKing`, `kingLost`). Król ucieka od
      wrogów i pocisków, trzyma się drużyny i unika ścian. Na czas ruchu wrogów, pocisków i czarów `updatePlay`
      dokłada go na koniec `players` (wtedy `nearestPlayer`, ciosy i pociski działają na niego jak na bohatera),
@@ -151,21 +160,43 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
 10. **Aktualizacja stanów**: `updateLobby`, `updatePause`, `updatePlay` (pociski, znajdźki, fale, przejście `travel`).
 11. **Krainy**: `LANDS` to 10 krain: Królewskie Łąki, Rzeczka Jeleniówka, Hienowy Las, Obóz Hien
     (krainy hien), Mewie Skały, Statek, Złota Dolina, Krecie Wybrzeże (flaga `gulls`: `buildWave` zamienia
-    hieny na mewy według `GULL_OF`; od fali 9 ok. 25% wrogów jest z drugiej drużyny), Żabie Bagna i Czarne Moczary
-    (flaga `bugs`: owady według `INSECT_OF`). Kolejność w 16-falowej wyprawie daje `ROUTE` w `landDef`
-    (-1 = specjalna kraina: `CASTLE_LAND` albo `RUINS_LAND`). Flaga `king` (Hienowy Las, Złota Dolina) = obrona króla.
-    Boss co 4. falę (`isBoss`); `bossTypeFor` daje po kolei `boss`, `archgull`, `castle`, `basilisk`.
+    hieny na mewy według `GULL_OF`), Żabie Bagna i Czarne Moczary
+    (flaga `bugs`: owady według `INSECT_OF`). Flaga `king` (Hienowy Las, Złota Dolina) = obrona króla.
+    **Mapa wyprawy: `STAGES`** — jedyne miejsce, które mówi, gdzie leży kraina (`x`, `y`), skąd prowadzi do niej droga
+    (`par`, dodatkowa `also`) i jaki ma boss (`boss`). Numer w tablicy to `wave` i `landNo`; `key` służy do zapisu ukończenia.
+    Z odległości liczą się `d` i `lvl` (= 1 + 3·d); `lvl()` skaluje liczbę, życie i szybkość wrogów.
+    `buildWave` mnoży wrogów przez liczbę graczy i trudność. `changeDiff` działa tylko, gdy `canChangeDiff()` (menu i mapa).
+    Przebieg: `startGame` → `goToMap` → `updateMap` (chodzenie, `mapNeighbor`) → `enterStage` → `beginStage` → `markDone` → `goToMap`;
+    `leaveStage` wraca na mapę po przegranej albo z pauzy. `done` (klucz krainy → poziom) zapisuje się w `jeleniowo_done`.
+    Szkolenie na Królewskich Łąkach: flaga `tutorial`, stan `tut`, kroki `TUT`, `updateTut`; napisy rysuje `renderTut`.
+    - Jaskinia Skarbów: `CAVE_LAND` (`cave`, `chests`).
+    - Daleka północ (`ice: true` = zimowi wrogowie `ICE_POOL` i śnieg na skałach i świerkach): `PEAKS_LAND`, `WINTER_LAND`,
+      `LAKE_LAND`, `SPIKES_LAND`. `wind` = kierunek śnieżycy: `windSlow()` zwalnia ruch i strzały pod wiatr, `renderSnow` rysuje.
+      Lód: `terrainAt` zwraca `'ice'` (kałuże z `ice: true` w `pools`; z `life` = ślizgawka po smoku, `iceFloor`), prędkość po lodzie `p.ix/iy`.
+      `iceHit`: `frozenT` (zamrożony), `frostImm` (chwila odporności), `chillT` (spowolniony). Boss: `updateIceDragon`, w locie `e.air`.
+      Rysowanie: `drawIceFoe`, `drawIceDragon`, `drawIceSpike`, `paintSnowDeco`, `paintIceLake`.
+    - Jagódkowo: `BERRY_LAND` (`quiet`: bez wrogów, nie liczy się do ukończonych). Gdy będzie pomysł na etap, usunąć `quiet`.
+    - **Jeleniowo** (`TOWN_LAND`, flaga `town`): miasto 1960×1420. `buildLand` ustawia granice `ARENA` na rozmiar krainy.
+      Kamera `cam` (stan, liczy `moveCam` z prostokąta wokół graczy; `clampToView` nie wypuszcza nikogo z ekranu);
+      w innych krainach `cam` = 0,0. Układ miasta w stałej `TOWN` (domy, drzewa, miejsca band), więc w paczce dla gościa
+      idą tylko numery stałych. `makeTown` dzieli kolejkę wrogów na bandy, `updateTown` wystawia bandę tuż poza ekranem,
+      a budzi ją `wakeGang` (`e.awake`). Droga między domami: siatka `NAV`, `navFlood` (fala od graczy), `townStep`,
+      `seeInTown` (czy dom nie zasłania). Goście dostają tylko wrogów z okolicy ekranu (`syncEnemies`), reszta: `town.gangs`.
+      Rysowanie: `paintTown` raz maluje miasto do `bg` i ciemność z dziurami światła do `townDark`; `drawBandit`, `renderTownHud`.
     - Pustynia (`desert`: wrogowie według `DESERT_OF`, `catapults`): `DESERT_LAND` (wydmy: `slows` `kind: 'dune'`, `DUNE_SLOW`),
-      `OASIS_LAND` (jeziorko: `pools` z `lake: true`, palmy `palm`), `CANYON_LAND` (`canyon`: skały u góry i u dołu,
-      murki `stonewall` jako osłona strzelców, flaga `shooters` = więcej strzelców). `ROUTE` -5, -6, -7.
+      `OASIS_LAND` (jeziorko: `pools` z `lake: true`, palmy `palm`), `CANYON_LAND` (`canyon`, świnie `pigs`: skały u góry i u dołu,
+      murki `stonewall` jako osłona strzelców, flaga `shooters` = trochę wężów-łuczników).
     - Białe Drzewo: `dark` (noc) i `flames`: płomienie to `slows` `kind: 'fire'` (`fireAt`); parzą graczy w `updatePlayer`
       i wrogów w `updateEnemy`. W `renderDark` świecą płomienie, płonące domy, łąka i drzewo (`darkExtraLights`).
+    - Statek (`boarding`): dwa statki, wymiary w `SHIPS` (morze `y0..y1`, kładki `planks`). Morze to przeszkody `gap` (nie
+      rysowane, pociski przelatują). `boardTarget` prowadzi wrogów przez kładki (z kolejką przy wejściu: `e.plank`), strzelcy
+      zostają na swoim statku. Rysowanie: `paintShips` (tło) i `drawShipGap` (fale).
     - Żabie Bagna: `pools` (elipsy; `poison` = jadowita, parzy w `updatePlay`), przeszkody `willow` i `mushroom`.
     - Czarne Moczary (`marsh`): `islands`; poza wyspami `terrainAt` zwraca `swamp` (spowolnienie 0,6).
     - Ruiny (`ruins`, `dark`): kolumny `column`, skrzynie `chest` (do rozbicia, w środku skarb). `renderDark`
       zaciemnia świat osobnym canvasem `darkCv` z dziurami światła wokół bohaterów (pochodnie), kul ognia i strzał;
       na wierzch rysuje pochodnie, oczy bazyliszka i ostrzeżenia przed jego atakami.
-    - Obrona zamku (`isCastle`, `CASTLE_LAND` zamiast zwykłej krainy): `castle` = { `y0`, `y1` (mur), `gate`, `ladders`,
+    - Obrona zamku (`isCastle`, `CASTLE_LAND`): `castle` = { `y0`, `y1` (mur), `gate`, `ladders`,
       `entries`, `flag` }. Mur to prostokąty `wall`; brama i drabiny to prostokąty z polem `open` (otwarte nie blokują
       w `pushOut`). Prostokąty do rozbicia mają `breakable` (barykady, skrzynie). Drabinę przewraca `knockLadder`.
     - Przeszkody w `obstacles`: prostokątne mają pole `w` (barykada, skrzynia: da się rozbić, nie zatrzymują pocisków),
@@ -173,11 +204,11 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
     - `slows`: krzaki (`bush`, rysowane z sortowaniem po `y`) i kamyki (`rubble`, w tle) tylko spowalniają.
     - Krecie Wybrzeże: `sea` i `seaT`; `updateSea` liczy wysokość fali (`surgeAt`, okres `SEA_PERIOD`) i `drift`,
       `shoreY` daje linię brzegu, `drawSea` rysuje morze co klatkę.
-    - `buildLand(n)` losuje teren deterministycznie z ziarna zależnego od numeru fali: drzewa, kamienie,
+    - `buildLand(n)` losuje teren deterministycznie z ziarna zależnego od numeru krainy: drzewa, kamienie,
       strumyk z mostem i barykady. Rysuje tło do osobnego canvasu `bg` tylko raz na krainę.
     - `pushOut` odpowiada za kolizje, `projectileBlocked` zwraca przeszkodę, która zatrzymała pocisk.
-    - `renderTravel` rysuje mapę „Wyprawa” między falami: drużyna wybiera krainę (`travelSel`, lewo / prawo),
-      bohaterowie idą po mapie (`travelPos`), X potwierdza (`travelWant` → `travelGo`, potem `travelOutT`).
+    - `renderTravel` rysuje mapę: tło raz w `paintMap` (`mapCv`), widok jedzie za drużyną (`travelFrom` → `travelSel`, `travelPos`),
+      w rogu `renderMiniMap`, na dole `renderStagePanel` (opis, siła, trudność). X: `travelWant` → `travelGo`, potem `travelOutT`.
 12. **Rysowanie**: pomocnicze (`circle`, `ellipsePath`, `text`, ikony przycisków PS), postacie
     (`weaponPose`, `drawBlade`, funkcje każdego bohatera), hieny (humanoidalne: tułów, 2 nogi, 2 łapy, irokez,
     broń wg typu), sęp (`drawVulture`), pociski (`drawProjectile`, `drawHeroShot`), sceny
@@ -242,6 +273,13 @@ Starsze skrypty pomocnicze leżały w folderze tymczasowym sesji, poza repozytor
     Bohaterowie mają ręce, ostrza mają jasną i ciemną połówkę. Białe Drzewo nocą z płomieniami, które parzą; bitwa
     z dwa razy większą hordą; na wozie strzały bez końca; Sęp bije z bliska. Nowe krainy: Pustynne Piaski, Oaza,
     Kamienny Wąwóz, z gekonami, wężami w złotych zbrojach, krokodylami i żółwiami z katapultami.
+    Nowy bohater Maltańczyk Ferbi (`maltese`, `drawHeroHalberd`). Broń dwuręczna: każda ręka z innego barku (`drawTwoArms`),
+    wolna ręka przy broni jednoręcznej (`drawFreeArm`). Ostrza toporka i halabardy są po stronie rosnącego kąta (kierunek cięcia).
+    Statek zamieniony w abordaż dwóch statków; ikony bossów na mapie wyprawy pokazują twarze (`BADGE_HEAD`).
+22. **v0.4 (w toku)**: mapa wyprawy zamiast jednej linii (`STAGES`), szkolenie na Królewskich Łąkach, Jaskinia Skarbów
+    z Pradawnym Wężem, zapis ukończonych krain z poziomem trudności, trudność zmieniana tylko w menu i na mapie,
+    liczba wrogów razy liczba graczy. Daleka północ: Jagódkowo, 4 zimowe krainy i Lodowy Smok. Jeleniowo z kamerą i bandytami. Klawisze komputera obok przycisków pada
+    (`hint`: `KEY_OF`, `drawKey`). Każdy ma 3 legionistów, bossom przychodzą posiłki, wóz sam toczy się powoli. Kamienny Wąwóz zajęły świnie, a mewy i hieny już się nie mieszają (poza Zamkiem Jeleniowo).
 
 ## Znane problemy i plany
 

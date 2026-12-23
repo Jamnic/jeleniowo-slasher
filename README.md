@@ -9,7 +9,7 @@ Hack'n'slash dla 1–4 graczy na jednym ekranie, sterowany padami. Działa w prz
    np. `jamnic.github.io/jeleniowo-slasher/KXRT`. Ten sam link widać też w pauzie.
 3. Kolega otwiera ten link w przeglądarce na komputerze (albo telefonie) i dostaje całą grę jako **gość**: tę samą krainę,
    tych samych bohaterów i wrogów, z dźwiękiem, płynnie. Dołącza jak przy jednym ekranie: klik / J / X na padzie
-   (do 4 graczy razem). Grę liczy gospodarz, a gość dostaje od niego stan gry ok. 30 razy na sekundę (ok. 5 KB paczka)
+   (do 4 graczy razem). Grę liczy gospodarz, a gość dostaje od niego stan gry ok. 30 razy na sekundę (paczka 5–25 KB, zależnie od liczby wrogów)
    i rysuje go sam — żaden obraz nie jest wysyłany. Gospodarz i gość muszą mieć tę samą wersję gry (inaczej gość widzi prośbę o odświeżenie).
 4. Kod jest zapamiętany w przeglądarce gospodarza, więc ten sam link działa następnym razem. **G** / **L3** wyłącza grę przez internet.
 
@@ -53,6 +53,8 @@ PS4 i komputer muszą być w tej samej sieci domowej.
 
 ## Sterowanie
 
+Gra pokazuje obok siebie ciemny przycisk pada i jasny klawisz komputera (np. L2 i **−**, R2 i **+** przy trudności).
+
 | Pad | Klawiatura (gracz 1 / gracz 2) | Akcja |
 |---|---|---|
 | Lewa gałka / krzyżak | WASD / strzałki | ruch |
@@ -64,8 +66,8 @@ PS4 i komputer muszą być w tej samej sieci domowej.
 | L3 (w menu i pauzie) | G | gra przez internet: włącz / wyłącz |
 | OPTIONS | Enter / Esc | pauza |
 | L1 + R1 (w menu) | T | test pada |
-| Gałka w lewo / prawo, potem X (na mapie wyprawy) | A / D, potem J | wybór następnej krainy: można iść dalej albo wrócić do wcześniejszej |
-| **L2 / R2 (w każdej chwili)** | - / = | mniejsza / większa trudność (5 poziomów: Bardzo łatwy, Łatwy, Normalny, Trudny, Bardzo trudny). Zmienia od razu życie i szybkość wrogów na planszy oraz liczbę wrogów w fali. Wybór zapamiętuje się w przeglądarce. Dopóki `DIFF_KEYS = true`, L2 nie strzela, a R2 nie robi uniku (zostają Trójkąt / L1 i Kółko / R1) |
+| Gałka w dowolną stronę, potem X (na mapie wyprawy) | WASD, potem J | chodzenie po mapie i wejście do krainy |
+| **L2 / R2 (w menu i na mapie wyprawy)** | - / = | mniejsza / większa trudność (5 poziomów: Bardzo łatwy, Łatwy, Normalny, Trudny, Bardzo trudny): życie, szybkość i liczba wrogów. W trakcie krainy trudności nie da się zmienić. Wybór zapamiętuje się w przeglądarce. Dopóki `DIFF_KEYS = true`, L2 nie strzela, a R2 nie robi uniku (zostają Trójkąt / L1 i Kółko / R1) |
 
 ### Telefon / tablet
 
@@ -74,7 +76,7 @@ Wystarczy otworzyć stronę na telefonie i dotknąć ekranu: pojawią się przyc
 
 - **lewy kciuk**: gałka pojawia się tam, gdzie dotkniesz lewej połowy ekranu, i jedzie za palcem;
 - **prawy kciuk**: X (atak, dołączenie), Kwadrat (obrót), Trójkąt (strzał), Kółko (unik);
-- **w rogu**: START w menu, pauza w grze; „−” / „+” zmieniają trudność w menu i w pauzie.
+- **w rogu**: START w menu, pauza w grze; „−” / „+” zmieniają trudność w menu i na mapie wyprawy.
 
 Telefon to jeden gracz; inni mogą w tym czasie grać na padach podłączonych do telefonu.
 
@@ -91,6 +93,7 @@ Postać wybiera się w menu gałką albo krzyżakiem w lewo/prawo. Dwoje dzieci 
 | Kotka Łatka | dwa sztylety, skórzany pancerz | dwa noże naraz | podrzuca sztylety, które wracają jej do łapek; obrót: sztylety krążą dookoła niej |
 | Królik Archibald | kostur (słaby cios) | kule ognia **bez końca** | czarodziej w spiczastym kapeluszu; kula ognia parzy też wrogów obok |
 | Wiewiór Piotrek | toporek (słaby cios) | bardzo mocne strzały z łuku (5 strzał) | strzała przebija dwóch wrogów i mocno odrzuca |
+| Maltańczyk Ferbi | długa halabarda, dwuręczna | kusza | najdłuższy zasięg cięcia i podwójne obrażenia, ale wolniejsze ciosy |
 
 **Strzały:** każdy bohater ma najwyżej 5 strzałów (strzałki obok serduszek). Nowe zdobywa się ze strzelców: żółta hiena, błękitna mewa i ognista ważka zawsze, a szara hiena, szara mewa i komar czasem zostawiają **kołczan** (+3). Kołczany są też w skrzyniach na statku. Kołczan leci do najbliższego gracza, któremu brakuje strzał.
 
@@ -102,9 +105,9 @@ Postać wybiera się w menu gałką albo krzyżakiem w lewo/prawo. Dwoje dzieci 
 | niebieska grzywa | szabla, skórzana zbroja | podchodzi, robi zamach (wykrzyknik) i tnie |
 | żółta grzywa | łuk, skórzana zbroja | trzyma dystans i strzela; chowa się za barykadami |
 | czerwona grzywa | młot, pełna zbroja | wytrzymała; zamach (czerwone koło na ziemi), potem uderzenie w to miejsce |
-| Sęp Czarnoksiężnik (boss fali 4, 20, 36…) | laska z czerwonym kryształem | czaruje (wykrzyknik): pierścień czerwonych kul, seria kul w bohatera, przywołuje szare hieny; nurkuje w locie z rozłożonymi skrzydłami; kto stoi tuż przy nim, dostaje skrzydłami i szponami (skrzydła w górę i czerwony krąg dookoła: odskoczcie!) |
+| Sęp Czarnoksiężnik (boss, Obóz Hien) | laska z czerwonym kryształem | czaruje (wykrzyknik): pierścień czerwonych kul, seria kul w bohatera, przywołuje szare hieny; nurkuje w locie z rozłożonymi skrzydłami; kto stoi tuż przy nim, dostaje skrzydłami i szponami (skrzydła w górę i czerwony krąg dookoła: odskoczcie!) |
 
-## Wrogowie: mewy (po pokonaniu Sępa)
+## Wrogowie: mewy (Mewie Skały, Statek, Krecie Wybrzeże)
 
 | Ptak | Uzbrojenie | Jak walczy |
 |---|---|---|
@@ -112,18 +115,18 @@ Postać wybiera się w menu gałką albo krzyżakiem w lewo/prawo. Dwoje dzieci 
 | błękitno-biała mewa | kusza | strzela bełtami z daleka, potem długo ładuje kuszę; chowa się za skrzyniami |
 | flaming | topór, skórzany pas | jak hiena z szablą: zamach (wykrzyknik), potem cięcie |
 | pelikan | halabarda, zbroja | najsilniejszy, jak czerwona hiena; długi zamach (czerwony wycinek koła na ziemi), potem szerokie cięcie daleko przed sobą |
-| Arcymewa (boss fali 8, 24, 40…) | korona, włócznia z morską muszlą zamiast grotu | serie 2–3 pchnięć włócznią z doskokiem (czerwony pas na ziemi), deszcz kropli spadających z nieba w losowe miejsca (uciekajcie z cieni!), gejzery pod bohaterami (niebieskie koło), przywołuje szare mewy |
+| Arcymewa (boss, Krecie Wybrzeże) | korona, włócznia z morską muszlą zamiast grotu | serie 2–3 pchnięć włócznią z doskokiem (czerwony pas na ziemi), deszcz kropli spadających z nieba w losowe miejsca (uciekajcie z cieni!), gejzery pod bohaterami (niebieskie koło), przywołuje szare mewy |
 
 ## Wrogowie: owady (Żabie Bagna i Czarne Moczary)
 
 | Owad | Jak walczy |
 |---|---|
 | komar | lata stadami i brzęczy zygzakiem; szykuje się (wykrzyknik i krótka czerwona linia), potem kąsa w szybkim doskoku |
-| ognista ważka | lata z daleka i pluje kulami ognia (od fali 14 trzema naraz); po strzale chwilę wisi w miejscu: wtedy ją dopadnijcie |
-| pająk | biegnie zygzakiem, unosi przednie odnóża (wykrzyknik) i zadaje serię 3 szybkich ciosów (od fali 16: 4) |
-| Bazyliszek (boss fali 16, 32…) | wielki jaszczur w złotej koronie, czeka w ciemnych ruinach. **Spojrzenie** (żółty stożek): kto w nim stoi, zamienia się w kamień i przez chwilę ledwo się rusza, więc uciekajcie z boku. **Ogon** (czerwony krąg): zmiata wszystkich dookoła. Pluje wachlarzem kul jadu, woła pająki i komary |
+| ognista ważka (Czarne Moczary) | lata z daleka i pluje kulami ognia (od poziomu Normalny trzema naraz); po strzale chwilę wisi w miejscu: wtedy ją dopadnijcie |
+| pająk | biegnie zygzakiem, unosi przednie odnóża (wykrzyknik) i zadaje serię 3 szybkich ciosów |
+| Bazyliszek (boss, Ruiny Bazyliszka) | wielki jaszczur w złotej koronie, czeka w ciemnych ruinach. **Spojrzenie** (żółty stożek): kto w nim stoi, zamienia się w kamień i przez chwilę ledwo się rusza, więc uciekajcie z boku. **Ogon** (czerwony krąg): zmiata wszystkich dookoła. Pluje wachlarzem kul jadu, woła pająki i komary |
 
-## Wrogowie: pustynia (Pustynne Piaski, Oaza, Kamienny Wąwóz)
+## Wrogowie: pustynia (Pustynne Piaski, Oaza, Jaskinia Skarbów)
 
 | Wróg | Uzbrojenie | Jak walczy |
 |---|---|---|
@@ -132,14 +135,34 @@ Postać wybiera się w menu gałką albo krzyżakiem w lewo/prawo. Dwoje dzieci 
 | wąż-łucznik | łuk, złota zbroja | strzela z daleka i chowa się za kamiennymi murkami |
 | krokodyl | partyzana | silny i wytrzymały; długi zamach (czerwony wycinek koła), potem szerokie cięcie daleko przed sobą |
 | żółw z katapultą | katapulta na kołach | trzyma się z daleka i kręci korbą; kamień leci łukiem w miejsce bohatera (czerwony krąg na ziemi: uciekajcie z niego!) |
+| Pradawny Wąż (boss, Jaskinia Skarbów) | ogon i jad | ogromny; trafić można w każdą część ciała. **Z bliska** zamiata ogonem dookoła (czerwony krąg: odskoczcie!). **Z daleka** pluje kulami jadu w zaznaczone miejsca, a tam zostają **trujące kałuże** na 8 sekund |
+
+## Wrogowie: bandyci (Jeleniowo)
+
+| Bandyta | Uzbrojenie | Jak walczy |
+|---|---|---|
+| wilk w czarnym płaszczu | miecz | zamach (wykrzyknik), potem cięcie |
+| opos w brązowym kapturze | dwa sztylety | szybki, biegnie zygzakiem i zadaje serię 3 ciosów |
+| ropucha w ciemnozielonym kapturze | kusza | strzela z daleka, potem ładuje kuszę; zawsze zostawia kołczan |
+
+## Wrogowie: daleka północ
+
+| Wróg | Uzbrojenie | Jak walczy |
+|---|---|---|
+| pingwin | biały miecz i tarcza | tarczą zatrzymuje część ciosów z przodu; na lodzie się nie ślizga |
+| leming | kostur | rzuca z daleka lodowe odłamki, które ranią i na chwilę spowalniają; zawsze zostawia kołczan |
+| renifer | wielki miecz dwuręczny | długi zamach, potem szerokie cięcie za 2 serca |
+| niedźwiedź polarny w zbroi | młot bojowy | uderza w ziemię w czerwonym kręgu za 2 serca |
+
+**Lodowy Smok**: zionie lodem (schowajcie się za lodowym kolcem), zrzuca sople i przelatuje na drugi koniec planszy (w locie nie da się go trafić, czerwony krąg pokazuje, gdzie wyląduje). Gdzie stąpa, zostaje ślizgawka. Zamrożony bohater nie może się ruszać, ale wciskając przyciski szybciej kruszy lód.
 
 ## Obrona króla (Hienowy Las, Złota Dolina)
 
 W tych krainach z bohaterami idzie **Król**. Nie ma broni: trzyma się blisko drużyny, a gdy potwory podchodzą, ucieka i woła „RATUNKU!”. Część potworów poluje właśnie na niego. Pasek **KRÓL** na górze pokazuje jego serca (10, każdy cios zabiera jedno). Jeśli król padnie, gra się kończy. Za ocalenie króla każdy dostaje +50 punktów.
 
-## Obrona zamku (fala 12, 28, 44…)
+## Obrona zamku (Zamek Jeleniowo)
 
-Raz na wyprawę zamiast bossa jest szturm na **Zamek Jeleniowo**. Przez cały ekran biegnie mur: bohaterowie stoją na górze, na dziedzińcu przy **fladze**, a wrogowie nadchodzą z dołu.
+Zamiast bossa jest tu szturm na **Zamek Jeleniowo**. Przez cały ekran biegnie mur: bohaterowie stoją na górze, na dziedzińcu przy **fladze**, a wrogowie nadchodzą z dołu.
 
 - Wrogowie chcą dojść do flagi. Każdy, kto przy niej stoi, zrywa ją po kawałku (pasek **FLAGA ZAMKU** na górze). Jak flaga spadnie do zera, zamek jest zdobyty i gra się kończy.
 - **Brama** w środku muru: siłacze (czerwone hieny, pelikany) i część wojowników ją rąbią. Rozbitą bramą może przejść każdy.
@@ -149,17 +172,21 @@ Raz na wyprawę zamiast bossa jest szturm na **Zamek Jeleniowo**. Przez cały ek
 
 ## Krainy
 
-Po każdej fali pojawia się **mapa wyprawy**: drużyna sama wybiera krainę (gałka w lewo / prawo) i rusza krzyżykiem. Zwykle idzie się do następnej, ale można przeskoczyć dalej albo wrócić.
-Wyprawa ma 16 fal:
+Od wersji 0.4 po krainach chodzi się na **mapie wyprawy**: gałka prowadzi drużynę drogami, X wchodzi do krainy.
+Wszystkie drogi są otwarte od początku. Im dalej od Królewskich Łąk, tym wrogowie są silniejsi i jest ich więcej („Siła wrogów” pod mapą).
 
-1. krainy hien: **Królewskie Łąki**, **Rzeczka Jeleniówka**, **Hienowy Las** (obrona króla), **Obóz Hien** (Sęp Czarnoksiężnik),
-2. krainy mew: **Mewie Skały**, **Statek**, **Złota Dolina** (obrona króla), **Krecie Wybrzeże** (Arcymewa),
-3. znów hieny i mewy razem: Łąki, Rzeczka, Obóz, a potem **Zamek Jeleniowo** (obrona zamku),
-4. krainy owadów: **Żabie Bagna**, **Czarne Moczary**, Hienowy Las (obrona króla) i **Ruiny Bazyliszka**,
-5. świnie: Obóz, **Pole Bitwy**, **Białe Drzewo** i **Ruiny Zamku** (Guziec Dwa Kły),
-6. pustynia: **Pustynne Piaski**, **Oaza**, **Kamienny Wąwóz** i znów Pustynne Piaski (Sęp Czarnoksiężnik).
+- **środek**: **Królewskie Łąki** — szkolenie: ruch, cios, strzał, unik, obrót i kilka słabych hien,
+- **w prawo (świnie i knury)**: **Kamienny Wąwóz** → **Droga na Zagórzu** → **Pole Bitwy** → **Białe Drzewo** → **Ruiny Zamku** (Guziec Dwa Kły),
+- **w dół (hieny)**: **Hienowy Las** (obrona króla) → **Złota Dolina** (obrona króla) → **Obóz Hien** (Sęp Czarnoksiężnik),
+- **z Hienowego Lasu w dół i na prawo (węże)**: **Pustynne Piaski** → **Oaza** → **Jaskinia Skarbów** (Pradawny Wąż),
+- **w górę (pająki i komary)**: **Żabie Bagna** → **Czarne Moczary** → **Ruiny Bazyliszka** (Bazyliszek),
+- **w lewo**: **Rzeczka Jeleniówka** (hieny) → **Mewie Skały** → **Statek** (abordaż: dwa statki połączone wąskimi kładkami) → **Krecie Wybrzeże** (Arcymewa),
+- **w lewo i trochę w górę**: **Jeleniowo** (bandyci w mieście) → **Zamek Jeleniowo** (obrona zamku).
+- **z Jeleniowa na północ, za góry**: **Jagódkowo** (na razie puste) → **Śnieżne Szczyty** → **Zimowy Las** → **Zamarznięte Jezioro** → **Lodowe Kolce** (boss: Lodowy Smok).
 
-Potem od nowa, coraz trudniej i za każdym razem z innym ułożeniem terenu.
+Przy każdej ukończonej krainie mapa pokazuje najwyższy poziom trudności, na którym ją ukończono (zapisuje się w przeglądarce).
+Po przegranej, po ukończeniu krainy i po przerwaniu jej w pauzie (Trójkąt) wraca się na mapę, z pełnym zdrowiem i strzałami.
+**Wrogów jest tyle razy więcej, ilu graczy** (boss zawsze jeden, ale z większą liczbą serc).
 
 - **drzewa, kamienie, beczki i maszty** blokują ruch i zatrzymują strzały oraz oszczepy,
 - **rzeka** mocno spowalnia (po moście idzie się normalnie),
@@ -172,16 +199,20 @@ Potem od nowa, coraz trudniej i za każdym razem z innym ułożeniem terenu.
 - **Czarne Moczary**: prawie wszędzie grzęzawisko, które spowalnia; normalnie chodzi się tylko po kilku suchych wyspach z drzewami i krzakami (owady latają i nic sobie z błota nie robią),
 - **Ruiny Bazyliszka**: podziemia z kolumnami i porozrzucanymi skarbami. Jest ciemno: widać tylko to, co oświetlają pochodnie bohaterów, a w ciemności świecą oczy bazyliszka. Skrzynie ze skarbem można rozbić (monety i serce albo kołczan).
 - **Białe Drzewo**: jest noc. Na łące płoną **płomienie, które parzą** (zabierają serce i odpychają): trzeba je omijać. Płomienie i płonące domy świecą w ciemności. Wrogów płomienie też parzą.
+- **Jeleniowo**: jedyna kraina większa niż ekran. Jest noc, a ulice oświetlają okna kamieniczek. Dwie ulice krzyżują się na środku, za domami są podwórka (wchodzi się bramami między kamieniczkami), a w prawej dolnej części jest park z fontanną. Trzeba przejść miasto i pokonać 14 band. Obraz idzie za drużyną, więc nikt nie może odejść dalej niż na szerokość ekranu. Plan miasta w rogu pokazuje bandy, a strzałka prowadzi do najbliższej. Domy zatrzymują strzały.
+- **Śnieżne Szczyty** i **Zimowy Las**: śnieżyca wieje w lewo. Kto idzie pod wiatr, idzie wolniej, i strzały pod wiatr też lecą wolniej (wrogom tak samo). W Szczytach drogę zagradzają ściany głazów z przejściami, w Lesie stoi dużo świerków. Zaspy spowalniają.
+- **Zamarznięte Jezioro**: na lodzie rozpędza się i hamuje powoli, a unik niesie daleko.
+- **Jagódkowo**: na razie puste; z prawej strony wychodzi się z powrotem na mapę.
 - **Pustynne Piaski**: **wydmy** spowalniają, ale nie blokują,
 - **Oaza**: jeziorko na środku spowalnia jak rzeka; dookoła piaszczysty brzeg i palmy, które blokują ruch i strzały,
-- **Kamienny Wąwóz**: u góry i u dołu skalne ściany; strzelcy chowają się za **kamiennymi murkami**, które blokują ruch i strzały bohaterów, ale da się je rozbić (są twardsze niż barykady).
+- **Kamienny Wąwóz**: u góry i u dołu skalne ściany; świnie i knury, a kilku wężów-łuczników chowa się za **kamiennymi murkami**, które blokują ruch i strzały bohaterów, ale da się je rozbić (są twardsze niż barykady).
 
 ## Muzyka
 
 Muzyka gra w tle (osobna w menu, w walce i przy bossie). **Kwadrat** w menu albo w pauzie (klawisz K) włącza/wyłącza muzykę.
 
 Powalony gracz może się powoli czołgać. Kolega podnosi go, stojąc obok przez chwilę.
-Po każdej pokonanej fali wszyscy wracają do gry. Co 4. fala jest wielka bitwa: Sęp, Arcymewa, obrona zamku albo Bazyliszek.
+Po każdej krainie wszyscy wracają do gry. Na końcu każdej drogi czeka boss, do którego co kilkanaście sekund przychodzą posiłki.
 
 ## Zmiany w grze
 
@@ -190,8 +221,8 @@ Po zmianie podbij numer w `index.html` (`game.js?v=18` itd.), żeby PS4 nie wzi�
 
 ## Nowe plansze i boss (wersja 18)
 
-- **Droga na Zagórzu** (fala 11): wóz z dwoma końmi jedzie przez gęsty las tylko wtedy, gdy ktoś na nim stoi. Trzeba dojechać do mety przed końcem czasu. Kto stoi na wozie, ma strzały bez końca (∞ przy sercach). Świnie z włóczniami i dzidami, knury z pałami i odyńce z morgenszternami atakują wóz i konie.
-- **Bitwa!** (fala 18): bohaterowie walczą razem z Lisim Legionem przeciw ogromnej hordzie świń (dwa razy więcej wrogów niż kiedyś). Rannego legionistę podnosi się, stojąc przy nim.
-- **Białe Drzewo** (fala 19): domy myszek płoną. Trzeba stanąć w drzwiach, wynieść myszkę i zanieść ją na bezpieczną łąkę. Trzeba uratować co najmniej połowę myszek.
-- **Guziec Dwa Kły** (boss, fala 20, Ruiny Zamku): bije olbrzymią maczugą (zamach i uderzenie w ziemię), rzuca kamieniami i woła świnie. Przed kamieniami można schować się za murami.
+- **Droga na Zagórzu**: wóz z dwoma końmi sam jedzie powoli przez gęsty las, a przyspiesza (trzy razy szybciej), gdy ktoś na nim stoi. Trzeba dojechać do mety przed końcem czasu. Kto stoi na wozie, ma strzały bez końca (∞ przy sercach). Świnie z włóczniami i dzidami, knury z pałami i odyńce z morgenszternami atakują wóz i konie.
+- **Bitwa!** (Pole Bitwy): każdy bohater prowadzi 3 lisich legionistów (z obwódką w jego kolorze), którzy idą za nim i atakują wrogów w pobliżu, przeciw ogromnej hordzie świń (dwa razy więcej wrogów niż kiedyś). Rannego legionistę może podnieść tylko jego bohater, stojąc przy nim.
+- **Białe Drzewo**: domy myszek płoną. Trzeba stanąć w drzwiach, wynieść myszkę i zanieść ją na bezpieczną łąkę. Trzeba uratować co najmniej połowę myszek.
+- **Guziec Dwa Kły** (boss, Ruiny Zamku): bije olbrzymią maczugą (zamach i uderzenie w ziemię), rzuca kamieniami i woła świnie. Przed kamieniami można schować się za murami.
 - Na mapie wyprawy zamiast kryształu widać twarz bossa.

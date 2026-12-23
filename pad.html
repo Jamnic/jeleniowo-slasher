@@ -14,7 +14,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<script src="config.js?v=24"></script>
+<script src="config.js?v=29"></script>
 <script>
 /*
  * Pad przez sieć: telefon, tablet albo drugi komputer steruje bohaterem w grze.
@@ -310,6 +310,7 @@
     for (i = 0; i < BTNS.length; i++) {
       var b = BTNS[i];
       if (!isTouch) continue;
+      if ((b.k === 'l2' || b.k === 'r2') && gstate !== 'lobby' && gstate !== 'map') continue; // trudność tylko w menu i na mapie
       var on = s[b.k], r = b.rr, q = r * 0.38;
       ctx.globalAlpha = on ? 0.9 : 0.6;
       circle(b.x, b.y, r, on ? 'rgba(255,255,255,0.35)' : 'rgba(20,20,28,0.55)', 'rgba(255,255,255,0.6)', 2.5);

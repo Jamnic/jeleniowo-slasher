@@ -52,7 +52,10 @@ var HEROES = [
     fur: '#e8e2da', dark: '#8a7e72', light: '#ffffff', whisk: 'rgba(80,60,60,0.7)' },
   { name: 'Wiewiór Piotrek', short: 'Piotrek', desc: 'toporek i mocny łuk', kind: 'squirrel', r: 13, top: 34, speed: 200,
     atkTime: 0.18, atkCd: 0.36, reach: 44, arc: 1.5, dmg: 1, kb: 100, style: 'swing', shot: { charge: 0.9, kind: 'arrow', spd: 640, dmg: 3, cd: 0.6, kb: 260, pierce: 2 },
-    fur: '#c0601e', dark: '#6e3208', light: '#f6dcb8', whisk: '#3a1a08' }
+    fur: '#c0601e', dark: '#6e3208', light: '#f6dcb8', whisk: '#3a1a08' },
+  { name: 'Maltańczyk Ferbi', short: 'Ferbi', desc: 'długa halabarda i kusza', kind: 'maltese', r: 14, top: 34, speed: 172,
+    atkTime: 0.28, atkCd: 0.56, reach: 88, arc: 1.7, dmg: 2, kb: 240, style: 'swing', shot: { charge: 1.0, kind: 'bolt', spd: 520, dmg: 1, cd: 0.7, kb: 160 },
+    fur: '#fbf8f2', dark: '#8f8678', light: '#ffffff', whisk: '#2b2622' }
 ];
 
 var ETYPES = {
@@ -83,15 +86,26 @@ var ETYPES = {
   snake:    { hp: 4,  speed: 72,  r: 14, mass: 1.1, dmg: 1, score: 25,  col: '#d9a520', contact: false, ai: 'blue' },    // wąż w złotej zbroi: szabla i tarcza
   snakebow: { hp: 3,  speed: 70,  r: 13, mass: 1,   dmg: 1, score: 25,  col: '#c99a1e', contact: false, ai: 'yellow' },  // wąż-łucznik: strzela zza murków
   croc:     { hp: 14, speed: 50,  r: 20, mass: 3.2, dmg: 2, score: 80,  col: '#4f7a3a', contact: false, ai: 'pelican' }, // krokodyl z partyzaną: tnie daleko
-  catapult: { hp: 10, speed: 30,  r: 22, mass: 8,   dmg: 1, score: 60,  col: '#6f9a52', contact: false }               // żółw z katapultą: kamienie z daleka
+  catapult: { hp: 10, speed: 30,  r: 22, mass: 8,   dmg: 1, score: 60,  col: '#6f9a52', contact: false },              // żółw z katapultą: kamienie z daleka
+  // Bandyci z Jeleniowa
+  wolf:     { hp: 4,  speed: 84,  r: 15, mass: 1.2, dmg: 1, score: 25,  col: '#5c626e', contact: false, ai: 'blue' },    // wilk w czarnym płaszczu: miecz
+  opossum:  { hp: 2,  speed: 112, r: 12, mass: 0.8, dmg: 1, score: 20,  col: '#b9a99a', contact: false, ai: 'spider' },  // opos w brązowym kapturze: dwa sztylety, seria ciosów
+  toad:     { hp: 3,  speed: 66,  r: 14, mass: 1.2, dmg: 1, score: 25,  col: '#5f8f3a', contact: false, ai: 'xbow' },    // ropucha w zielonym kapturze: kusza
+  serpent:  { hp: 40, speed: 62,  r: 34, mass: 18,  dmg: 2, score: 900, col: '#2f8f6a', contact: true, name: 'PRADAWNY WĄŻ' }, // boss: ogon z bliska, jad z daleka
+  // Zima na dalekiej północy
+  penguin:   { hp: 3,  speed: 82, r: 13, mass: 1,   dmg: 1, score: 25,  col: '#2b3a55', contact: false, ai: 'blue' },    // pingwin: biały miecz i tarcza
+  lemming:   { hp: 2,  speed: 72, r: 11, mass: 0.7, dmg: 1, score: 30,  col: '#c98a4a', contact: false, ai: 'xbow' },    // leming: czary lodu z daleka
+  reindeer:  { hp: 8,  speed: 60, r: 18, mass: 2.2, dmg: 2, score: 60,  col: '#8a6244', contact: false, ai: 'pelican' }, // renifer: wielki miecz dwuręczny, tnie daleko
+  polarbear: { hp: 15, speed: 52, r: 22, mass: 3.6, dmg: 2, score: 90,  col: '#eef3f6', contact: false, ai: 'red' },     // niedźwiedź polarny w zbroi: młot bojowy
+  icedragon: { hp: 40, speed: 58, r: 40, mass: 16,  dmg: 2, score: 1000, col: '#8fdcff', contact: true, fly: true, name: 'LODOWY SMOK' }, // boss: zamraża, zostawia ślizgawkę, przelatuje
+  dummy:    { hp: 3,  speed: 0,   r: 14, mass: 50,  dmg: 0, score: 5,   col: '#d9b45a', contact: false }               // strach na wróble (szkolenie)
 };
-function isBossType(t) { return t === 'boss' || t === 'archgull' || t === 'basilisk' || t === 'warthog'; }
+function isBossType(t) { return t === 'boss' || t === 'archgull' || t === 'basilisk' || t === 'warthog' || t === 'serpent' || t === 'icedragon'; }
 function aiOf(e) { var d = ETYPES[e.type]; return (d && d.ai) || e.type; } // świnie walczą jak hieny
-// Co 4. fala jest wielka bitwa, po kolei: Sęp Czarnoksiężnik, Arcymewa, obrona zamku, Bazyliszek, Guziec Dwa Kły
-function bossTypeFor(w) { return ['warthog', 'boss', 'archgull', 'castle', 'basilisk'][Math.floor(w / 4) % 5]; }
-function isCastle(w) { return isBoss(w) && bossTypeFor(w) === 'castle'; }
-var BOSS_NAMES = { boss: 'Sęp Czarnoksiężnik', archgull: 'Arcymewa', castle: 'Obrona Zamku', basilisk: 'Bazyliszek', warthog: 'Guziec Dwa Kły' };
+var BOSS_NAMES = { boss: 'Sęp Czarnoksiężnik', archgull: 'Arcymewa', castle: 'Obrona Zamku', basilisk: 'Bazyliszek', warthog: 'Guziec Dwa Kły', serpent: 'Pradawny Wąż', icedragon: 'Lodowy Smok' };
 var WATER_SLOW = 0.35, BUSH_SLOW = 0.55, RUBBLE_SLOW = 0.6; // spowolnienie w rzece, krzakach i na kamieniach
+var WIND_SLOW = 0.42, WIND_SHOT = 0.5; // śnieżyca: o ile zwalnia ten, kto idzie prosto pod wiatr, i strzała lecąca pod wiatr
+var ICE_GRIP = 1.7, CHILL_SLOW = 0.55, CHILL_TIME = 1.8; // lód: jak szybko buty łapią przyczepność; czar leminga spowalnia
 var DUNE_SLOW = 0.6, NET_SLOW = 0.4, NET_TIME = 2.2; // wydmy na pustyni; siatka gekona spowalnia na chwilę
 
 // ---------------------------------------------------------------------------
@@ -182,7 +196,7 @@ var hazards = []; // gejzery Arcymewy: najpierw ostrzeżenie, potem wybuch wody
 var wave = 0, waveState = '', waveTimer = 0, spawnQueue = [], spawnTimer = 0;
 var banner = { text: '', sub: '', t: 0 };
 var swingCounter = 0, overTimer = 0;
-var best = 0;
+var done = {}; // ukończone krainy: klucz krainy -> najwyższy poziom trudności, na którym ją ukończono
 
 function playerBySrc(id) { for (var i = 0; i < players.length; i++) if (players[i].src === id) return players[i]; return null; }
 function playerBySlot(slot) { for (var i = 0; i < players.length; i++) if (players[i].slot === slot) return players[i]; return null; }
@@ -205,6 +219,7 @@ function resetPlayer(p) {
   p.atkT = 0; p.atkCd = 0; p.spT = 0; p.spCd = 0; p.dashT = 0; p.dashCd = 0;
   p.dx = 0; p.dy = 0; p.kx = 0; p.ky = 0; p.inv = 0; p.walk = 0; p.swing = 0;
   p.score = 0; p.kills = 0; p.shotCd = 0; p.shotT = 0; p.charge = 0; p.ammo = MAXAMMO;
+  p.frozenT = 0; p.frostImm = 0; p.chillT = 0; p.ix = 0; p.iy = 0;
 }
 function addPlayer(srcId) {
   var slot = freeSlot();
@@ -212,6 +227,13 @@ function addPlayer(srcId) {
   var p = newPlayer(srcId, slot);
   players.push(p);
   players.sort(function (a, b) { return a.slot - b.slot; });
+  if (state === 'play' && waveState !== 'travel' && spawnQueue.length && players.length > 1) spawnQueue = scaleQueue(spawnQueue, players.length / (players.length - 1)); // więcej graczy = więcej wrogów
+  if (state === 'play' && land.town && players.length > 1) { // w mieście dochodzi do kolegi, a nie na skraj mapy
+    var pal = players[0] === p ? players[1] : players[0];
+    p.x = pal.x + 20; p.y = pal.y + 20; pushOut(p); clampToView(p);
+    if (town) for (var tg = 0; tg < town.gangs.length; tg++) if (!town.gangs[tg].out) town.gangs[tg].q = scaleQueue(town.gangs[tg].q, players.length / (players.length - 1));
+  }
+  if (state === 'play' && land.battle && (waveState !== 'travel' || travelBuilt)) makeSquad(p);
   SND.join();
   return p;
 }
@@ -240,48 +262,154 @@ function scaleQueue(q, k) { // mniej / więcej wrogów w kolejce (bossowie zosta
   for (i = 0; i < na; i++) out.splice(1 + Math.floor(Math.random() * out.length), 0, q[rest[Math.floor(Math.random() * rest.length)]]);
   return out;
 }
-function changeDiff(d) { // działa od razu: przelicza życie i szybkość wrogów na planszy i kolejkę fali
+// Trudność zmienia się tylko w menu i na mapie wyprawy, nigdy w trakcie krainy
+function canChangeDiff() { return state === 'lobby' || (state === 'play' && waveState === 'travel' && !travelGo); }
+function changeDiff(d) {
+  if (!canChangeDiff()) return;
   var nd = clamp(diff + d, 0, DIFF.length - 1);
   diffToast = 2;
   if (nd === diff) { SND.select(); return; }
-  var o = DIFF[diff], n = DIFF[nd], i;
   diff = nd;
   saveSetting('jeleniowo_diff', String(diff));
-  for (i = 0; i < enemies.length; i++) {
-    var e = enemies[i];
-    e.maxhp = Math.max(1, Math.round(e.maxhp * n.hp / o.hp));
-    e.hp = clamp(Math.round(e.hp * n.hp / o.hp), 1, e.maxhp);
-    e.speed *= n.spd / o.spd;
-  }
-  if (state === 'play' && spawnQueue.length) spawnQueue = scaleQueue(spawnQueue, n.n / o.n);
   SND.select();
 }
 function showBanner(text, sub, tip) { banner.text = text; banner.sub = sub || ''; banner.tip = tip || ''; banner.t = 2.6; }
 
-function startGame() {
-  enemies = []; projectiles = []; pickups = []; marks = []; heroShots = []; hazards = []; FX.clear();
-  for (var i = 0; i < players.length; i++) resetPlayer(players[i]);
-  wave = 0; castleLost = false; kingLost = false; king = null; cartLost = ''; villageLost = false;
-  setLand(1);
-  state = 'play';
-  nextWave();
+function clearField() {
+  enemies = []; projectiles = []; pickups = []; marks = []; heroShots = []; hazards = []; spawnQueue = []; FX.clear();
+  castleLost = false; kingLost = false; king = null; cartLost = ''; villageLost = false; tut = null;
 }
-function isBoss(w) { return w > 0 && w % 4 === 0; }
-function nextWave() {
-  wave++;
-  spawnQueue = buildWave(wave);
+function startGame() { // z menu: drużyna staje na mapie wyprawy przy Królewskich Łąkach
+  clearField();
+  wave = 1;
+  setLand(1);
+  for (var i = 0; i < players.length; i++) resetPlayer(players[i]);
+  state = 'play';
+  goToMap(1);
+}
+function goToMap(n) {
+  waveState = 'travel'; travelT = 0; travelBuilt = false; travelSel = travelFrom = n; travelPos = 1; travelHold = 0;
+  travelGo = false; travelWant = false; travelOutT = 0; travelDir = Math.PI / 2;
+}
+function leaveStage() { // przerwanie krainy albo przegrana: z powrotem na mapę
+  clearField();
+  for (var i = 0; i < players.length; i++) healPlayer(players[i]);
+  state = 'play';
+  goToMap(wave);
+}
+function healPlayer(p) { p.hp = MAXHP; p.ammo = MAXAMMO; p.down = false; p.revive = 0; p.stoneT = 0; p.netT = 0; p.poisonT = 0; p.frozenT = 0; p.frostImm = 0; p.chillT = 0; p.ix = 0; p.iy = 0; }
+function enterStage(n) { // buduje krainę n i ustawia w niej drużynę
+  clearField();
+  wave = n;
+  setLand(n);
+  for (var i = 0; i < players.length; i++) { healPlayer(players[i]); placeAtEntry(players[i]); players[i].inv = 1.5; }
+  moveCam(1);
+  if (land.battle) for (i = 0; i < players.length; i++) makeSquad(players[i]);
+}
+function beginStage() { // wrogowie ruszają
+  tut = land.tutorial ? makeTut() : null;
+  spawnQueue = tut ? [] : buildWave(wave);
   waveState = 'intro';
   waveTimer = 2.0;
   spawnTimer = 0;
-  king = (landDef(wave).king && !isBoss(wave)) ? makeKing() : null;
-  if (king) showBanner('OBRONA KRÓLA!', land.name, 'Król nie ma broni — chrońcie go przed potworami!');
-  else if (cart) showBanner('W DROGĘ!', land.name, 'Wsiadajcie na wóz — jedzie tylko, gdy ktoś na nim stoi!');
-  else if (allies.length) showBanner('BITWA!', land.name, 'Pomóżcie Lisiemu Legionowi! Podnoście rannych legionistów.');
+  bossT = rand(8, 11);
+  king = (land.king && !isBoss(wave)) ? makeKing() : null;
+  town = land.town ? makeTown(spawnQueue) : null;
+  if (town) spawnQueue = [];
+  if (land.quiet) showBanner('JAGÓDKOWO', 'Spokojna wioska na końcu łąk', 'Wyjdźcie z prawej strony, żeby wrócić na mapę.');
+  else if (tut) showBanner('SZKOLENIE', land.name, land.tip);
+  else if (town) showBanner('BANDYCI W MIEŚCIE!', land.name, 'Chodźcie po uliczkach i pokonajcie wszystkie bandy!');
+  else if (king) showBanner('OBRONA KRÓLA!', land.name, 'Król nie ma broni — chrońcie go przed potworami!');
+  else if (cart) showBanner('W DROGĘ!', land.name, 'Wsiadajcie na wóz — wtedy jedzie szybciej!');
+  else if (allies.length) showBanner('BITWA!', land.name, 'Każdy prowadzi 3 legionistów. Swoich rannych podnosicie sami!');
   else if (village) showBanner('POŻAR!', land.name, 'Wejdźcie do płonących domów i wynieście myszki na łąkę!');
   else if (isCastle(wave)) showBanner('OBRONA ZAMKU!', land.name, 'Nie dajcie zabrać flagi! Zrzucajcie drabiny!');
   else if (isBoss(wave)) showBanner('BOSS!', land.name, BOSS_NAMES[bossTypeFor(wave)] + ' nadchodzi!');
-  else showBanner('FALA ' + wave, land.name, land.tip);
+  else showBanner(land.name.toUpperCase(), DIFF[diff].name, land.tip);
   SND.wave();
+}
+function markDone() { // zapamiętuje najwyższy poziom trudności, na którym ukończono krainę
+  var k = STAGES[wave].key;
+  if (done[k] === undefined || done[k] < diff) done[k] = diff;
+  saveSetting('jeleniowo_done', JSON.stringify(done));
+}
+function loadDone(s) { // z localStorage; złe dane pomija
+  var o = null, i;
+  try { o = JSON.parse(s); } catch (e) {}
+  if (!o || typeof o !== 'object') return;
+  for (i = 1; i < STAGES.length; i++) { var v = o[STAGES[i].key]; if (typeof v === 'number' && v % 1 === 0 && v >= 0 && v < DIFF.length) done[STAGES[i].key] = v; }
+}
+function stageCount() { var n = 0; for (var i = 1; i < STAGES.length; i++) if (!STAGES[i].L.quiet) n++; return n; } // ile krain da się ukończyć
+function doneCount() { var n = 0; for (var i = 1; i < STAGES.length; i++) if (done[STAGES[i].key] !== undefined) n++; return n; }
+
+// --- szkolenie na Królewskich Łąkach: każdy bohater po kolei ćwiczy ruch, cios, strzał, unik i obrót, potem kilka hien
+var tut = null; // { step, t, ok: { slot: true } }
+var TUT = ['move', 'atk', 'shot', 'dash', 'sp', 'fight'];
+function makeTut() { return { step: 0, t: 0, ok: {} }; }
+function tutDone(p, k, dt) {
+  if (k === 'move') { p.tutMove = (tut.t < 0.05 ? 0 : (p.tutMove || 0)) + (p.moving ? dt : 0); return p.tutMove > 0.8; }
+  if (k === 'atk') return p.kills > (p.tutKills || 0) || (tut.t > 4 && p.atkT > 0);
+  if (k === 'shot') return p.shotT > 0;
+  if (k === 'dash') return p.dashT > 0;
+  return p.spT > 0;
+}
+function updateTut(dt) {
+  var k = TUT[tut.step], i, n = 0;
+  if (k === 'fight') return;
+  if (k === 'atk' || k === 'shot') { // strachy na wróble do ćwiczeń
+    if (tut.t === 0) for (i = 0; i < players.length; i++) players[i].tutKills = players[i].kills;
+    if (enemies.length + marks.length < players.length) {
+      var a = rand(0, Math.PI * 2), d = rand(20, 130);
+      var x = clamp(ARENA.x0 + 480 + Math.cos(a) * d, ARENA.x0 + 40, ARENA.x1 - 40), y = clamp((ARENA.y0 + ARENA.y1) / 2 + Math.sin(a) * d, ARENA.y0 + 40, ARENA.y1 - 40);
+      if (!blockedAt(x, y, 16) && !tooClose(x, y, 50)) marks.push({ x: x, y: y, type: 'dummy', t: 0.4, max: 0.4 });
+    }
+  }
+  for (i = 0; i < players.length; i++) {
+    var p = players[i];
+    p.ammo = MAXAMMO;
+    if (!tut.ok[p.slot] && tutDone(p, k, dt)) { tut.ok[p.slot] = true; addText(p.x, p.y - p.hero.top - 14, 'Dobrze!', '#7dffb0', 18); SND.heart(); }
+    if (tut.ok[p.slot]) n++;
+  }
+  tut.t += dt;
+  if (n && (n === players.length || tut.t > 20)) { // ktoś odszedł od pada: po 20 s idziemy dalej bez niego
+    tut.step++; tut.t = 0; tut.ok = {};
+    if (TUT[tut.step] === 'dash') { for (i = 0; i < enemies.length; i++) burst(enemies[i].x, enemies[i].y, 10, '#d9b45a', 140); enemies = []; marks = []; }
+    if (TUT[tut.step] === 'fight') { spawnQueue = scaleQueue(['grey', 'grey', 'grey', 'blue'], players.length); spawnTimer = 1.5; }
+    SND.select();
+  }
+}
+// Mapa wyprawy: z krainy travelSel w stronę (mx, my) — numer sąsiedniej krainy najbliżej tego kierunku albo 0
+function mapNeighbor(n, mx, my) {
+  var bestN = 0, bd = 0.55, m = Math.sqrt(mx * mx + my * my) || 1, L = stageLinks(n);
+  for (var i = 0; i < L.length; i++) {
+    var dx = STAGES[L[i]].x - STAGES[n].x, dy = STAGES[L[i]].y - STAGES[n].y, c = (dx * mx + dy * my) / m / Math.sqrt(dx * dx + dy * dy);
+    if (c > bd) { bd = c; bestN = L[i]; }
+  }
+  return bestN;
+}
+function updateMap(dt, fresh) {
+  var mx = 0, my = 0;
+  eachSource(function (s) {
+    if (s.isPad && !playerBySrc(s.id)) return; // pad bez bohatera tylko dołącza
+    if (s.mx * s.mx + s.my * s.my > 0.36) { mx = s.mx; my = s.my; }
+    if (pressed(s, 'atk') && playerBySrc(s.id) && fresh.indexOf(s.id) < 0) travelWant = true; // X, którym ktoś dołączył, jeszcze nie rusza
+  });
+  if (travelPos < 1) {
+    var a = STAGES[travelFrom], b = STAGES[travelSel];
+    travelPos = Math.min(1, travelPos + dt * 260 / Math.sqrt(dist2(a.x, a.y, b.x, b.y)));
+    if (travelPos >= 1) { travelHold = -0.2; travelDir = Math.PI / 2; }
+  } else if (mx || my) { // chwila zwłoki, żeby dało się wcisnąć dwa klawisze naraz (na ukos)
+    travelHold += dt;
+    if (travelHold >= 0.1) {
+      var nb = mapNeighbor(travelSel, mx, my);
+      if (nb) {
+        travelFrom = travelSel; travelSel = nb; travelPos = 0; travelHold = 0; travelWant = false;
+        travelDir = Math.atan2(STAGES[nb].y - STAGES[travelFrom].y, STAGES[nb].x - STAGES[travelFrom].x);
+        SND.select();
+      }
+    }
+  } else travelHold = 0;
+  if (travelWant && travelPos >= 1) { travelGo = true; travelOutT = 0; SND.wave(); }
 }
 function pickWeighted(pool) {
   var sum = 0, i;
@@ -296,15 +424,33 @@ var GULL_OF = { grey: 'gull', blue: 'flamingo', yellow: 'xbow', red: 'pelican' }
 var INSECT_OF = { grey: 'mosquito', blue: 'spider', yellow: 'dragonfly', red: 'spider' };
 // Na pustyni: gekony z siatkami, węże w złotych zbrojach (szabla i tarcza albo łuk), krokodyle z partyzanami
 var DESERT_OF = { grey: 'gecko', blue: 'snake', yellow: 'snakebow', red: 'croc' };
-function buildWave(n) { return scaleQueue(buildWaveBase(n), DIFF[diff].n); }
+// Na dalekiej północy: pingwiny, lemingi, renifery i niedźwiedzie polarne
+var ICE_POOL = [['penguin', 4.2], ['lemming', 2], ['reindeer', 1.4], ['polarbear', 1]];
+// Wrogów jest tyle razy więcej, ilu jest graczy (boss zawsze jeden)
+function buildWave(n) { return scaleQueue(buildWaveBase(n), DIFF[diff].n * Math.max(1, players.length)); }
+// Żołnierze bossów: kilku na początku walki, a potem co jakiś czas przychodzą posiłki
+var BOSS_SOLDIERS = { boss: ['grey', 'blue', 'yellow'], archgull: ['gull', 'xbow', 'flamingo'], basilisk: ['mosquito', 'spider', 'dragonfly'], warthog: ['pig', 'boar', 'spearpig'], serpent: ['gecko', 'snake', 'snakebow'], icedragon: ['penguin', 'lemming', 'reindeer'] };
+var bossT = 0; // za ile sekund następne posiłki
+function updateBossSoldiers(dt) {
+  var b = null, n = 0, i;
+  for (i = 0; i < enemies.length; i++) { if (isBossType(enemies[i].type)) { if (!enemies[i].dead) b = enemies[i]; } else n++; }
+  if (!b) return;
+  bossT -= dt;
+  if (bossT > 0) return;
+  if (n + marks.length + spawnQueue.length >= 2 * players.length) { bossT = 2; return; } // najpierw pokonajcie poprzednich
+  var k = Math.max(1, Math.round(2 * DIFF[diff].n)) * players.length, S = BOSS_SOLDIERS[b.type];
+  for (i = 0; i < k; i++) spawnQueue.push(S[Math.floor(Math.random() * S.length)]);
+  bossT = rand(14, 20);
+  addText(b.x, b.y - b.r - 40, 'DO MNIE, ŻOŁNIERZE!', '#ffb09a', 18); SND.spell();
+}
 function buildWaveBase(n) {
-  var np = Math.max(1, players.length), q = [], i, k;
-  var L = landDef(n);
+  var q = [], i, k, L = landDef(n), pw = STAGES[n].lvl; // pw = siła krainy: rośnie z odległością od Królewskich Łąk
+  if (L.quiet) return q; // Jagódkowo: na razie nikogo tu nie ma
   if (isCastle(n)) { // szturm na zamek: dużo wrogów, hieny i mewy razem
-    var cc = 6 + Math.floor(n / 3) + np * 3;
+    var cc = 9 + Math.floor(pw / 3);
     for (i = 0; i < cc; i++) {
       var ct = pickWeighted([['blue', 3], ['grey', 2.5], ['yellow', 1.2], ['red', 0.9]]);
-      var cg = n > 8 && Math.random() < 0.5;
+      var cg = Math.random() < 0.5;
       for (k = 0; k < (ct === 'grey' ? 2 : 1); k++) q.push(cg ? GULL_OF[ct] : ct);
     }
     return q;
@@ -312,43 +458,45 @@ function buildWaveBase(n) {
   if (isBoss(n)) {
     var bt = bossTypeFor(n);
     q.push(bt);
-    for (i = 0; i < 2 + np; i++) {
-      if (bt === 'archgull') q.push(i % 2 ? 'xbow' : 'gull');
-      else if (bt === 'basilisk') q.push(i % 2 ? 'spider' : 'mosquito');
-      else if (bt === 'warthog') q.push(i % 2 ? 'boar' : 'pig');
-      else q.push(n >= 8 ? 'blue' : 'grey');
+    for (i = 0; i < 3; i++) {
+      q.push(BOSS_SOLDIERS[bt][i % 2]);
     }
     return q;
   }
-  var count = 2 + n * 2 + (np - 1) * 2;
-  if (L.battle) count = (16 + n + np * 4) * 2; // bitwa: bardzo dużo wrogów
+  if (L.town) { // Jeleniowo: bandy na ulicach, podwórkach i w parku
+    for (i = 0; i < 18 + pw * 3; i++) q.push(pickWeighted([['wolf', 3], ['opossum', 2.6], ['toad', 2]]));
+    return q;
+  }
+  var count = 2 + pw * 2;
+  if (L.battle) count = (20 + pw) * 2; // bitwa: bardzo dużo wrogów
   if (L.calm) count = Math.ceil(count * 0.7); // Złota Dolina: spokojniej
   for (i = 0; i < count; i++) {
     var pool = [['blue', 3], ['grey', 2]];
-    if (n >= 2) pool.push(['yellow', L.shooters ? 4 : 1.5]); // w wąwozie dużo strzelców
-    if (n >= 4) pool.push(['red', 0.6 + n * 0.05]);
+    if (pw >= 2) pool.push(['yellow', 1.5]);
+    if (pw >= 5) pool.push(['red', 0.6 + pw * 0.05]);
     var t = pickWeighted(pool);
+    if (L.ice) { q.push(pickWeighted(ICE_POOL)); continue; }
+    if (L.shooters && Math.random() < 0.15) { q.push('snakebow'); continue; } // w wąwozie: kilku strzelców za murkami
     if (L.pigs) { var pg = randomPig(); q.push(pg); if (pg === 'pig') q.push('pig'); continue; } // świnie chodzą parami
     if (L.desert) { for (k = 0; k < (t === 'grey' ? 3 : 1); k++) q.push(DESERT_OF[t]); continue; } // gekony w stadach
-    var gulls = !!L.gulls;
-    if (n > 8 && Math.random() < 0.25) gulls = !gulls; // od drugiej wyprawy hieny i mewy trochę się mieszają
-    var pack = t === 'grey' ? (n >= 3 ? 3 : 2) : 1; // szare chodzą (i latają) stadami
-    var bugs = !gulls && INSECT_OF[t] && (L.bugs || (n > 16 && Math.random() < 0.2));
-    for (k = 0; k < pack; k++) q.push(gulls ? GULL_OF[t] : (bugs ? INSECT_OF[t] : t));
+    if (L.bugs && t === 'yellow' && !L.dragons) t = 'blue'; // Żabie Bagna: same pająki i komary
+    var pack = t === 'grey' ? (pw >= 3 ? 3 : 2) : 1; // szare chodzą (i latają) stadami
+    for (k = 0; k < pack; k++) q.push(L.gulls ? GULL_OF[t] : (L.bugs ? INSECT_OF[t] : t));
   }
-  var nc = L.catapults ? L.catapults + Math.floor(np / 2) : 0; // katapulty z żółwiami: rozłożone na całą falę
+  var nc = L.catapults ? L.catapults : 0; // katapulty z żółwiami: rozłożone na całą falę
   for (i = 0; i < nc; i++) q.splice(Math.floor(q.length * (i + 0.5) / nc), 0, 'catapult');
   return q;
 }
 
 function makeEnemy(type, x, y) {
   var d = ETYPES[type];
-  var hp = Math.ceil(d.hp * (1 + (wave - 1) * 0.07));
-  if (isBossType(type)) hp = 30 + players.length * 15 + wave * 3;
+  var hp = Math.ceil(d.hp * (1 + (lvl() - 1) * 0.07));
+  if (isBossType(type)) hp = 30 + players.length * 15 + lvl() * 3;
+  if (type === 'dummy') hp = 3;
   hp = Math.max(1, Math.round(hp * DIFF[diff].hp));
   var en = {
     id: nextId++, type: type, x: x, y: y, r: d.r, hp: hp, maxhp: hp, mass: d.mass, dmg: d.dmg, score: d.score,
-    speed: d.speed * (1 + Math.min(0.4, (wave - 1) * 0.02)) * DIFF[diff].spd,
+    speed: d.speed * (1 + Math.min(0.4, (lvl() - 1) * 0.02)) * DIFF[diff].spd,
     kx: 0, ky: 0, flash: 0, t: rand(0, 10), cd: rand(1, 3), mode: 'walk', modeT: 0, cx: 0, cy: 0,
     hits: {}, spawnT: 0.3, atkN: 0, dead: false, contact: d.contact, face: rand(0, Math.PI * 2),
     hasSpear: (d.ai || type) === 'grey', cover: null, blockT: 0, slideDir: 1, fly: !!d.fly, diveHit: [], orbit: Math.random() < 0.5 ? -1 : 1
@@ -373,6 +521,9 @@ function spawnPoint() {
       if (cr < 0.5) { x = ARENA.x1 - 18; y = rand(ARENA.y0 + 30, ARENA.y1 - 30); }
       else if (cr < (cart ? 0.85 : 1)) { x = rand(W / 2, ARENA.x1 - 30); y = Math.random() < 0.5 ? ARENA.y0 + 18 : ARENA.y1 - 18; }
       else { x = ARENA.x0 + 18; y = rand(ARENA.y0 + 30, ARENA.y1 - 30); }
+    } else if (land.boarding) { // większość wychodzi na pokład wrogiego statku, część wskakuje na koniec naszego
+      if (Math.random() < 0.8) { x = rand(ARENA.x0 + 20, ARENA.x1 - 20); y = rand(SHIPS.y1 + 40, ARENA.y1 - 18); }
+      else { x = ARENA.x1 - 18; y = rand(ARENA.y0 + 20, SHIPS.y0 - 30); }
     } else if (castle) { // pod zamkiem: z dołu albo z boków, zawsze przed murem
       if (side < 2) { x = rand(ARENA.x0 + 20, ARENA.x1 - 20); y = ARENA.y1 - 18; }
       else { x = side === 2 ? ARENA.x0 + 18 : ARENA.x1 - 18; y = rand(castle.y1 + 50, ARENA.y1 - 20); }
@@ -441,10 +592,45 @@ function hurtPlayer(p, dmg, fx, fy) {
   burst(p.x, p.y, 8, p.col.main, 160);
   SND.hurt();
   if (p.hp <= 0) {
-    p.hp = 0; p.down = true; p.revive = 0; p.atkT = 0; p.spT = 0; p.dashT = 0;
+    p.hp = 0; p.down = true; p.revive = 0; p.atkT = 0; p.spT = 0; p.dashT = 0; p.frozenT = 0; p.chillT = 0;
     addText(p.x, p.y - 30, 'POMOCY!', '#ff6b6b', 18);
     SND.down();
   }
+}
+
+// Lodowy czar: rani, a potem zamraża (freeze > 0: na tyle sekund) albo tylko spowalnia
+function iceHit(p, dmg, fx, fy, freeze) {
+  if (p.king || p.cartPart || p.ally || p.npc) { hurtPlayer(p, dmg, fx, fy); return; }
+  if (p.down || p.inv > 0 || p.dashT > 0) return;
+  hurtPlayer(p, dmg, fx, fy);
+  if (p.down) return;
+  if (!freeze) { p.chillT = CHILL_TIME; addText(p.x, p.y - 46, 'ZIMNO!', '#bfeaff', 14); return; }
+  if (p.frostImm > 0) return; // dopiero co odmarzł
+  p.frozenT = freeze; p.frostImm = freeze + 3; p.atkT = 0; p.spT = 0;
+  addText(p.x, p.y - 46, 'ZAMROŻONY!', '#bfeaff', 16); SND.ping();
+}
+// Śnieżyca (land.wind): pod wiatr idzie się i strzela wolniej, z wiatrem i w bok normalnie
+function windSlow(dx, dy, k) {
+  if (!land.wind) return 1;
+  var m = Math.sqrt(dx * dx + dy * dy);
+  if (m < 0.01) return 1;
+  var c = -(dx * land.wind[0] + dy * land.wind[1]) / m;
+  return c > 0 ? 1 - k * c : 1;
+}
+function iceFloor(x, y, rx) { // ślizgawka po Lodowym Smoku
+  for (var i = 0; i < pools.length; i++) if (pools[i].ice && pools[i].life && dist2(x, y, pools[i].x, pools[i].y) < 34 * 34) { pools[i].life = Math.max(pools[i].life, ICE_LIFE - 1); pools[i].rx = Math.max(pools[i].rx, rx); pools[i].ry = pools[i].rx * 0.62; return; }
+  pools.push({ x: x, y: y, rx: rx, ry: rx * 0.62, ice: true, life: ICE_LIFE, max: ICE_LIFE });
+  if (pools.length > 24) pools.shift();
+}
+function spikeBetween(ax, ay, bx, by) { // za lodowym kolcem można się schować przed oddechem smoka
+  var dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1;
+  for (var i = 0; i < obstacles.length; i++) {
+    var o = obstacles[i];
+    if (o.kind !== 'icespike') continue;
+    var q = ((o.x - ax) * dx + (o.y - ay) * dy) / l2;
+    if (q > 0.1 && q < 1 && dist2(o.x, o.y, ax + dx * q, ay + dy * q) < o.r * o.r) return true;
+  }
+  return false;
 }
 
 function autoAim(p, range, cone) {
@@ -454,6 +640,7 @@ function autoAim(p, range, cone) {
     var e = enemies[i];
     var d = dist2(p.x, p.y, e.x, e.y);
     if (d < bd) {
+      if (land.town && !seeInTown(p.x, p.y, e.x, e.y)) continue; // za domem
       var a = Math.atan2(e.y - p.y, e.x - p.x);
       if (!e.dead && e.spawnT <= 0 && Math.abs(angDiff(a, p.face)) < cone) { bd = d; bestA = a; }
     }
@@ -469,6 +656,13 @@ function updatePlayer(p, dt) {
   p.dashCd = Math.max(0, p.dashCd - dt); p.inv = Math.max(0, p.inv - dt);
   p.shotCd = Math.max(0, (p.shotCd || 0) - dt); p.shotT = Math.max(0, (p.shotT || 0) - dt); p.stoneT = Math.max(0, (p.stoneT || 0) - dt);
   p.netT = Math.max(0, (p.netT || 0) - dt);
+  p.chillT = Math.max(0, (p.chillT || 0) - dt); p.frostImm = Math.max(0, (p.frostImm || 0) - dt);
+  if (p.frozenT > 0) { // zamrożony: nic nie może, ale wciskając przyciski szybciej kruszy lód
+    if (pressed(inp, 'atk') || pressed(inp, 'sp') || pressed(inp, 'dash') || pressed(inp, 'shot')) { p.frozenT -= 0.18; burst(p.x, p.y - 10, 4, '#d8f4ff', 110, 3); }
+    p.frozenT = Math.max(0, p.frozenT - dt);
+    if (p.frozenT <= 0) { burst(p.x, p.y - 8, 18, '#bfeaff', 200, 5); SND.block(); }
+    inp = NULL_SRC;
+  }
 
   var mx = inp.mx, my = inp.my;
   var moving = (mx * mx + my * my) > 0.04;
@@ -479,6 +673,7 @@ function updatePlayer(p, dt) {
     p.x += mx * 45 * dt; p.y += (my * 45 + seaDrift(p.x, p.y)) * dt;
     clampToArena(p);
     pushOut(p);
+    clampToView(p);
     return;
   }
 
@@ -486,14 +681,21 @@ function updatePlayer(p, dt) {
     p.dashT -= dt;
     var dsp = DASH_SPEED * Math.min(1, slow + 0.2);
     p.x += p.dx * dsp * dt; p.y += p.dy * dsp * dt;
+    p.ix = p.dx * dsp * 0.6; p.iy = p.dy * dsp * 0.6; // po uniku na lodzie jedzie się dalej
     addParticle({ x: p.x, y: p.y, vx: 0, vy: 0, life: 0.25, max: 0.25, col: p.col.light, size: 6 });
   } else {
-    var sp = p.hero.speed * (p.atkT > 0 ? 0.6 : 1) * (p.spT > 0 ? 0.75 : 1) * (p.stoneT > 0 ? 0.25 : 1) * (p.netT > 0 ? NET_SLOW : 1) * slow;
+    var sp = p.hero.speed * (p.atkT > 0 ? 0.6 : 1) * (p.spT > 0 ? 0.75 : 1) * (p.stoneT > 0 ? 0.25 : 1) * (p.netT > 0 ? NET_SLOW : 1) * (p.chillT > 0 ? CHILL_SLOW : 1) * slow * windSlow(mx, my, WIND_SLOW);
     if (moving && ter && Math.random() < dt * 10) terrainPuff(ter, p.x, p.y + p.r * 0.6);
-    p.x += (mx * sp + p.kx) * dt; p.y += (my * sp + p.ky) * dt;
+    if (ter === 'ice') { // ślizgawka: rozpędza się i hamuje powoli
+      var gk = Math.min(1, dt * ICE_GRIP);
+      p.ix += (mx * sp * 1.2 - p.ix) * gk; p.iy += (my * sp * 1.2 - p.iy) * gk;
+    } else { p.ix = mx * sp; p.iy = my * sp; }
+    p.x += (p.ix + p.kx) * dt; p.y += (p.iy + p.ky) * dt;
   }
   p.y += seaDrift(p.x, p.y) * dt; // fale na wybrzeżu spychają i wciągają
-  p.kx -= p.kx * Math.min(1, dt * 10); p.ky -= p.ky * Math.min(1, dt * 10);
+  var pkd = Math.min(1, dt * (ter === 'ice' ? 4 : 10));
+  p.kx -= p.kx * pkd; p.ky -= p.ky * pkd;
+  p.moving = moving;
   if (moving) p.walk += dt * 14;
 
   // Kierunek patrzenia: prawa gałka, a jak nie — kierunek ruchu
@@ -538,6 +740,7 @@ function updatePlayer(p, dt) {
   }
   clampToArena(p);
   pushOut(p);
+  clampToView(p);
   if (ter === 'fire') { // płomień parzy i odpycha
     var fz = fireAt(p.x, p.y);
     if (fz && p.inv <= 0 && p.dashT <= 0) { addText(p.x, p.y - 34, 'PARZY!', '#ffb050', 15); hurtPlayer(p, 1, fz.x, fz.y); }
@@ -579,7 +782,8 @@ function shakeFruit(t) { // owoc spada z drzewa i leczy jak serce
 function updateHeroShots(dt) {
   for (var i = heroShots.length - 1; i >= 0; i--) {
     var hs = heroShots[i], j;
-    hs.x += hs.vx * dt; hs.y += hs.vy * dt; hs.life -= dt; hs.rot += dt * 22;
+    var hw = windSlow(hs.vx, hs.vy, WIND_SHOT);
+    hs.x += hs.vx * dt * hw; hs.y += hs.vy * dt * hw; hs.life -= dt; hs.rot += dt * 22;
     var gone = hs.life <= 0 || hs.x < ARENA.x0 || hs.x > ARENA.x1 || hs.y < ARENA.y0 || hs.y > ARENA.y1;
     var blk = gone ? null : projectileBlocked(hs);
     if (blk) {
@@ -596,9 +800,9 @@ function updateHeroShots(dt) {
     if (!gone) {
       for (j = 0; j < enemies.length; j++) {
         var e = enemies[j];
-        if (e.dead || e.spawnT > 0 || hs.hit.indexOf(e) >= 0) continue;
-        var rr = hs.r + e.r;
-        if (dist2(hs.x, hs.y, e.x, e.y) < rr * rr) {
+        if (e.dead || e.air || e.spawnT > 0 || hs.hit.indexOf(e) >= 0) continue; // air: smok w locie
+        var hp0 = e.body ? nearPart(e, hs.x, hs.y) : e, rr = hs.r + hp0.r;
+        if (dist2(hs.x, hs.y, hp0.x, hp0.y) < rr * rr) {
           hs.hit.push(e);
           damageEnemy(e, hs.dmg, hs.x - hs.vx * 0.05, hs.y - hs.vy * 0.05, hs.kb, hs.p);
           if (hs.splash) fireSplash(hs, e);
@@ -627,10 +831,11 @@ function playerHits(p) {
   var i;
   for (i = 0; i < enemies.length; i++) {
     var e = enemies[i];
-    if (e.dead || e.spawnT > 0 || e.hits[p.slot] === p.swing) continue;
-    var dx = e.x - p.x, dy = e.y - p.y, d = Math.sqrt(dx * dx + dy * dy);
-    if (d > reach + e.r) continue;
-    if (!full && d > p.r + e.r + 2 && Math.abs(angDiff(Math.atan2(dy, dx), p.face)) > arc / 2 + 0.25) continue;
+    if (e.dead || e.air || e.spawnT > 0 || e.hits[p.slot] === p.swing) continue;
+    var part = e.body ? nearPart(e, p.x, p.y) : e;
+    var dx = part.x - p.x, dy = part.y - p.y, d = Math.sqrt(dx * dx + dy * dy);
+    if (d > reach + part.r) continue;
+    if (!full && d > p.r + part.r + 2 && Math.abs(angDiff(Math.atan2(dy, dx), p.face)) > arc / 2 + 0.25) continue;
     e.hits[p.slot] = p.swing;
     damageEnemy(e, dmg, p.x, p.y, kb, p);
   }
@@ -685,7 +890,7 @@ function playerHits(p) {
 
 function damageEnemy(e, dmg, fx, fy, kb, p) {
   // wąż w złotej zbroi zasłania się tarczą przed ciosami z przodu (ale nie w trakcie własnego cięcia)
-  if (e.type === 'snake' && e.mode !== 'strike' && p && Math.abs(angDiff(Math.atan2(fy - e.y, fx - e.x), e.face)) < 1.1 && Math.random() < SHIELD_SNAKE) {
+  if ((e.type === 'snake' || e.type === 'penguin') && e.mode !== 'strike' && p && Math.abs(angDiff(Math.atan2(fy - e.y, fx - e.x), e.face)) < 1.1 && Math.random() < SHIELD_SNAKE) {
     var ba = Math.atan2(e.y - fy, e.x - fx);
     e.kx += Math.cos(ba) * kb * 0.4 / e.mass; e.ky += Math.sin(ba) * kb * 0.4 / e.mass;
     e.blockFx = 0.25; burst((e.x + fx) / 2, (e.y + fy) / 2, 6, '#ffe58a', 130); addText(e.x, e.y - e.r - 14, 'BLOK', '#ffe066', 13); SND.block();
@@ -724,7 +929,7 @@ function killEnemy(e, p) {
     projectiles = [];
     hazards = [];
   } else {
-    if (e.type === 'yellow' || e.type === 'xbow' || e.type === 'dragonfly' || e.type === 'snakebow' || ((e.type === 'grey' || e.type === 'pig' || e.type === 'gull' || e.type === 'mosquito' || e.type === 'gecko') && Math.random() < 0.35)) dropPickup(e.x, e.y, 'ammo');
+    if (e.type === 'yellow' || e.type === 'xbow' || e.type === 'toad' || e.type === 'dragonfly' || e.type === 'snakebow' || e.type === 'lemming' || ((e.type === 'grey' || e.type === 'pig' || e.type === 'gull' || e.type === 'mosquito' || e.type === 'gecko' || e.type === 'opossum') && Math.random() < 0.35)) dropPickup(e.x, e.y, 'ammo');
     var r = Math.random();
     if (r < 0.10) dropPickup(e.x, e.y, 'heart');
     else if (r < 0.45) dropPickup(e.x, e.y, 'coin');
@@ -808,6 +1013,7 @@ function pickCover() {
 function archerSpot(e, tgt) {
   var b = e.cover;
   if (!b || b.hp <= 0) { e.cover = null; return null; }
+  if (land.boarding && (b.y < SHIPS.y0) !== (e.y < SHIPS.y0)) return null; // osłona na drugim statku
   if (b.h > b.w) {
     var side = tgt.x < b.x ? 1 : -1;
     return [b.x + side * (b.w / 2 + e.r + 6), clamp(tgt.y, b.y - b.h / 2 + e.r, b.y + b.h / 2 - e.r)];
@@ -990,7 +1196,7 @@ function updateCastle(dt) {
 // --- Droga na Zagórzu: wóz zaprzężony w dwa konie. Jedzie, gdy ktoś na nim stoi.
 // Wóz zostaje na środku ekranu, a las, wrogowie i wszystko na ziemi przesuwa się w lewo.
 var cart = null, cartLost = '';
-var ROAD_Y = 300, ROAD_HW = 52, CART_SPEED = 72, CART_GOAL = 4300;
+var ROAD_Y = 300, ROAD_HW = 52, CART_SPEED = 72, CART_SLOW = 24, CART_GOAL = 4300;
 function forestY(u, v) { // miejsce w lesie nad albo pod drogą
   if (u < 0.5) return ARENA.y0 + 26 + v * (ROAD_Y - ROAD_HW - 36 - ARENA.y0 - 26);
   return ROAD_Y + ROAD_HW + 38 + v * (ARENA.y1 - 16 - ROAD_Y - ROAD_HW - 38);
@@ -1058,11 +1264,12 @@ function updateCart(dt) {
     p.onCart = !p.down && Math.abs(p.x - c.x) < 60 && p.y > c.y - 27 && p.y < c.y + 24;
     if (p.onCart) c.aboard++;
   }
-  var go = c.aboard > 0 && waveState === 'fight' && !c.done;
-  c.speed += ((go ? CART_SPEED : 0) - c.speed) * Math.min(1, dt * (go ? 1.5 : 3));
+  var go = waveState === 'fight' && !c.done; // sam jedzie powolutku, a gdy ktoś na nim siedzi, przyspiesza
+  c.speed += ((go ? (c.aboard ? CART_SPEED : CART_SLOW) : 0) - c.speed) * Math.min(1, dt * (go ? 1.5 : 3));
   if (!go && c.speed < 0.5) c.speed = 0;
-  if (go && !c.rolling) { SND.wood(); SND.creak(); } // wóz rusza, koła skrzypią
-  c.rolling = go;
+  var fast = go && c.aboard > 0;
+  if (fast && !c.rolling) { SND.wood(); SND.creak(); } // wóz przyspiesza, koła skrzypią
+  c.rolling = fast;
   if (waveState === 'fight' && !c.done) {
     c.time += dt;
     if (c.time >= c.limit && state === 'play') { cartLost = 'late'; allHeroesDown(); }
@@ -1093,20 +1300,19 @@ function updateCart(dt) {
   for (i = 0; i < slows.length; i++) if (slows[i].scroll) { slows[i].x -= dx; recycle(slows[i]); }
 }
 function randomPig() {
-  return pickWeighted([['pig', 3], ['boar', 2.4], ['spearpig', 1.6], ['tusker', 0.25 + Math.min(wave, 40) * 0.01]]);
+  return pickWeighted([['pig', 3], ['boar', 2.4], ['spearpig', 1.6], ['tusker', 0.25 + lvl() * 0.02]]);
 }
 
 // --- Bitwa!: Lisi Legion (lisy jak rzymscy legioniści) walczy razem z bohaterami przeciw świniom
-var allies = [], ALLY_HP = 10;
-function makeLegionary(x, y) {
-  return { id: nextId++, ally: true, npc: true, x: x, y: y, hx: x, hy: y, r: 14, hp: ALLY_HP, maxhp: ALLY_HP, inv: 0.5, dashT: 0, spT: 0, down: false,
+// Każdy bohater ma swoich trzech (owner = slot gracza): idą za nim i tylko on może ich podnieść.
+var allies = [], ALLY_HP = 10, SQUAD = [{ x: -40, y: -34 }, { x: -40, y: 34 }, { x: 44, y: 0 }], SQUAD_GUARD = 210, SQUAD_LEASH = 260;
+function makeLegionary(x, y, p, k) {
+  return { id: nextId++, owner: p.slot, k: k, ally: true, npc: true, x: x, y: y, hx: x, hy: y, r: 14, hp: ALLY_HP, maxhp: ALLY_HP, inv: 0.5, dashT: 0, spT: 0, down: false,
     kx: 0, ky: 0, face: 0, walk: 0, atkT: 0, cd: rand(0.3, 1.2), hurtT: 0, revive: 0, ammo: 99, score: 0, kills: 0, stoneT: 0, t: rand(0, 5),
     col: { main: '#c0392b', light: '#ffb36b' }, hero: { shield: true, top: 30 } };
 }
-function makeLegion() {
-  var list = [], n = 8, cy = (ARENA.y0 + ARENA.y1) / 2;
-  for (var i = 0; i < n; i++) list.push(makeLegionary(ARENA.x0 + 200 + (i % 2) * 46, cy - 165 + Math.floor(i / 2) * 110 + (i % 2) * 55));
-  return list;
+function makeSquad(p) {
+  for (var k = 0; k < SQUAD.length; k++) { var a = makeLegionary(p.x + SQUAD[k].x, p.y + SQUAD[k].y, p, k); clampToArena(a); pushOut(a); allies.push(a); }
 }
 function hurtAlly(a, dmg, fx, fy) {
   if (a.down || a.inv > 0) return;
@@ -1114,19 +1320,16 @@ function hurtAlly(a, dmg, fx, fy) {
   var ang = Math.atan2(a.y - fy, a.x - fx);
   a.kx = Math.cos(ang) * 200; a.ky = Math.sin(ang) * 200;
   burst(a.x, a.y, 6, '#e07b2e', 140);
-  if (a.hp <= 0) { a.hp = 0; a.down = true; a.revive = 0; addText(a.x, a.y - 34, 'RANNY LEGIONISTA!', '#ffb36b', 14); SND.down(); }
+  if (a.hp <= 0) { a.hp = 0; a.down = true; a.revive = 0; addText(a.x, a.y - 34, 'RANNY LEGIONISTA!', playerBySlot(a.owner) ? playerBySlot(a.owner).col.light : '#ffb36b', 14); SND.down(); }
 }
 function updateAllies(dt) {
   var i, j, a, e;
   for (i = 0; i < allies.length; i++) {
     a = allies[i];
     a.t += dt; a.inv = Math.max(0, a.inv - dt); a.hurtT = Math.max(0, a.hurtT - dt); a.atkT = Math.max(0, a.atkT - dt);
-    if (a.down) { // ranny: bohater stojący obok stawia go na nogi
-      var helper = null;
-      for (j = 0; j < players.length; j++) {
-        var q = players[j], rr = a.r + q.r + 24;
-        if (!q.down && dist2(a.x, a.y, q.x, q.y) < rr * rr) { helper = q; break; }
-      }
+    var own = playerBySlot(a.owner);
+    if (a.down) { // ranny: na nogi stawia go tylko jego bohater, stojąc obok
+      var helper = own && !own.down && dist2(a.x, a.y, own.x, own.y) < (a.r + own.r + 24) * (a.r + own.r + 24) ? own : null;
       if (helper) {
         a.revive += dt;
         if (a.revive >= REVIVE_TIME) {
@@ -1136,15 +1339,18 @@ function updateAllies(dt) {
       } else a.revive = Math.max(0, a.revive - dt);
       continue;
     }
-    var best = null, bd = 1e12;
+    // szyk przy bohaterze; atakują tylko wrogów blisko niego, a kto się oddalił, najpierw wraca
+    if (own) { a.hx = clamp(own.x + SQUAD[a.k].x, ARENA.x0 + a.r, ARENA.x1 - a.r); a.hy = clamp(own.y + SQUAD[a.k].y, ARENA.y0 + a.r, ARENA.y1 - a.r); }
+    var best = null, bd = 1e12, away = own && dist2(a.x, a.y, own.x, own.y) > SQUAD_LEASH * SQUAD_LEASH;
     for (j = 0; j < enemies.length; j++) {
       e = enemies[j];
       if (e.dead || e.spawnT > 0) continue;
-      var d2 = dist2(a.x, a.y, e.x, e.y);
+      var d2 = dist2(a.x, a.y, e.x, e.y), rch = a.r + e.r + 26;
+      if (own && d2 > rch * rch && (away || dist2(own.x, own.y, e.x, e.y) > SQUAD_GUARD * SQUAD_GUARD)) continue;
       if (d2 < bd) { bd = d2; best = e; }
     }
     var mvx = 0, mvy = 0, tx, ty, d;
-    if (best && bd < 420 * 420) { tx = best.x; ty = best.y; } else { tx = a.hx; ty = a.hy; best = null; }
+    if (best) { tx = best.x; ty = best.y; } else { tx = a.hx; ty = a.hy; }
     var dx = tx - a.x, dy = ty - a.y;
     d = Math.sqrt(dx * dx + dy * dy) || 1;
     if (best) {
@@ -1156,7 +1362,8 @@ function updateAllies(dt) {
         damageEnemy(best, 1, a.x, a.y, 130, null);
       }
     } else if (d > 10) {
-      mvx = dx / d * 70; mvy = dy / d * 70;
+      var fs = Math.min(230, 60 + d * 2.2); // im dalej od szyku, tym szybciej dogania
+      mvx = dx / d * fs; mvy = dy / d * fs;
       a.face += angDiff(Math.atan2(dy, dx), a.face) * Math.min(1, dt * 6);
     } else a.face += angDiff(0, a.face) * Math.min(1, dt * 3); // w szyku: twarzą do wroga
     for (j = 0; j < allies.length; j++) { // nie wchodzą na siebie
@@ -1171,7 +1378,167 @@ function updateAllies(dt) {
     clampToArena(a); pushOut(a);
   }
 }
-function alliesUp() { var n = 0; for (var i = 0; i < allies.length; i++) if (!allies[i].down) n++; return n; }
+function squadUp(slot) { var n = 0; for (var i = 0; i < allies.length; i++) if (allies[i].owner === slot && !allies[i].down) n++; return n; }
+
+// ---------------------------------------------------------------------------
+// Jeleniowo: miasto większe niż ekran. Dwie ulice krzyżują się na środku, wzdłuż nich stoją kamieniczki,
+// za nimi są podwórka (wchodzi się bramami między domami), a prawa dolna ćwiartka to park otoczony domami.
+// ---------------------------------------------------------------------------
+var TOWN = {
+  w: 1960, h: 1420, cx: 980, cy: 739, hw: 80, // środek skrzyżowania i połowa szerokości ulic
+  park: { x0: 1160, y0: 919, x1: 1826, y1: 1308 },
+  houses: [], props: [],
+  // miejsca band: na ulicach, podwórkach i w parku
+  gangs: [[640, 739], [980, 520], [980, 200], [600, 350], [180, 300], [1440, 380], [1330, 739], [1780, 739], [980, 1010], [560, 1130], [200, 1180], [980, 1320], [1330, 1110], [1650, 1130]]
+};
+(function () {
+  var H0 = [ // x0, y0, x1, y1
+    // lewa górna ćwiartka: wzdłuż ulicy poziomej, wzdłuż pionowej, tył podwórka, dom na podwórku
+    [34, 549, 190, 659], [194, 549, 340, 659], [410, 549, 560, 659], [564, 549, 720, 659], [724, 549, 900, 659],
+    [790, 80, 900, 200], [790, 268, 900, 400], [790, 404, 900, 545],
+    [120, 80, 280, 180], [284, 80, 430, 180], [560, 80, 700, 180], [330, 300, 480, 405],
+    // prawa górna
+    [1060, 549, 1220, 659], [1224, 549, 1370, 659], [1374, 549, 1520, 659], [1590, 549, 1750, 659], [1754, 549, 1926, 659],
+    [1060, 80, 1170, 215], [1060, 219, 1170, 350], [1060, 420, 1170, 545],
+    [1260, 80, 1420, 180], [1500, 80, 1650, 180], [1654, 80, 1800, 180], [1580, 300, 1740, 405],
+    // lewa dolna
+    [34, 819, 180, 929], [184, 819, 330, 929], [400, 819, 550, 929], [554, 819, 720, 929], [724, 819, 900, 929],
+    [790, 933, 900, 1070], [790, 1140, 900, 1270], [790, 1274, 900, 1398],
+    [90, 1298, 250, 1398], [254, 1298, 400, 1398], [500, 1298, 660, 1398], [300, 1050, 460, 1155],
+    // prawa dolna: domy dookoła parku
+    [1060, 819, 1200, 919], [1290, 819, 1430, 919], [1434, 819, 1580, 919], [1584, 819, 1740, 919], [1744, 819, 1926, 919],
+    [1060, 923, 1160, 1040], [1060, 1130, 1160, 1260], [1060, 1264, 1160, 1398],
+    [1826, 923, 1926, 1060], [1826, 1064, 1926, 1200], [1826, 1204, 1926, 1398],
+    [1164, 1308, 1320, 1398], [1324, 1308, 1480, 1398], [1484, 1308, 1650, 1398], [1654, 1308, 1822, 1398]
+  ], i, h;
+  for (i = 0; i < H0.length; i++) { h = H0[i]; TOWN.houses.push({ kind: 'townhouse', x: (h[0] + h[2]) / 2, y: (h[1] + h[3]) / 2, w: h[2] - h[0], h: h[3] - h[1], v: (i * 0.618) % 1 }); }
+  // drzewa w parku i na podwórkach, beczki, studnie; stoją zawsze w tym samym miejscu
+  var T0 = [[1215, 975], [1330, 965], [1450, 985], [1570, 965], [1700, 975], [1780, 1050], [1220, 1090], [1210, 1230], [1330, 1255], [1440, 1200], [1580, 1250], [1700, 1260], [1785, 1180], [1390, 1060], [1625, 1055],
+    [90, 250], [230, 430], [560, 270], [700, 330], [690, 480], [1250, 300], [1350, 480], [1840, 260], [1850, 450], [90, 1040], [230, 990], [640, 1040], [690, 1230], [90, 1240]];
+  for (i = 0; i < T0.length; i++) TOWN.props.push({ kind: 'tree', x: T0[i][0], y: T0[i][1], r: 13, v: (i * 0.37) % 1 });
+  var B0 = [[366, 245], [500, 480], [1230, 210], [1560, 470], [760, 960], [420, 1010], [770, 230], [1900, 640 + 40], [60, 800], [920, 1385]];
+  for (i = 0; i < B0.length; i++) TOWN.props.push({ kind: 'barrel', x: B0[i][0], y: B0[i][1], r: 12, v: (i * 0.29) % 1 });
+  TOWN.props.push({ kind: 'fountain', x: 1505, y: 1115, r: 36 }, { kind: 'well', x: 620, y: 420, r: 20 }, { kind: 'well', x: 1420, y: 260, r: 20 }, { kind: 'well', x: 560, y: 1200, r: 20 });
+})();
+var town = null; // { left, gangs: [{ x, y, q: [typy], out, live }] }: q = kto czeka, out = już stoją na ulicy, live = jeszcze nie pokonani
+var cam = { x: 0, y: 0 }; // lewy górny róg ekranu na mapie; tylko w Jeleniowie coś innego niż 0
+var NAV = { cell: 20, cols: 0, rows: 0, block: [], dist: [], t: 0 }; // siatka do szukania drogi (tylko u gospodarza)
+function buildTown(L, seed) {
+  function sr() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+  var obs = TOWN.houses.concat(TOWN.props), i;
+  var C = [[450, 260], [150, 480], [740, 300], [1300, 420], [1700, 480], [1500, 250], [500, 1010], [180, 1120], [700, 1130], [860, 80 + 160], [1250, 1270], [1760, 960]]; // skrzynie z monetami i kołczanami
+  for (i = 0; i < C.length; i++) { var rr = 18 + sr() * 4; obs.push({ kind: 'crate', x: C[i][0], y: C[i][1], w: rr * 1.8, h: rr * 1.5, hp: 5, maxhp: 5, hits: {}, archers: 0, v: sr(), breakable: true }); }
+  return { obstacles: obs, stream: null, land: L, slows: [], castle: null, pools: [], islands: [], seed: seed };
+}
+function makeTown(q) { // rozdziela wrogów na bandy
+  var g = [], i;
+  for (i = 0; i < TOWN.gangs.length; i++) g.push({ x: TOWN.gangs[i][0], y: TOWN.gangs[i][1], q: [], out: false, live: true });
+  for (i = 0; i < q.length; i++) g[i % g.length].q.push(q[i]);
+  return { gangs: g, left: g.length };
+}
+function gangsLeft() { // ile band jeszcze zostało (także te, które już walczą); przy okazji odświeża ich miejsce na planie
+  var n = 0, i, g;
+  if (!town) return 0;
+  for (i = 0; i < town.gangs.length; i++) { g = town.gangs[i]; g.live = !g.out && g.q.length > 0; }
+  for (i = 0; i < enemies.length; i++) if (!enemies[i].dead) { g = town.gangs[enemies[i].gang]; if (!g.live) { g.live = true; g.x = Math.round(enemies[i].x); g.y = Math.round(enemies[i].y); } }
+  for (i = 0; i < town.gangs.length; i++) if (town.gangs[i].live) n++;
+  town.left = n;
+  return n;
+}
+function wakeGang(e) {
+  if (!e.awake) addText(e.x, e.y - 40, 'BRAĆ ICH!', '#ffb09a', 15);
+  for (var i = 0; i < enemies.length; i++) if (enemies[i].gang === e.gang) enemies[i].awake = true;
+}
+function updateTown(dt) {
+  var i, k, g;
+  for (i = 0; i < town.gangs.length; i++) { // banda pojawia się tuż poza ekranem, zanim drużyna do niej dojdzie
+    g = town.gangs[i];
+    if (g.out || g.x < cam.x - 110 || g.x > cam.x + W + 110 || g.y < cam.y - 20 || g.y > cam.y + H + 80) continue;
+    g.out = true;
+    for (k = 0; k < g.q.length; k++) {
+      var x = g.x, y = g.y;
+      for (var tr = 0; tr < 40; tr++) { x = g.x + rand(-95, 95); y = g.y + rand(-62, 62); if (!blockedAt(x, y, 16) && !tooClose(x, y, 120)) break; }
+      var e = makeEnemy(g.q[k], x, y);
+      e.gang = i; e.awake = false; pushOut(e); enemies.push(e);
+    }
+    g.q = [];
+  }
+  NAV.t -= dt;
+  if (NAV.t <= 0) { NAV.t = 0.25; navFlood(); }
+}
+function camTarget() { // środek drużyny; górę ekranu zasłania pasek z sercami, więc patrzymy trochę wyżej
+  var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, i, p;
+  for (i = 0; i < players.length; i++) { p = players[i]; x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+  return { x: clamp((x0 + x1) / 2 - W / 2, 0, TOWN.w - W), y: clamp((y0 + y1) / 2 - (H + 56) / 2, 0, TOWN.h - H) };
+}
+function moveCam(k) { // k: jaką część drogi do celu przejechać
+  if (!land.town || !players.length) return;
+  var t = camTarget();
+  cam.x += (t.x - cam.x) * k; cam.y += (t.y - cam.y) * k;
+}
+function clampToView(p) { // w mieście drużyna trzyma się razem: nikt nie wychodzi poza ekran
+  if (!land.town) return;
+  p.x = clamp(p.x, cam.x + p.r + 4, cam.x + W - p.r - 4);
+  p.y = clamp(p.y, cam.y + 60 + p.r + 16, cam.y + H - p.r - 6);
+}
+// --- szukanie drogi: od bohaterów rozlewa się fala odległości po siatce, a wrogowie idą tam, gdzie jest mniejsza
+function buildNav() {
+  var c = NAV.cell, x, y;
+  NAV.cols = Math.ceil(TOWN.w / c); NAV.rows = Math.ceil(TOWN.h / c); NAV.block = []; NAV.dist = []; NAV.t = 0;
+  for (y = 0; y < NAV.rows; y++) for (x = 0; x < NAV.cols; x++) {
+    var px = (x + 0.5) * c, py = (y + 0.5) * c;
+    NAV.block.push(px < ARENA.x0 + 10 || px > ARENA.x1 - 10 || py < ARENA.y0 + 10 || py > ARENA.y1 - 10 || blockedAt(px, py, 12));
+  }
+}
+function navFlood() {
+  var c = NAV.cell, C = NAV.cols, n = NAV.block.length, D = [], q = [], i, p, x, y, h = 0;
+  for (i = 0; i < n; i++) D.push(-1);
+  for (i = 0; i < players.length; i++) {
+    p = players[i];
+    if (p.down) continue;
+    for (y = Math.floor(p.y / c) - 2; y <= p.y / c + 2; y++) for (x = Math.floor(p.x / c) - 2; x <= p.x / c + 2; x++) {
+      var s = y * C + x;
+      if (x < 0 || y < 0 || x >= C || y >= NAV.rows || NAV.block[s] || D[s] === 0 || dist2((x + 0.5) * c, (y + 0.5) * c, p.x, p.y) > 34 * 34) continue;
+      D[s] = 0; q.push(s);
+    }
+  }
+  while (h < q.length) {
+    i = q[h++]; // brzeg siatki jest zawsze zablokowany, więc sąsiad nie wypadnie poza nią
+    var N = [i - 1, i + 1, i - C, i + C];
+    for (var k = 0; k < 4; k++) if (D[N[k]] === -1 && !NAV.block[N[k]]) { D[N[k]] = D[i] + 1; q.push(N[k]); }
+  }
+  NAV.dist = D;
+}
+function townStep(e) { // kierunek do następnego pola bliżej bohaterów albo null
+  var c = NAV.cell, C = NAV.cols, D = NAV.dist, x = Math.floor(e.x / c), y = Math.floor(e.y / c), step, i, j;
+  if (!D.length) return null;
+  for (step = 0; step < 2; step++) {
+    var here = D[y * C + x], bd = here >= 0 ? here : 1e9, bx = x, by = y;
+    for (j = -1; j <= 1; j++) for (i = -1; i <= 1; i++) {
+      var k = (y + j) * C + x + i;
+      if (!(D[k] >= 0) || D[k] >= bd) continue;
+      if (i && j && here >= 0 && (NAV.block[y * C + x + i] || NAV.block[(y + j) * C + x])) continue; // nie ścina rogów domów
+      bd = D[k]; bx = x + i; by = y + j;
+    }
+    if (bx === x && by === y) break;
+    x = bx; y = by;
+  }
+  var dx = (x + 0.5) * c - e.x, dy = (y + 0.5) * c - e.y, d = Math.sqrt(dx * dx + dy * dy);
+  return d > 1 ? [dx / d, dy / d] : null;
+}
+function seeInTown(ax, ay, bx, by) { // czy między punktami nie stoi dom
+  var d = Math.sqrt(dist2(ax, ay, bx, by));
+  for (var i = 0; i < obstacles.length; i++) {
+    var b = obstacles[i];
+    if (b.kind !== 'townhouse') continue;
+    var hw = b.w / 2 + 6, hh = b.h / 2 + 6, t0 = 0, t1 = 1, dx = bx - ax, dy = by - ay;
+    // przecięcie odcinka z prostokątem
+    if (Math.abs(dx) < 0.001) { if (Math.abs(ax - b.x) > hw) continue; } else { var u = (b.x - hw - ax) / dx, v = (b.x + hw - ax) / dx; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); }
+    if (Math.abs(dy) < 0.001) { if (Math.abs(ay - b.y) > hh) continue; } else { var u2 = (b.y - hh - ay) / dy, v2 = (b.y + hh - ay) / dy; t0 = Math.max(t0, Math.min(u2, v2)); t1 = Math.min(t1, Math.max(u2, v2)); }
+    if ((t1 - t0) * d > 4) return false; // samo otarcie o ścianę się nie liczy
+  }
+  return true;
+}
 
 // --- Białe Drzewo: domy myszek płoną. Bohater staje w drzwiach, wynosi myszkę i zanosi ją na bezpieczną łąkę.
 var village = null, villageLost = false, RESCUE_T = 0.7;
@@ -1244,7 +1611,96 @@ function updateVillage(dt) {
 var WH_REACH = 122, WH_ARC = 2.6, WH_SMASH_OFF = 58, WH_SMASH_R = 72;
 
 var CASTLE_STORM = { grey: 1, blue: 1, red: 1, flamingo: 1, pelican: 1 }; // strzelcy i mewy walczą zwykle
+// Ciało Pradawnego Węża: kółka ciągnięte za głową. W każde można trafić.
+var SERPENT_TAIL = 105, SERPENT_SEGS = 15, VENOM_LIFE = 8;
+function segR(i) { return i < 3 ? 25 + i : 28 - (i - 2) * 1.75; }
+function updateBody(e) {
+  var i, px = e.x, py = e.y, gap = 19;
+  if (!e.body) { e.body = []; for (i = 0; i < SERPENT_SEGS; i++) e.body.push({ x: e.x - Math.cos(e.face) * gap * (i + 1), y: e.y - Math.sin(e.face) * gap * (i + 1) }); }
+  for (i = 0; i < e.body.length; i++) {
+    var b = e.body[i], dx = b.x - px, dy = b.y - py, d = Math.sqrt(dx * dx + dy * dy) || 1;
+    if (d > gap) { b.x = px + dx / d * gap; b.y = py + dy / d * gap; }
+    b.x = clamp(b.x, ARENA.x0 + 10, ARENA.x1 - 10); b.y = clamp(b.y, ARENA.y0 + 10, ARENA.y1 - 10);
+    px = b.x; py = b.y;
+  }
+}
+// Część wroga najbliżej punktu (zwykły wróg ma tylko jedną)
+function nearPart(e, x, y) {
+  var bestB = e, br = e.r, bd = Math.sqrt(dist2(x, y, e.x, e.y)) - e.r;
+  if (e.body) for (var i = 0; i < e.body.length; i++) {
+    var d = Math.sqrt(dist2(x, y, e.body[i].x, e.body[i].y)) - segR(i);
+    if (d < bd) { bd = d; bestB = e.body[i]; br = segR(i); }
+  }
+  return { x: bestB.x, y: bestB.y, r: br };
+}
+// --- Lodowy Smok (boss w Lodowych Kolcach): lodowy oddech, sople z nieba, przelot na drugi koniec; gdzie stąpa, zostaje ślizgawka
+var BREATH_REACH = 240, BREATH_ARC = 0.95, FLY_TIME = 1.8, ICE_LIFE = 15;
+function dragonLanding(e) { // miejsce lądowania: drugi koniec planszy, nie na kolcu
+  var x = 0, y = 0, tr = 0;
+  do {
+    x = e.x < W / 2 ? rand(ARENA.x1 - 230, ARENA.x1 - 70) : rand(ARENA.x0 + 70, ARENA.x0 + 230);
+    y = rand(ARENA.y0 + 80, ARENA.y1 - 60);
+  } while (++tr < 30 && blockedAt(x, y, 26));
+  e.lx = x; e.ly = y; e.sx = e.x; e.sy = e.y;
+}
+function updateIceDragon(e, tgt, d, ux, uy, ta, dt) { // zwraca prędkość chodzenia
+  var out = [0, 0], i, n;
+  if (e.mode !== 'fly') { e.iceT = (e.iceT || 0) - dt; if (e.iceT <= 0) { e.iceT = 0.7; iceFloor(e.x, e.y + e.r * 0.5, 50); } }
+  if (e.mode === 'walk') {
+    turnTo(e, ta, dt, 3.5);
+    if (d > 150) out = [ux * e.speed, uy * e.speed];
+    else out = [-uy * e.orbit * e.speed * 0.6, ux * e.orbit * e.speed * 0.6];
+    e.cd -= dt;
+    if (e.cd <= 0) {
+      e.atkN++;
+      e.atk = e.atkN % 4 === 3 ? 'fly' : (d < BREATH_REACH && e.atkN % 2 ? 'breath' : 'icicles');
+      e.mode = 'wind'; e.modeT = e.atk === 'fly' ? 0.6 : 0.85; SND.roar();
+    }
+  } else if (e.mode === 'wind') {
+    if (e.modeT > 0.25) turnTo(e, ta, dt, 5);
+    e.modeT -= dt;
+    if (e.modeT <= 0) {
+      if (e.atk === 'fly') { dragonLanding(e); e.mode = 'fly'; e.modeT = FLY_TIME; e.air = true; e.face = Math.atan2(e.ly - e.y, e.lx - e.x); SND.screech(); burst(e.x, e.y, 22, '#e6f8ff', 240, 5); }
+      else if (e.atk === 'breath') { e.mode = 'breath'; e.modeT = 1.1; SND.magic(); }
+      else { // sople: po jednym na każdego bohatera i kilka obok
+        n = (diff >= 3 ? 5 : 3) + players.length;
+        for (i = 0; i < n; i++) {
+          var hp = i < players.length ? players[i] : null;
+          if (hp && hp.down) continue;
+          var hx = hp ? hp.x : clamp(tgt.x + rand(-190, 190), ARENA.x0 + 30, ARENA.x1 - 30), hy = hp ? hp.y : clamp(tgt.y + rand(-130, 130), ARENA.y0 + 30, ARENA.y1 - 20);
+          hazards.push({ kind: 'icicle', x: hx, y: hy, r: 30, t: 0.95 + i * 0.1, max: 0.95 + i * 0.1, done: false });
+        }
+        SND.spell(); e.mode = 'rest'; e.modeT = 0.5; e.cd = rand(1.3, 2.1);
+      }
+    }
+  } else if (e.mode === 'breath') {
+    turnTo(e, ta, dt, 0.9);
+    e.modeT -= dt;
+    var mx = e.x + Math.cos(e.face) * e.r * 0.8, my = e.y - 14 + Math.sin(e.face) * e.r * 0.8;
+    if (Math.random() < dt * 60) { var pa = e.face + rand(-0.45, 0.45), pv = rand(220, 380); addParticle({ x: mx, y: my, vx: Math.cos(pa) * pv, vy: Math.sin(pa) * pv, life: 0.6, max: 0.6, col: Math.random() < 0.5 ? '#ffffff' : '#a8e4ff', size: rand(3, 7) }); }
+    for (i = 0; i < players.length; i++) {
+      var p = players[i], pd = Math.sqrt(dist2(e.x, e.y, p.x, p.y));
+      if (p.down || pd > BREATH_REACH + p.r * 0.5 || Math.abs(angDiff(Math.atan2(p.y - e.y, p.x - e.x), e.face)) > BREATH_ARC / 2 || spikeBetween(e.x, e.y, p.x, p.y)) continue;
+      iceHit(p, 1, e.x, e.y, 1.7);
+    }
+    if (e.modeT <= 0) { e.mode = 'rest'; e.modeT = 0.45; e.cd = rand(1.3, 2.1); }
+  } else if (e.mode === 'fly') { // leci nad planszą: nie można go trafić
+    e.modeT -= dt;
+    var k = clamp(1 - e.modeT / FLY_TIME, 0, 1), kk = k * k * (3 - 2 * k);
+    e.x = e.sx + (e.lx - e.sx) * kk; e.y = e.sy + (e.ly - e.sy) * kk; e.kx = e.ky = 0;
+    if (e.modeT <= 0) {
+      e.air = false; e.mode = 'rest'; e.modeT = 0.7; e.cd = rand(1, 1.7);
+      iceFloor(e.x, e.y, 95); fxShake(10); SND.slam(); burst(e.x, e.y + 10, 30, '#d8f4ff', 300, 6);
+      for (i = 0; i < players.length; i++) if (!players[i].down && dist2(e.x, e.y, players[i].x, players[i].y) < 88 * 88) iceHit(players[i], 1, e.x, e.y, 0);
+    }
+  } else {
+    e.modeT -= dt;
+    if (e.modeT <= 0) { e.mode = 'walk'; if (Math.random() < 0.4) e.orbit = -e.orbit; }
+  }
+  return out;
+}
 function updateEnemy(e, dt) {
+  if (e.type === 'serpent') updateBody(e);
   e.t += dt;
   e.flash -= dt;
   if (e.blockFx > 0) e.blockFx -= dt; // tarcza węża po bloku
@@ -1253,11 +1709,25 @@ function updateEnemy(e, dt) {
   if (king && !king.down && e.huntKing) tgt = king;
   if (cart && !cart.done && e.huntCart) tgt = nearestCartPart(e.x, e.y) || tgt;
   if (castle && CASTLE_STORM[e.type]) tgt = castleTarget(e, tgt); // szturm: brama, drabiny, flaga
-  var mvx = 0, mvy = 0;
+  if (tgt && land.boarding && !e.fly && e.mode === 'walk') { // abordaż: strzelcy i oszczepnicy strzelają ponad wodą, reszta idzie po kładkach
+    var bai = aiOf(e);
+    if (bai !== 'yellow' && bai !== 'xbow' && !(bai === 'grey' && e.hasSpear && dist2(e.x, e.y, tgt.x, tgt.y) < 290 * 290)) tgt = boardTarget(e, tgt);
+  }
+  if (land.town && !e.awake) { // banda stoi, dopóki nikt nie podejdzie
+    if (e.hp < e.maxhp || (tgt && dist2(e.x, e.y, tgt.x, tgt.y) < 330 * 330 && seeInTown(e.x, e.y, tgt.x, tgt.y)) || (tgt && dist2(e.x, e.y, tgt.x, tgt.y) < 150 * 150)) wakeGang(e);
+    tgt = null;
+  }
+  var mvx = 0, mvy = 0, nav = null;
+  if (tgt && land.town && e.mode === 'walk' && !seeInTown(e.x, e.y, tgt.x, tgt.y)) nav = townStep(e);
   if (tgt) {
     var dx = tgt.x - e.x, dy = tgt.y - e.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
     var ux = dx / d, uy = dy / d, ta = Math.atan2(dy, dx);
-    switch (aiOf(e)) {
+    switch (nav ? 'nav' : aiOf(e)) {
+      case 'nav': // nie widzi bohatera: idzie uliczkami w jego stronę
+        mvx = nav[0] * e.speed; mvy = nav[1] * e.speed;
+        turnTo(e, Math.atan2(nav[1], nav[0]), dt, 8);
+        break;
+
       case 'grey': // szybka, w stadzie: najpierw rzuca oszczepem, potem gryzie
         if (e.mode === 'wind') {
           turnTo(e, ta, dt, 8);
@@ -1409,7 +1879,7 @@ function updateEnemy(e, dt) {
           e.modeT -= dt;
           if (Math.random() < dt * 30) addParticle({ x: e.x + Math.cos(e.face) * e.r, y: e.y - 18 + Math.sin(e.face) * e.r, vx: rand(-20, 20), vy: -30, life: 0.3, max: 0.3, col: '#ffb020', size: 3 });
           if (e.modeT <= 0) {
-            var nf = wave >= 14 ? 3 : 1;
+            var nf = lvl() >= 7 && diff >= 2 ? 3 : 1;
             for (var fk = 0; fk < nf; fk++) {
               var fa = e.face + (fk - (nf - 1) / 2) * 0.28;
               shoot(e.x + Math.cos(fa) * e.r, e.y + Math.sin(fa) * e.r, Math.cos(fa), Math.sin(fa), 250, 'fire', 1);
@@ -1435,7 +1905,7 @@ function updateEnemy(e, dt) {
           turnTo(e, ta, dt, 5);
           e.modeT -= dt;
           if (e.modeT <= 0) {
-            e.combo = wave >= 16 ? 4 : 3;
+            e.combo = lvl() >= 10 ? 4 : 3;
             e.mode = 'strike'; e.modeT = 0.2;
             enemyStrike(e, e.r + 26, 1.7); SND.enemySwing();
           }
@@ -1519,6 +1989,54 @@ function updateEnemy(e, dt) {
         if (e.tailT > 0) e.tailT -= dt;
         break;
 
+      case 'icedragon':
+        var dm = updateIceDragon(e, tgt, d, ux, uy, ta, dt);
+        mvx = dm[0]; mvy = dm[1];
+        break;
+
+      case 'serpent': // Pradawny Wąż: z daleka pluje jadem (zostają kałuże), z bliska zmiata ogonem
+        if (e.mode === 'walk') {
+          turnTo(e, ta, dt, 3);
+          var wv = Math.sin(e.t * 2.2) * 0.7; // pełznie zygzakiem
+          if (d > 210) { mvx = (ux - uy * wv) * e.speed; mvy = (uy + ux * wv) * e.speed; }
+          else { mvx = (-uy * e.orbit + ux * 0.25) * e.speed; mvy = (ux * e.orbit + uy * 0.25) * e.speed; }
+          e.cd -= dt;
+          if (e.cd <= 0) {
+            e.atk = d < e.r + SERPENT_TAIL ? 'tail' : 'spit';
+            e.mode = 'wind'; e.modeT = e.atk === 'tail' ? 0.75 : 0.7;
+            SND.roar();
+          }
+        } else if (e.mode === 'wind') {
+          turnTo(e, ta, dt, 4);
+          e.modeT -= dt;
+          if (e.modeT <= 0) {
+            var vi;
+            if (e.atk === 'tail') {
+              for (vi = 0; vi < players.length; vi++) {
+                var vp = players[vi], vr = e.r + SERPENT_TAIL + vp.r * 0.5;
+                if (!vp.down && dist2(e.x, e.y, vp.x, vp.y) < vr * vr) hurtPlayer(vp, e.dmg, e.x, e.y);
+              }
+              e.tailT = 0.45;
+              burst(e.x, e.y, 26, '#b9a07a', 300, 5); fxShake(10); SND.slam();
+              e.cd = rand(1.2, 1.9);
+            } else { // trzy (na trudnych pięć) kule jadu: jedna w bohatera, reszta obok
+              var vn = diff >= 3 ? 5 : 3;
+              for (vi = 0; vi < vn; vi++) {
+                var va = vi * Math.PI * 2 / (vn - 1) + e.t, vd = vi ? rand(60, 120) : 0;
+                hazards.push({ kind: 'venom', x: clamp(tgt.x + Math.cos(va) * vd, ARENA.x0 + 40, ARENA.x1 - 40), y: clamp(tgt.y + Math.sin(va) * vd, ARENA.y0 + 30, ARENA.y1 - 30), r: 30, t: 0.95 + vi * 0.12, max: 0.95 + vi * 0.12, done: false, sx: e.x + Math.cos(e.face) * e.r, sy: e.y - 20 + Math.sin(e.face) * e.r });
+              }
+              SND.shoot(); SND.spell();
+              e.cd = rand(1.4, 2.3);
+            }
+            e.mode = 'rest'; e.modeT = 0.45;
+          }
+        } else {
+          e.modeT -= dt;
+          if (e.modeT <= 0) { e.mode = 'walk'; if (Math.random() < 0.3) e.orbit = -e.orbit; }
+        }
+        if (e.tailT > 0) e.tailT -= dt;
+        break;
+
       case 'xbow': // błękitno-biała mewa: strzela z kuszy z daleka, chowa się za skrzyniami
         if (e.mode === 'walk') {
           turnTo(e, ta, dt, 8);
@@ -1537,8 +2055,8 @@ function updateEnemy(e, dt) {
           turnTo(e, ta, dt, 6);
           e.modeT -= dt;
           if (e.modeT <= 0) {
-            shoot(e.x + Math.cos(e.face) * (e.r + 8), e.y - 4 + Math.sin(e.face) * (e.r + 8), Math.cos(e.face), Math.sin(e.face), 380, 'bolt', 1);
-            SND.bow();
+            shoot(e.x + Math.cos(e.face) * (e.r + 8), e.y - 4 + Math.sin(e.face) * (e.r + 8), Math.cos(e.face), Math.sin(e.face), e.type === 'lemming' ? 235 : 380, e.type === 'lemming' ? 'ice' : 'bolt', 1);
+            if (e.type === 'lemming') SND.spell(); else SND.bow();
             e.mode = 'throw'; e.modeT = 1.0; // ładuje kuszę
           }
         } else {
@@ -1588,7 +2106,7 @@ function updateEnemy(e, dt) {
           e.cd -= dt;
           if (e.cd <= 0) {
             if (d < 150 && e.atkN % 3 !== 2) { // seria 2–3 pchnięć włócznią
-              e.combo = 1 + Math.floor(Math.random() * 2) + (wave >= 16 ? 1 : 0);
+              e.combo = 1 + Math.floor(Math.random() * 2) + (lvl() >= 13 ? 1 : 0);
               e.mode = 'wind'; e.modeT = 0.6;
             } else {
               e.spellN = (e.spellN || 0) + 1;
@@ -1622,7 +2140,7 @@ function updateEnemy(e, dt) {
           if (e.modeT <= 0) {
             var ak;
             if (e.spell === 1) { // deszcz: krople spadają z nieba w losowe miejsca (i trochę na bohaterów)
-              var nd = 12 + players.length * 3 + Math.floor(wave / 8) * 2;
+              var nd = 12 + players.length * 3 + Math.floor(lvl() / 8) * 2;
               for (ak = 0; ak < nd; ak++) {
                 var rx, ry, tp = ak % 3 === 0 && players.length ? players[ak % players.length] : null;
                 if (tp && !tp.down) { rx = tp.x + rand(-30, 30); ry = tp.y + rand(-30, 30); }
@@ -1680,7 +2198,7 @@ function updateEnemy(e, dt) {
               burst(smx, smy, 30, '#8a7a60', 260, 5); fxShake(14); SND.slam();
             } else {
               e.mode = 'throw'; e.modeT = 0.45;
-              var rn = wave >= 30 ? 5 : 3;
+              var rn = diff >= 3 ? 5 : 3;
               for (var rk = 0; rk < rn; rk++) { var rka = e.face + (rk - (rn - 1) / 2) * 0.2; shoot(e.x + Math.cos(e.face) * e.r, e.y - e.r * 0.6, Math.cos(rka), Math.sin(rka), 240, 'rock', 1); }
               SND.toss();
             }
@@ -1727,10 +2245,10 @@ function updateEnemy(e, dt) {
           if (e.modeT <= 0) {
             var bk, bn;
             if (e.spell === 1) { // pierścień czerwonych kul
-              bn = 10 + Math.floor(wave / 4) * 2;
+              bn = 10 + Math.floor(lvl() / 4) * 2;
               for (bk = 0; bk < bn; bk++) { var ba2 = bk / bn * Math.PI * 2 + e.t; shoot(e.x, e.y, Math.cos(ba2), Math.sin(ba2), 140, 'magic', 1); }
             } else if (e.spell === 2) { // seria kul w stronę bohatera
-              bn = 3 + Math.floor(wave / 8) * 2;
+              bn = 3 + Math.floor(lvl() / 8) * 2;
               var aim = Math.atan2(tgt.y - ccy, tgt.x - ccx);
               for (bk = 0; bk < bn; bk++) { var ab = aim + (bk - (bn - 1) / 2) * 0.22; shoot(ccx, ccy, Math.cos(ab), Math.sin(ab), 210, 'magic', 1); }
             } else { // przywołanie szarych hien
@@ -1758,14 +2276,20 @@ function updateEnemy(e, dt) {
         break;
     }
   }
+  if (nav) e.blockT = 0; // droga jest już wyznaczona, o róg domu wystarczy się otrzeć
   if (e.blockT > 0) { // obchodzenie przeszkody bokiem
     e.blockT -= dt;
     var rc = Math.cos(e.slideDir * 1.2), rs = Math.sin(e.slideDir * 1.2), nmx = mvx * rc - mvy * rs;
     mvy = mvx * rs + mvy * rc; mvx = nmx;
   }
   if (!e.fly) {
-    var eter = terrainAt(e.x, e.y), esl = TERRAIN_SLOW[eter] || 1;
+    var ewd = windSlow(mvx, mvy, WIND_SLOW); mvx *= ewd; mvy *= ewd; // śnieżyca zwalnia też wrogów
+    var eter = terrainAt(e.x, e.y), esl = eter === 'venom' ? 1 : (TERRAIN_SLOW[eter] || 1); // jad węża nie przeszkadza wrogom
     if (esl < 1 && e.mode !== 'charge') { mvx *= esl; mvy *= esl; if ((mvx || mvy) && Math.random() < dt * 6) terrainPuff(eter, e.x, e.y + e.r * 0.6); }
+    if (eter === 'ice' && e.type !== 'penguin') { // wrogowie też się ślizgają (pingwiny są u siebie)
+      var egk = Math.min(1, dt * 2.4);
+      e.ix = (e.ix || 0) + (mvx - (e.ix || 0)) * egk; e.iy = (e.iy || 0) + (mvy - (e.iy || 0)) * egk; mvx = e.ix; mvy = e.iy;
+    } else { e.ix = mvx; e.iy = mvy; }
     e.y += seaDrift(e.x, e.y) * dt;
     e.fireCd = (e.fireCd || 0) - dt;
     if (eter === 'fire' && e.fireCd <= 0 && !isBossType(e.type)) { // płomień parzy też wrogów
@@ -1774,14 +2298,16 @@ function updateEnemy(e, dt) {
     }
   }
   e.x += (mvx + e.kx) * dt; e.y += (mvy + e.ky) * dt;
-  e.kx -= e.kx * Math.min(1, dt * 8); e.ky -= e.ky * Math.min(1, dt * 8);
+  var ekd = Math.min(1, dt * (eter === 'ice' ? 3.5 : 8));
+  e.kx -= e.kx * ekd; e.ky -= e.ky * ekd;
   clampToArena(e);
   if (!e.fly && pushOut(e) && (mvx || mvy)) {
-    if (e.blockT <= 0) e.slideDir = Math.random() < 0.5 ? -1 : 1;
-    e.blockT = 0.5;
+    if (e.blockT <= 0) { e.slideDir = Math.random() < 0.5 ? -1 : 1; e.stuckT = 0; }
+    else if (land.boarding && (e.stuckT = (e.stuckT || 0) + dt) > 0.8) { e.slideDir = -e.slideDir; e.stuckT = 0; } // zaklinowany: próbuje w drugą stronę
+    e.blockT = land.boarding ? 0.9 : 0.5; // na statkach więcej skrzyń i beczek do obejścia
   }
 
-  if (e.contact) {
+  if (e.contact && !e.air) {
     for (var i = 0; i < players.length; i++) {
       var p = players[i];
       if (p.down) continue;
@@ -1796,6 +2322,7 @@ function separateEnemies() {
     var a = enemies[i];
     for (var j = i + 1; j < enemies.length; j++) {
       var b = enemies[j];
+      if (a.air || b.air) continue;
       var dx = b.x - a.x, dy = b.y - a.y, rr = a.r + b.r;
       var d2 = dx * dx + dy * dy;
       if (d2 >= rr * rr || d2 === 0) continue;
@@ -1837,7 +2364,7 @@ function updatePause() {
   eachSource(function (s) {
     if (state !== 'pause') return;
     if (pressed(s, 'opt') || pressed(s, 'atk')) state = 'play';
-    else if (pressed(s, 'tri')) state = 'lobby';
+    else if (pressed(s, 'tri')) { if (waveState === 'travel') state = 'lobby'; else leaveStage(); } // z krainy na mapę, z mapy do menu
   });
 }
 
@@ -1847,40 +2374,29 @@ function updateGameOver(dt) {
   if (overTimer < 1.2) return;
   eachSource(function (s) {
     if (state !== 'gameover') return;
-    if (pressed(s, 'atk')) startGame();
+    if (pressed(s, 'atk')) leaveStage();
     else if (pressed(s, 'opt') || pressed(s, 'tri')) state = 'lobby';
   });
 }
 
 function updatePlay(dt) {
-  var i, j;
+  var i, j, fresh = []; // fresh: kto dołączył w tej klatce
   // Dołączanie w trakcie gry i pauza
   eachSource(function (s) {
     if (state !== 'play') return;
     if (pressed(s, 'atk') && !playerBySrc(s.id) && players.length < 4) {
       var np = addPlayer(s.id);
-      if (np) { np.inv = 2; addText(np.x, np.y - 30, np.hero.short + ' dołącza!', np.col.light); }
+      if (np) { fresh.push(s.id); np.inv = 2; addText(np.x, np.y - 30, np.hero.short + ' dołącza!', np.col.light); }
     }
     if (pressed(s, 'opt') && (!s.isPad || playerBySrc(s.id))) state = 'pause';
   });
   if (state !== 'play') return;
 
-  // Wyprawa: mapa, na której drużyna wybiera krainę (lewo / prawo) i rusza krzyżykiem
+  // Wyprawa: mapa, na której drużyna chodzi po krainach (gałka w 4 strony i na ukos) i wchodzi krzyżykiem
   if (waveState === 'travel') {
     travelT += dt;
     if (!travelGo) {
-      if (travelT >= 0.8) {
-        eachSource(function (s) {
-          if (s.isPad && !playerBySrc(s.id)) return; // pad bez bohatera tylko dołącza
-          if (pressed(s, 'left') && travelSel > 1) { travelSel--; travelWant = false; SND.select(); }
-          else if (pressed(s, 'right')) { travelSel++; travelWant = false; SND.select(); }
-          if (pressed(s, 'atk') && playerBySrc(s.id)) travelWant = true;
-        });
-        var tdd = travelSel - travelPos, tst = dt * 1.6;
-        if (tdd) travelDir = tdd > 0 ? 0 : Math.PI;
-        travelPos = Math.abs(tdd) <= tst ? travelSel : travelPos + (tdd > 0 ? tst : -tst);
-        if (travelWant && travelPos === travelSel) { travelGo = true; travelOutT = 0; SND.wave(); }
-      }
+      if (travelT >= 0.8) updateMap(dt, fresh);
     } else {
       travelOutT += dt;
       if (!travelBuilt && travelOutT >= 0.3) {
@@ -1891,24 +2407,23 @@ function updatePlay(dt) {
             lucky.ammo = Math.min(MAXAMMO, lucky.ammo + AMMO_PICK);
           } else if ((pickups[i].type === 'heart' || pickups[i].type === 'fruit')) lucky.hp = Math.min(MAXHP, lucky.hp + 1); else lucky.score += 10;
         }
-        pickups = []; projectiles = []; marks = []; heroShots = []; hazards = []; FX.clear();
-        wave = travelSel - 1;
-        setLand(travelSel);
-        for (i = 0; i < players.length; i++) { placeAtEntry(players[i]); players[i].inv = 1.5; }
+        enterStage(travelSel);
         travelBuilt = true;
       }
-      if (travelOutT >= 0.8) nextWave();
+      if (travelOutT >= 0.8) beginStage();
     }
     return;
   }
 
   for (i = 0; i < players.length; i++) updatePlayer(players[i], dt);
   if (cart) updateCart(dt);
+  moveCam(Math.min(1, dt * 7));
   if (allies.length) updateAllies(dt);
   if (village) updateVillage(dt);
+  for (i = pools.length - 1; i >= 0; i--) if (pools[i].life) { pools[i].life -= dt; if (pools[i].life <= 0) pools.splice(i, 1); } // kałuże jadu wysychają
   if (pools.length) for (i = 0; i < players.length; i++) { // jadowita sadzawka parzy
     var pz = players[i];
-    if (!pz.down && terrainAt(pz.x, pz.y) === 'poison') {
+    if (!pz.down && (terrainAt(pz.x, pz.y) === 'poison' || terrainAt(pz.x, pz.y) === 'venom')) {
       pz.poisonT = (pz.poisonT || 0) + dt;
       if (pz.poisonT > 0.9) { pz.poisonT = 0; if (pz.inv <= 0) addText(pz.x, pz.y - 34, 'JAD!', '#a8ff5a', 15); hurtPlayer(pz, 1, pz.x, pz.y + 1); }
     } else pz.poisonT = 0;
@@ -1954,7 +2469,8 @@ function updatePlay(dt) {
   // Pociski
   for (i = projectiles.length - 1; i >= 0; i--) {
     var pr = projectiles[i];
-    pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.life -= dt;
+    var prw = windSlow(pr.vx, pr.vy, WIND_SHOT);
+    pr.x += pr.vx * dt * prw; pr.y += pr.vy * dt * prw; pr.life -= dt;
     var gone = pr.life <= 0 || pr.x < ARENA.x0 || pr.x > ARENA.x1 || pr.y < ARENA.y0 || pr.y > ARENA.y1;
     if (!gone && projectileBlocked(pr)) { gone = true; burst(pr.x, pr.y, 4, '#9b6b3a', 80); } // drzewa i kamienie zatrzymują pociski
     if (!gone) {
@@ -1968,6 +2484,7 @@ function updatePlay(dt) {
           else if (pr.kind === 'net') { // siatka gekona nie rani, tylko spowalnia
             if (!pl.npc) { pl.netT = NET_TIME; addText(pl.x, pl.y - 34, 'SIATKA!', '#e8d9a0', 15); SND.toss(); }
           }
+          else if (pr.kind === 'ice') iceHit(pl, pr.dmg, pr.x, pr.y, 0);
           else hurtPlayer(pl, pr.dmg, pr.x, pr.y);
           gone = true; break;
         }
@@ -1987,9 +2504,15 @@ function updatePlay(dt) {
       var drop = hz.kind === 'drop';
       for (j = 0; j < players.length; j++) {
         var hp3 = players[j], hr3 = hz.r + hp3.r * (drop ? 0.2 : 0.5);
-        if (!hp3.down && dist2(hz.x, hz.y, hp3.x, hp3.y) < hr3 * hr3) hurtPlayer(hp3, 1, hz.x, hz.y + 1);
+        if (!hp3.down && dist2(hz.x, hz.y, hp3.x, hp3.y) < hr3 * hr3) { if (hz.kind === 'icicle') iceHit(hp3, 1, hz.x, hz.y + 1, 1.3); else hurtPlayer(hp3, 1, hz.x, hz.y + 1); }
       }
-      if (hz.kind === 'boulder') { burst(hz.x, hz.y, 24, '#b9a07a', 240, 5); burst(hz.x, hz.y, 8, '#6e6a62', 160, 6); fxShake(6); SND.slam(); }
+      if (hz.kind === 'venom') { // kula jadu rozlewa się w trującą kałużę
+        burst(hz.x, hz.y, 16, '#a8ff5a', 190, 5); SND.splash();
+        pools.push({ x: hz.x, y: hz.y, rx: 44, ry: 27, poison: true, life: VENOM_LIFE, max: VENOM_LIFE });
+        if (pools.length > 24) pools.shift();
+      }
+      else if (hz.kind === 'icicle') { burst(hz.x, hz.y, 18, '#d8f4ff', 220, 5); fxShake(3); SND.block(); }
+      else if (hz.kind === 'boulder') { burst(hz.x, hz.y, 24, '#b9a07a', 240, 5); burst(hz.x, hz.y, 8, '#6e6a62', 160, 6); fxShake(6); SND.slam(); }
       else if (drop) { burst(hz.x, hz.y, 10, '#d8f2ff', 160, 4); if (Math.random() < 0.4) SND.drip(); }
       else {
         burst(hz.x, hz.y, 22, '#d8f2ff', 230, 5); burst(hz.x, hz.y, 10, '#3d86c8', 150, 4);
@@ -2040,18 +2563,26 @@ function updatePlay(dt) {
     waveTimer -= dt;
     if (waveTimer <= 0) waveState = 'fight';
   } else if (waveState === 'fight') {
+    if (land.quiet) { // nic do zrobienia: z prawej strony wychodzi się na mapę
+      for (i = 0; i < players.length; i++) if (players[i].x > ARENA.x1 - 32) { leaveStage(); return; }
+      return;
+    }
+    if (tut) updateTut(dt);
+    if (town) updateTown(dt);
+    if (isBoss(wave) && !castle) updateBossSoldiers(dt);
     spawnTimer -= dt;
-    var cap = (allies.length ? 32 : 10) + players.length * 3;
+    var cap = allies.length ? 14 + players.length * 8 : Math.min(36, 7 + players.length * 6);
     var endless = (cart && !cart.done) || (village && !village.done); // wrogowie nadchodzą, dopóki trwa zadanie
     if (endless && spawnQueue.length < 1) spawnQueue.push(randomPig());
     if ((cart && cart.done) || (village && village.done)) spawnQueue.length = 0;
     if (spawnQueue.length && spawnTimer <= 0 && enemies.length + marks.length < cap) {
       spawnFromQueue();
-      spawnTimer = endless ? Math.max(0.8, 1.7 - wave * 0.03) / DIFF[diff].n : (allies.length ? 0.28 : Math.max(0.3, 1.0 - wave * 0.04));
+      spawnTimer = (endless ? Math.max(0.8, 1.7 - lvl() * 0.03) / DIFF[diff].n : (allies.length ? 0.28 : Math.max(0.3, 1.0 - lvl() * 0.04))) / Math.max(1, players.length);
     }
-    var finished = cart ? cart.done : (village ? village.done : (!spawnQueue.length && !marks.length && !enemies.length));
+    var finished = cart ? cart.done : (village ? village.done : ((!tut || TUT[tut.step] === 'fight') && !spawnQueue.length && !marks.length && !enemies.length && !gangsLeft()));
     if (finished) {
       waveState = 'clear'; waveTimer = 2.5;
+      markDone();
       if (cart || village) { // reszta wrogów ucieka do lasu
         for (i = 0; i < enemies.length; i++) burst(enemies[i].x, enemies[i].y, 10, ETYPES[enemies[i].type].col, 150);
         enemies = []; marks = []; projectiles = [];
@@ -2061,10 +2592,12 @@ function updatePlay(dt) {
         for (i = 0; i < players.length; i++) players[i].score += 60;
       } else if (village) {
         showBanner('MYSZKI URATOWANE!', 'Uratowaliście ' + village.saved + ' z ' + village.total + ' myszek', 'Białe Drzewo dziękuje!');
+      } else if (town) {
+        showBanner('JELENIOWO URATOWANE!', 'Bandyci przepędzeni!', '+100 dla każdego bohatera');
+        for (i = 0; i < players.length; i++) players[i].score += 100;
       } else if (allies.length) {
-        var up = alliesUp();
-        showBanner('ZWYCIĘSTWO!', 'Lisi Legion dziękuje!', '+10 za każdego legionistę na nogach (' + up + ')');
-        for (i = 0; i < players.length; i++) players[i].score += up * 10;
+        showBanner('ZWYCIĘSTWO!', 'Lisi Legion dziękuje!', '+20 za każdego swojego legionistę na nogach');
+        for (i = 0; i < players.length; i++) players[i].score += squadUp(players[i].slot) * 20;
       } else if (castle) { // nagroda za obronę zamku
         showBanner('ZAMEK OBRONIONY!', 'Flaga wciąż powiewa!', '+100 dla każdego bohatera');
         for (i = 0; i < players.length; i++) players[i].score += 100;
@@ -2073,7 +2606,9 @@ function updatePlay(dt) {
         showBanner('KRÓL OCALONY!', 'Dziękuję, dzielni rycerze!', '+50 dla każdego bohatera');
         for (i = 0; i < players.length; i++) players[i].score += 50;
         for (i = 0; i < 4; i++) dropPickup(king.x, king.y, i % 2 ? 'coin' : 'heart');
-      } else showBanner('FALA POKONANA!', 'Ruszamy dalej!');
+      } else if (tut) showBanner('SZKOLENIE UKOŃCZONE!', 'Teraz wybierzcie drogę na mapie', 'Im dalej od Królewskich Łąk, tym trudniej.');
+      else if (isBoss(wave)) showBanner('BOSS POKONANY!', land.name, 'Poziom: ' + DIFF[diff].name);
+      else showBanner('KRAINA UKOŃCZONA!', land.name, 'Poziom: ' + DIFF[diff].name);
       SND.clear();
       for (i = 0; i < players.length; i++) {
         var pp = players[i];
@@ -2084,8 +2619,7 @@ function updatePlay(dt) {
   } else if (waveState === 'clear') {
     waveTimer -= dt;
     if (waveTimer <= 0) {
-      waveState = 'travel'; travelT = 0; travelBuilt = false;
-      travelSel = wave + 1; travelPos = wave; travelGo = false; travelWant = false; travelOutT = 0; travelDir = 0;
+      tut = null; goToMap(wave);
     }
   }
 
@@ -2094,7 +2628,6 @@ function updatePlay(dt) {
   for (i = 0; i < players.length; i++) if (!players[i].down) allDown = false;
   if (allDown) {
     state = 'gameover'; overTimer = 0;
-    if (wave > best) { best = wave; saveSetting('jeleniowo_best', String(best)); }
     SND.over();
   }
 }
@@ -2102,28 +2635,51 @@ function updatePlay(dt) {
 // ---------------------------------------------------------------------------
 // Krainy: teren, przeszkody, tło i mapa wyprawy
 // ---------------------------------------------------------------------------
-// Każda fala to nowa kraina. 8 krain w kółko: najpierw 4 krainy hien (co 4. fala Sęp Czarnoksiężnik
-// w Obozie Hien), potem 4 krainy mew (Arcymewa czeka na Krecim Wybrzeżu).
+// Krainy leżą na mapie wyprawy (STAGES niżej): gdzie są, co po czym, kto w nich czeka.
 // border: las (domyślnie) | rocks | sea (statek na morzu) | coast; deco: rodzaj ozdób na ziemi
 var LANDS = [
-  { name: 'Królewskie Łąki', ground: [96, 165, 70], rocks: 3, trees: 2, bushes: 3, icon: 'flower', tip: 'Brońcie Jeleniowa! Krzaki spowalniają.' },
+  { name: 'Królewskie Łąki', ground: [96, 165, 70], tutorial: true, rocks: 2, trees: 2, bushes: 2, icon: 'flower', tip: 'Poćwiczcie ruch, ciosy, strzały i uniki.' },
   { name: 'Rzeczka Jeleniówka', ground: [92, 160, 72], stream: true, trees: 3, bushes: 2, icon: 'water', tip: 'Rzeka mocno spowalnia — szukajcie mostu!' },
   { name: 'Hienowy Las', king: true, ground: [80, 145, 58], trees: 10, rocks: 1, bushes: 5, icon: 'tree', tip: 'Drzewa zatrzymują strzały — chowajcie się za nimi!' },
   { name: 'Obóz Hien', ground: [138, 150, 82], barricades: 4, camp: true, icon: 'camp', tip: 'Hieny strzelają zza barykad — rozwalcie je!' },
   { name: 'Mewie Skały', ground: [128, 125, 116], cliffs: true, rubble: 6, bushes: 1, gulls: true, deco: 'stone', border: 'rocks', icon: 'rocks', tip: 'Wąskie ścieżki między skałami. Kamyki spowalniają!' },
-  { name: 'Statek', ground: [158, 112, 66], crates: 7, barrels: 4, masts: true, gulls: true, deco: 'deck', border: 'sea', icon: 'ship', tip: 'Mewy chowają się za skrzyniami — rozbijcie je!' },
-  { name: 'Złota Dolina', king: true, ground: [168, 166, 70], fruitTrees: 7, bushes: 5, gulls: true, calm: true, deco: 'golden', icon: 'fruit', tip: 'Spokojna dolina. Uderzcie w drzewo, a spadnie owoc!' },
+  { name: 'Statek', ground: [158, 112, 66], crates: 8, barrels: 4, boarding: true, gulls: true, deco: 'deck', border: 'sea', icon: 'ship', tip: 'Abordaż! Wrogowie idą po wąskich kładkach — brońcie przejść!' },
+  { name: 'Złota Dolina', king: true, ground: [168, 166, 70], fruitTrees: 7, bushes: 5, calm: true, deco: 'golden', icon: 'fruit', tip: 'Spokojna dolina. Uderzcie w drzewo, a spadnie owoc!' },
   { name: 'Krecie Wybrzeże', ground: [218, 196, 140], coast: true, molehills: 5, rocks: 2, bushes: 2, gulls: true, deco: 'sand', border: 'coast', icon: 'wave', tip: 'Uwaga na fale — woda spowalnia i spycha!' },
-  // Krainy owadów (fale 13 i 14): tu latają komary i ogniste ważki, chodzą pająki
+  // Krainy owadów: tu latają komary (w Moczarach też ogniste ważki), chodzą pająki
   { name: 'Żabie Bagna', bugs: true, ground: [88, 128, 68], willows: 5, mushrooms: 5, pools: 4, poisonPool: true, bushes: 3, deco: 'bog', icon: 'bog', tip: 'Woda spowalnia, a zielona sadzawka parzy jadem!' },
-  { name: 'Czarne Moczary', bugs: true, ground: [52, 64, 46], marsh: true, deco: 'marsh', border: 'marsh', icon: 'marsh', tip: 'Wszędzie grzęzawisko — walczcie na suchych wyspach!' }
+  { name: 'Czarne Moczary', bugs: true, dragons: true, ground: [52, 64, 46], marsh: true, deco: 'marsh', border: 'marsh', icon: 'marsh', tip: 'Wszędzie grzęzawisko — walczcie na suchych wyspach!' }
 ];
-// Kolejność krain w 16-falowej wyprawie (numery w LANDS; -1 = specjalna: zamek albo ruiny)
-// -2 = Droga na Zagórzu, -3 = Bitwa (Pole Bitwy), -4 = Białe Drzewo
-// -5 = Pustynne Piaski, -6 = Oaza, -7 = Kamienny Wąwóz
-var ROUTE = [0, 1, 2, 3, 4, 5, 6, 7, 0, 1, -2, -1, 8, 9, 2, -1, 3, -3, -4, -1, -5, -6, -7, -5];
-var ROAD_LAND = { name: 'Droga na Zagórzu', ground: [70, 116, 50], road: true, pigs: true, icon: 'road', tip: 'Wsiadajcie na wóz! Jedzie tylko, gdy ktoś na nim stoi.' };
-var BATTLE_LAND = { name: 'Pole Bitwy', ground: [112, 150, 72], battle: true, pigs: true, bushes: 2, rocks: 2, deco: 'battle', icon: 'battle', tip: 'Pomóżcie Lisiemu Legionowi! Podnoście rannych legionistów.' };
+// Abordaż (kraina z flagą boarding): dwa statki burta w burtę, górny nasz, dolny wrogów. Między nimi morze (y0..y1),
+// przez które przechodzi się tylko po kładkach (środki x w planks, szerokość pw).
+var SHIPS = { y0: 271, y1: 327, pw: 48, planks: [264, 504, 764] };
+// Dokąd idzie wróg, gdy cel jest na drugim statku: najpierw do kładki, potem prosto na drugą stronę
+function boardTarget(e, tgt) {
+  var mid = (SHIPS.y0 + SHIPS.y1) / 2, up = tgt.y < mid, i, px = 0, best = 1e9;
+  var on = e.y > SHIPS.y0 - e.r && e.y < SHIPS.y1 + e.r; // między burtami
+  for (i = 0; i < SHIPS.planks.length; i++) {
+    var c = Math.abs(e.x - SHIPS.planks[i]) + (on ? 0 : Math.abs(tgt.x - SHIPS.planks[i]));
+    if (c < best) { best = c; px = SHIPS.planks[i]; }
+  }
+  if (on && Math.abs(tgt.x - px) < SHIPS.pw / 2 && tgt.y > SHIPS.y0 && tgt.y < SHIPS.y1) { e.plank = 0; return tgt; } // walka na kładce
+  e.plank = 0;
+  if (!on && (e.y < mid) === up) return tgt; // ten sam statek
+  e.plank = px;
+  var top = SHIPS.y0 - e.r - 8, bot = SHIPS.y1 + e.r + 8, start = e.y < mid ? top : bot, end = up ? top : bot;
+  var deep = e.y > SHIPS.y0 + 2 && e.y < SHIPS.y1 - 2; // już na kładce: idzie do końca
+  if (on) e.blockT = 0; // na kładce nie ma czego obchodzić bokiem
+  if (deep || (Math.abs(e.x - px) < Math.max(2.5, SHIPS.pw / 2 - e.r - 1) && (on || Math.abs(e.y - start) < 16))) return navPoint(px, end + (up ? -6 : 6));
+  var my = dist2(e.x, e.y, px, start);
+  if (my < 75 * 75) for (i = 0; i < enemies.length; i++) { // kolejka: przy wejściu na kładkę bliższy idzie pierwszy, reszta czeka
+    var q = enemies[i];
+    if (q === e || q.dead || q.plank !== px || (q.y < mid) !== (e.y < mid)) continue;
+    var qd = dist2(q.x, q.y, px, start);
+    if (qd < my || (qd === my && q.id < e.id)) return dist2(q.x, q.y, e.x, e.y) < (q.r + e.r + 12) * (q.r + e.r + 12) ? navPoint(e.x + (e.x - q.x), e.y + (e.y - q.y)) : navPoint(e.x, e.y);
+  }
+  return navPoint(px, start);
+}
+var ROAD_LAND = { name: 'Droga na Zagórzu', ground: [70, 116, 50], road: true, pigs: true, icon: 'road', tip: 'Brońcie wozu! Sam jedzie powoli, a z bohaterem na pokładzie szybciej.' };
+var BATTLE_LAND = { name: 'Pole Bitwy', ground: [112, 150, 72], battle: true, pigs: true, bushes: 2, rocks: 2, deco: 'battle', icon: 'battle', tip: 'Każdy bohater prowadzi 3 lisich legionistów. Podnosić można tylko swoich.' };
 // Białe Drzewo: noc, płonące domy i płomienie na łące (parzą — trzeba je omijać, świecą w ciemności)
 var VILLAGE_LAND = { name: 'Białe Drzewo', ground: [100, 158, 72], village: true, pigs: true, bushes: 2, dark: true, flames: 8, icon: 'village', tip: 'Noc i pożar! Omijajcie płomienie i wynoście myszki na łąkę!' };
 // Guziec Dwa Kły czeka w ruinach starego zamku
@@ -2133,26 +2689,73 @@ var RUINS_LAND = { name: 'Ruiny Bazyliszka', ground: [62, 58, 52], ruins: true, 
 // Pustynia: wydmy spowalniają, a wrogami są gekony, węże, krokodyle i żółwie z katapultami
 var DESERT_LAND = { name: 'Pustynne Piaski', ground: [222, 190, 124], desert: true, dunes: 9, catapults: 1, rocks: 2, deco: 'desert', border: 'desert', icon: 'desert', tip: 'Wydmy spowalniają! Uważajcie na siatki gekonów i kamienie z katapult.' };
 var OASIS_LAND = { name: 'Oaza', ground: [214, 186, 122], desert: true, oasis: true, palms: 11, catapults: 1, dunes: 3, deco: 'desert', border: 'desert', icon: 'oasis', tip: 'Jeziorko spowalnia — walczcie na piasku między palmami!' };
-var CANYON_LAND = { name: 'Kamienny Wąwóz', ground: [176, 128, 90], desert: true, canyon: true, shooters: true, stonewalls: 6, rubble: 3, deco: 'canyon', border: 'canyon', icon: 'canyon', tip: 'Strzelcy chowają się za kamiennymi murkami — rozbijcie je!' };
-// Obrona zamku zastępuje zwykłą krainę w falach, w których wypada (12, 28, ...)
+var CANYON_LAND = { name: 'Kamienny Wąwóz', ground: [176, 128, 90], pigs: true, canyon: true, shooters: true, stonewalls: 6, rubble: 3, deco: 'canyon', border: 'canyon', icon: 'canyon', tip: 'Świnie i knury w wąwozie! Strzelcy chowają się za murkami — rozbijcie je!' };
+var TOWN_LAND = { name: 'Jeleniowo', ground: [104, 100, 104], town: true, dark: true, icon: 'town', tip: 'Noc w mieście. Trzymajcie się razem i przepędźcie bandytów z uliczek!' };
+// Pradawny Wąż pilnuje złota w jaskini za pustynią
+var CAVE_LAND = { name: 'Jaskinia Skarbów', ground: [96, 78, 62], cave: true, rocks: 5, chests: 5, deco: 'cave', border: 'ruins', icon: 'cave', tip: 'Omijajcie kałuże jadu i uciekajcie przed ogonem!' };
+// Daleka północ. wind: kierunek, w którym wieje śnieżyca (pod wiatr idzie się i strzela wolniej); ice: zimowi wrogowie i śnieg na wszystkim
+var BERRY_LAND = { name: 'Jagódkowo', ground: [104, 166, 82], quiet: true, trees: 4, bushes: 7, berries: true, icon: 'berry', tip: 'Na razie jest tu pusto i spokojnie. Odpocznijcie przed drogą na północ!' };
+var PEAKS_LAND = { name: 'Śnieżne Szczyty', ground: [214, 224, 234], ice: true, wind: [-0.95, 0.31], peaks: true, dunes: 3, deco: 'snow', border: 'snowrocks', icon: 'peaks', tip: 'Szukajcie przejść między skałami. Pod wiatr idzie się i strzela wolniej!' };
+var WINTER_LAND = { name: 'Zimowy Las', ground: [220, 230, 236], ice: true, wind: [-0.95, 0.31], pines: 17, rocks: 1, dunes: 4, deco: 'snow', border: 'snowtrees', icon: 'snowtree', tip: 'Drzewa zatrzymują strzały, a śnieżyca spowalnia. Najłatwiej walczyć z wiatrem w plecy!' };
+var LAKE_LAND = { name: 'Zamarznięte Jezioro', ground: [216, 227, 235], ice: true, iceLake: true, deco: 'snow', border: 'snowtrees', icon: 'icelake', tip: 'Na lodzie trudno się zatrzymać. Unik niesie daleko!' };
+var SPIKES_LAND = { name: 'Lodowe Kolce', ground: [172, 200, 222], ice: true, spikes: 11, deco: 'icefield', border: 'snowrocks', icon: 'icicles', tip: 'Za lodowym kolcem schowacie się przed oddechem smoka. Zamrożeni? Wciskajcie przyciski!' };
 var CASTLE_LAND = { name: 'Zamek Jeleniowo', ground: [96, 158, 70], castle: true, icon: 'castle', tip: 'Nie dajcie zabrać flagi! Zrzucajcie drabiny!' };
-function landDef(n) {
-  if (isCastle(n)) return CASTLE_LAND;
-  if (isBoss(n) && bossTypeFor(n) === 'basilisk') return RUINS_LAND;
-  if (isBoss(n) && bossTypeFor(n) === 'warthog') return RUINCASTLE_LAND;
-  var r = ROUTE[(Math.max(1, n) - 1) % ROUTE.length];
-  if (r === -2) return ROAD_LAND;
-  if (r === -3) return BATTLE_LAND;
-  if (r === -4) return VILLAGE_LAND;
-  if (r === -5) return DESERT_LAND;
-  if (r === -6) return OASIS_LAND;
-  if (r === -7) return CANYON_LAND;
-  return LANDS[r < 0 ? 0 : r];
+// Mapa wyprawy. x, y: miejsce na mapie; par: z której krainy prowadzi droga; boss: kto czeka na końcu ścieżki.
+// d (odległość od Królewskich Łąk) i lvl (siła wrogów) liczą się same z par. Numer krainy (wave, landNo) = miejsce w tablicy.
+// key: pod tą nazwą zapisuje się ukończenie — nie zmieniać.
+var STAGES = [null,
+  { key: 'laki', L: LANDS[0], x: 0, y: 0 },
+  // w prawo: świnie i knury
+  { key: 'wawoz', L: CANYON_LAND, x: 165, y: 18, par: 1 },
+  { key: 'droga', L: ROAD_LAND, x: 325, y: -12, par: 2 },
+  { key: 'bitwa', L: BATTLE_LAND, x: 485, y: 18, par: 3 },
+  { key: 'drzewo', L: VILLAGE_LAND, x: 645, y: -12, par: 4 },
+  { key: 'ruinyzamku', L: RUINCASTLE_LAND, x: 805, y: 10, par: 5, boss: 'warthog' },
+  // w dół: hieny
+  { key: 'las', L: LANDS[2], x: 0, y: 135, par: 1 },
+  { key: 'dolina', L: LANDS[6], x: -70, y: 262, par: 7 },
+  { key: 'oboz', L: LANDS[3], x: -75, y: 390, par: 8, boss: 'boss' },
+  // z Hienowego Lasu w dół i na prawo: pustynia
+  { key: 'piaski', L: DESERT_LAND, x: 130, y: 235, par: 7 },
+  { key: 'oaza', L: OASIS_LAND, x: 235, y: 345, par: 10 },
+  { key: 'jaskinia', L: CAVE_LAND, x: 395, y: 385, par: 11, boss: 'serpent' },
+  // w górę: owady
+  { key: 'bagna', L: LANDS[8], x: 0, y: -135, par: 1 },
+  { key: 'moczary', L: LANDS[9], x: 75, y: -260, par: 13 },
+  { key: 'bazyliszek', L: RUINS_LAND, x: 240, y: -262, par: 14, boss: 'basilisk' },
+  // w lewo: rzeka, a za nią mewy
+  { key: 'rzeczka', L: LANDS[1], x: -165, y: 18, par: 1 },
+  { key: 'skaly', L: LANDS[4], x: -325, y: -12, par: 16 },
+  { key: 'statek', L: LANDS[5], x: -485, y: 18, par: 17 },
+  { key: 'wybrzeze', L: LANDS[7], x: -645, y: 0, par: 18, boss: 'archgull' },
+  { key: 'zamek', L: CASTLE_LAND, x: -180, y: -135, par: 21, also: 16, boss: 'castle' },
+  { key: 'jeleniowo', L: TOWN_LAND, x: -95, y: -76, par: 1 }, // miasto: tuż na lewo od Łąk, obok zamku
+  // z Jeleniowa na północ, za góry: zima
+  { key: 'jagodkowo', L: BERRY_LAND, x: -95, y: -225, par: 21 },
+  { key: 'szczyty', L: PEAKS_LAND, x: -95, y: -480, par: 22 },
+  { key: 'zimowylas', L: WINTER_LAND, x: -165, y: -605, par: 23 },
+  { key: 'jezioro', L: LAKE_LAND, x: -75, y: -730, par: 24 },
+  { key: 'kolce', L: SPIKES_LAND, x: -150, y: -855, par: 25, boss: 'icedragon' }
+];
+(function () {
+  function far(s) { return s.par ? far(STAGES[s.par]) + 1 : 0; }
+  for (var i = 1; i < STAGES.length; i++) { var s = STAGES[i]; s.d = far(s); s.lvl = 1 + s.d * 3; }
+})();
+function stageLinks(n) { // sąsiednie krainy
+  var out = [];
+  for (var i = 1; i < STAGES.length; i++) if (STAGES[i].par === n || STAGES[i].also === n || STAGES[n].par === i || STAGES[n].also === i) out.push(i);
+  return out;
 }
+function landDef(n) { return STAGES[n].L; }
+function lvl() { return STAGES[wave] ? STAGES[wave].lvl : 1; } // siła wrogów w obecnej krainie
+function isBoss(n) { return !!(STAGES[n] && STAGES[n].boss); }
+function bossTypeFor(n) { return STAGES[n].boss; }
+function isCastle(n) { return isBoss(n) && STAGES[n].boss === 'castle'; }
 var landNo = 1; // numer obecnej krainy (gość buduje u siebie tę samą: buildLand(landNo))
 var obstacles = [], stream = null, land = LANDS[0], slows = [], sea = null, seaT = 0, castle = null, pools = [], islands = [];
-var travelT = 0, travelBuilt = false, travelSel = 1, travelPos = 0, travelGo = false, travelWant = false, travelOutT = 0, travelDir = 0;
-var TERRAIN_SLOW = { water: WATER_SLOW, bush: BUSH_SLOW, rubble: RUBBLE_SLOW, ladder: 0.5, poison: WATER_SLOW, swamp: 0.6, dune: DUNE_SLOW }; // na drabinie wspina się wolno
+// na mapie: idą z travelFrom do travelSel (travelPos 0..1); travelHold: jak długo trzymają kierunek
+var travelT = 0, travelBuilt = false, travelSel = 1, travelFrom = 1, travelPos = 1, travelHold = 0, travelGo = false, travelWant = false, travelOutT = 0, travelDir = 0;
+var TERRAIN_SLOW = { water: WATER_SLOW, bush: BUSH_SLOW, rubble: RUBBLE_SLOW, ladder: 0.5, poison: WATER_SLOW, swamp: 0.6, venom: 0.7, dune: DUNE_SLOW }; // na drabinie wspina się wolno
 
 function streamX(y) { return stream.cx + stream.amp * Math.sin((y - ARENA.y0) * stream.freq + stream.ph); }
 // Linia brzegu na Krecim Wybrzeżu: im większa fala (surge), tym wyżej sięga woda
@@ -2176,7 +2779,7 @@ function terrainAt(x, y) {
   }
   for (i = 0; i < pools.length; i++) { // sadzawki na Żabich Bagnach
     var pl = pools[i], ex = (x - pl.x) / pl.rx, ey = (y - pl.y) / pl.ry;
-    if (ex * ex + ey * ey < 1) return pl.poison ? 'poison' : 'water';
+    if (ex * ex + ey * ey < 1) return pl.ice ? 'ice' : pl.life ? 'venom' : (pl.poison ? 'poison' : 'water');
   }
   if (land.marsh) { // Czarne Moczary: grzęzawisko wszędzie poza wyspami
     for (i = 0; i < islands.length; i++) if (dist2(x, y, islands[i].x, islands[i].y) < islands[i].r * islands[i].r) return '';
@@ -2191,12 +2794,13 @@ function fireAt(x, y) {
 }
 function terrainPuff(ter, x, y) {
   if (ter === 'fire') return;
-  if (ter === 'dune') { burst(x, y, 2, '#e8c98a', 60, 3); return; }
+  if (ter === 'dune') { burst(x, y, 2, land.ice ? '#ffffff' : '#e8c98a', 60, 3); return; }
+  if (ter === 'ice') { if (Math.random() < 0.4) burst(x, y, 1, '#ffffff', 50, 2.5); return; }
   if (ter === 'water') burst(x, y, 2, '#bfe3ff', 60, 3);
   else if (ter === 'bush') burst(x, y - 8, 2, '#4f9a3c', 70, 3);
   else if (ter === 'rubble') burst(x, y, 2, '#9a958a', 50, 2.5);
   else if (ter === 'swamp') burst(x, y, 2, '#5a6a42', 50, 3);
-  else if (ter === 'poison') burst(x, y, 2, '#a8ff5a', 60, 3);
+  else if (ter === 'poison' || ter === 'venom') burst(x, y, 2, '#a8ff5a', 60, 3);
 }
 function seaDrift(x, y) { return (sea && y > shoreY(x) - 4) ? sea.drift : 0; }
 
@@ -2277,6 +2881,10 @@ function projectileBlocked(pr) {
       if (dist2(pr.x, pr.y, qx, qy) < pr.r * pr.r) return b;
       continue;
     }
+    if (b.kind === 'townhouse') { // za domem można się schować
+      if (Math.abs(pr.x - b.x) < b.w / 2 && Math.abs(pr.y - b.y) < b.h / 2) return b;
+      continue;
+    }
     if (b.w || b.cartOb || b.kind === 'molehill' || b.kind === 'flag') continue;
     if (dist2(pr.x, pr.y, b.x, b.y) < (b.r + pr.r) * (b.r + pr.r)) return b;
   }
@@ -2287,6 +2895,9 @@ function projectileBlocked(pr) {
 // więc gość gry przez internet buduje u siebie tę samą krainę. Tło rysuje paintLand (game.js).
 function buildLand(n) {
   var L = landDef(n), seed = 1000 + n * 7919;
+  // zwykła kraina mieści się na ekranie, Jeleniowo jest większe (kamera: cam)
+  ARENA.x1 = (L.town ? TOWN.w : W) - 34; ARENA.y1 = (L.town ? TOWN.h : H) - 22;
+  if (L.town) return buildTown(L, seed);
   function sr() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
   var obs = [], sl = [], st = null, i, k, x, y, tries;
   var X0 = ARENA.x0, X1 = ARENA.x1, Y0 = ARENA.y0, Y1 = ARENA.y1, ENTRY = X0 + 170;
@@ -2301,7 +2912,13 @@ function buildLand(n) {
     for (var qp = 0; qp < pl.length; qp++) if (Math.abs(px - pl[qp].x) < pl[qp].rx + rad + 12 && Math.abs(py - pl[qp].y) < pl[qp].ry + rad + 12) return false;
     if (st && Math.abs(px - sx(py)) < st.w / 2 + rad + 14) return false;
     if (st && Math.abs(py - st.by) < st.bh / 2 + rad + 20 && Math.abs(px - sx(st.by)) < 120) return false; // dojście do mostu
+    if (L.boarding) { // przejście wzdłuż burt i dojścia do kładek zostają wolne
+      var gd = Math.max(SHIPS.y0 - py, py - SHIPS.y1) - rad;
+      if (gd < 44) return false;
+      for (var qk = 0; qk < SHIPS.planks.length; qk++) if (gd < 80 && Math.abs(px - SHIPS.planks[qk]) < SHIPS.pw / 2 + rad + 20) return false;
+    }
     for (var q = 0; q < obs.length; q++) {
+      if (obs[q].kind === 'gap') continue;
       var o = obs[q], m = (o.w ? Math.max(o.w, o.h) / 2 : o.r) + rad + 40;
       if (dist2(px, py, o.x, o.y) < m * m) return false;
     }
@@ -2352,6 +2969,25 @@ function buildLand(n) {
       var I = isl[i], ta = sr() * 6;
       if (I.r > 52 || i % 2) obs.push({ kind: sr() < 0.5 ? 'willow' : 'tree', x: I.x + Math.cos(ta) * I.r * 0.3, y: I.y + Math.sin(ta) * I.r * 0.3, r: 14, v: sr() });
       sl.push({ kind: 'bush', x: I.x + Math.cos(ta + 3) * I.r * 0.5, y: I.y + Math.sin(ta + 3) * I.r * 0.5, r: 18 + sr() * 6, v: sr() });
+    }
+  }
+  if (L.iceLake) { // zamarznięte jezioro prawie na całą planszę, świerki i kamienie tylko na brzegu
+    var il = { x: (X0 + X1) / 2 + 50, y: (Y0 + Y1) / 2, rx: 330, ry: 172, poison: false, lake: true, ice: true };
+    pl.push(il);
+    for (k = 0; k < 14; k++) for (tries = 0; tries < 40; tries++) {
+      x = ENTRY + sr() * (X1 - ENTRY - 20); y = Y0 + 26 + sr() * (Y1 - Y0 - 44);
+      var iex = (x - il.x) / (il.rx + 24), iey = (y - il.y) / (il.ry + 24), oki2 = iex * iex + iey * iey > 1;
+      for (i = 0; i < obs.length; i++) if (dist2(x, y, obs[i].x, obs[i].y) < 58 * 58) oki2 = false;
+      if (oki2) { obs.push(k % 4 === 3 ? { kind: 'rock', x: x, y: y, r: 13, v: sr() } : { kind: 'pine', x: x, y: y, r: 13, v: sr() }); break; }
+    }
+  }
+  if (L.peaks) { // Śnieżne Szczyty: skośne ściany z głazów zagradzają drogę; w każdej dwa przejścia
+    for (k = 0; k < 3; k++) {
+      var pwx = X0 + 285 + k * 215, lean = k % 2 ? -0.22 : 0.22, g1 = Y0 + 65 + sr() * 70, g2 = Y1 - 65 - sr() * 70;
+      for (y = Y0 + 14; y <= Y1 - 10; y += 28) {
+        if (Math.abs(y - g1) < 48 || Math.abs(y - g2) < 48) continue;
+        obs.push({ kind: 'rock', x: pwx + (y - (Y0 + Y1) / 2) * lean + (sr() - 0.5) * 14, y: y, r: 17 + sr() * 6, v: sr(), big: true });
+      }
     }
   }
   if (L.canyon) { // strome ściany wąwozu u góry i u dołu (z przerwami)
@@ -2420,10 +3056,18 @@ function buildLand(n) {
       }
     }
   }
-  // Statek: dwa maszty na środku pokładu
-  if (L.masts) {
-    obs.push({ kind: 'mast', x: X0 + 330, y: (Y0 + Y1) / 2 - 30, r: 12 });
-    obs.push({ kind: 'mast', x: X0 + 650, y: (Y0 + Y1) / 2 + 25, r: 12 });
+  // Abordaż: morze między statkami (z przerwami na kładki) i po dwa maszty na każdym statku
+  if (L.boarding) {
+    var gx0 = X0 - 40;
+    for (k = 0; k <= SHIPS.planks.length; k++) {
+      var gx1 = k < SHIPS.planks.length ? SHIPS.planks[k] - SHIPS.pw / 2 : X1 + 40;
+      obs.push({ kind: 'gap', x: (gx0 + gx1) / 2, y: (SHIPS.y0 + SHIPS.y1) / 2, w: gx1 - gx0, h: SHIPS.y1 - SHIPS.y0 });
+      gx0 = gx1 + SHIPS.pw;
+    }
+    obs.push({ kind: 'mast', x: 384, y: 190, r: 12, tall: 95 });
+    obs.push({ kind: 'mast', x: 634, y: 190, r: 12, tall: 95 });
+    obs.push({ kind: 'mast', x: 384, y: 430, r: 12, tall: 120, foe: true });
+    obs.push({ kind: 'mast', x: 650, y: 430, r: 12, tall: 120, foe: true });
   }
   for (i = 0; i < (L.stonewalls || 0); i++) { // kamienne murki: osłona dla strzelców, da się je rozbić
     for (tries = 0; tries < 50; tries++) {
@@ -2447,9 +3091,11 @@ function buildLand(n) {
   place(L.trees || 0, 14, function (px, py) { return { kind: 'tree', x: px, y: py, r: 13, v: sr() }; });
   place(L.fruitTrees || 0, 14, function (px, py) { return { kind: 'fruittree', x: px, y: py, r: 13, v: sr(), fruit: 2, hits: {} }; });
   place(L.rocks || 0, function () { return 10 + sr() * 7; }, function (px, py, rr) { return { kind: 'rock', x: px, y: py, r: rr, v: sr() }; });
+  place(L.pines || 0, 12, function (px, py) { return { kind: 'pine', x: px, y: py, r: 12, v: sr() }; });
+  place(L.spikes || 0, function () { return 13 + sr() * 7; }, function (px, py, rr) { return { kind: 'icespike', x: px, y: py, r: rr, v: sr() }; });
   place(L.willows || 0, 15, function (px, py) { return { kind: 'willow', x: px, y: py, r: 14, v: sr() }; });
   place(L.mushrooms || 0, function () { return 12 + sr() * 6; }, function (px, py, rr) { return { kind: 'mushroom', x: px, y: py, r: rr, v: sr() }; });
-  place(L.ruins ? 4 : 0, 16, function (px, py) { return { kind: 'chest', x: px, y: py, w: 30, h: 24, hp: 4, maxhp: 4, hits: {}, archers: 0, v: sr(), breakable: true }; });
+  place(L.ruins ? 4 : (L.chests || 0), 16, function (px, py) { return { kind: 'chest', x: px, y: py, w: 30, h: 24, hp: 4, maxhp: 4, hits: {}, archers: 0, v: sr(), breakable: true }; });
   place(L.molehills || 0, 11, function (px, py) { return { kind: 'molehill', x: px, y: py, r: 11, v: sr() }; });
   // Krzaki i kamyki: nie blokują, tylko spowalniają
   function placeSlow(count, kind, r0, r1) {
@@ -2477,8 +3123,10 @@ function setLand(n) {
   obstacles = res.obstacles; stream = res.stream; land = res.land; slows = res.slows; castle = res.castle; pools = res.pools; islands = res.islands;
   sea = land.coast ? { surge: 0, drift: 0 } : null;
   cart = land.road ? makeCart() : null;
-  allies = land.battle ? makeLegion() : [];
+  allies = []; // legion ustawia enterStage
   village = land.village ? makeVillage() : null;
+  town = null;
+  if (land.town) buildNav(); else { cam.x = 0; cam.y = 0; }
   for (var sp = 0; sp < players.length; sp++) { players[sp].onCart = false; players[sp].carry = false; players[sp].rescueT = 0; }
   seaT = SEA_PERIOD * 0.7; // pierwsza fala przychodzi po chwili
 }
@@ -2493,6 +3141,11 @@ function placeAtEntry(p) {
   if (castle) { // obrońcy stoją na dziedzińcu przy fladze
     p.x = W / 2 - 150 + p.slot * 100; p.y = castle.y0 - 60;
     p.face = Math.PI / 2; p.kx = 0; p.ky = 0; p.atkT = 0; p.spT = 0; p.dashT = 0;
+    return;
+  }
+  if (land.boarding) { // drużyna zaczyna na górnym statku
+    p.x = ARENA.x0 + 55 + (p.slot % 2) * 45; p.y = (ARENA.y0 + SHIPS.y0) / 2 + (p.slot < 2 ? -32 : 32);
+    p.face = 0; p.kx = 0; p.ky = 0; p.atkT = 0; p.spT = 0; p.dashT = 0;
     return;
   }
   p.x = ARENA.x0 + 55 + (p.slot % 2) * 45;
@@ -2522,16 +3175,22 @@ function fireSplash(s, hitE) { // kula ognia wybucha i parzy wrogów obok
 // ---------------------------------------------------------------------------
 var SYNC_VARS = [
   'state', 'players', 'enemies', 'projectiles', 'pickups', 'marks', 'hazards', 'nextId', 'wave', 'waveState',
-  'waveTimer', 'spawnQueue', 'spawnTimer', 'banner', 'swingCounter', 'overTimer', 'best', 'diff', 'diffToast',
-  'heroShots', 'castleLost', 'king', 'kingLost', 'cart', 'cartLost', 'allies', 'village', 'villageLost', 'landNo',
+  'waveTimer', 'spawnQueue', 'spawnTimer', 'bossT', 'banner', 'swingCounter', 'overTimer', 'done', 'tut', 'diff', 'diffToast',
+  'heroShots', 'castleLost', 'king', 'kingLost', 'cart', 'cartLost', 'allies', 'village', 'villageLost', 'town', 'cam', 'landNo',
   'obstacles', 'stream', 'land', 'slows', 'sea', 'seaT', 'castle', 'pools', 'islands', 'travelT', 'travelBuilt',
-  'travelSel', 'travelPos', 'travelGo', 'travelWant', 'travelOutT', 'travelDir'
+  'travelSel', 'travelFrom', 'travelPos', 'travelHold', 'travelGo', 'travelWant', 'travelOutT', 'travelDir'
 ];
+function syncEnemies() { // w mieście goście dostają tylko wrogów z ekranu i okolicy (resztę pokazuje plan: town.gangs)
+  if (!land || !land.town) return enemies;
+  var out = [];
+  for (var i = 0; i < enemies.length; i++) { var e = enemies[i]; if (e.x > cam.x - 90 && e.x < cam.x + W + 90 && e.y > cam.y - 60 && e.y < cam.y + H + 90) out.push(e); }
+  return out;
+}
 function getSyncState() {
   return {
     state: state,
     players: players,
-    enemies: enemies,
+    enemies: syncEnemies(),
     projectiles: projectiles,
     pickups: pickups,
     marks: marks,
@@ -2542,10 +3201,12 @@ function getSyncState() {
     waveTimer: waveTimer,
     spawnQueue: spawnQueue,
     spawnTimer: spawnTimer,
+    bossT: bossT,
     banner: banner,
     swingCounter: swingCounter,
     overTimer: overTimer,
-    best: best,
+    done: done,
+    tut: tut,
     diff: diff,
     diffToast: diffToast,
     heroShots: heroShots,
@@ -2556,6 +3217,8 @@ function getSyncState() {
     cartLost: cartLost,
     allies: allies,
     village: village,
+    town: town,
+    cam: cam,
     villageLost: villageLost,
     landNo: landNo,
     obstacles: obstacles,
@@ -2570,7 +3233,9 @@ function getSyncState() {
     travelT: travelT,
     travelBuilt: travelBuilt,
     travelSel: travelSel,
+    travelFrom: travelFrom,
     travelPos: travelPos,
+    travelHold: travelHold,
     travelGo: travelGo,
     travelWant: travelWant,
     travelOutT: travelOutT,
@@ -2591,10 +3256,12 @@ function setSyncState(o) {
   waveTimer = o.waveTimer;
   spawnQueue = o.spawnQueue;
   spawnTimer = o.spawnTimer;
+  bossT = o.bossT;
   banner = o.banner;
   swingCounter = o.swingCounter;
   overTimer = o.overTimer;
-  best = o.best;
+  done = o.done;
+  tut = o.tut;
   diff = o.diff;
   diffToast = o.diffToast;
   heroShots = o.heroShots;
@@ -2605,6 +3272,8 @@ function setSyncState(o) {
   cartLost = o.cartLost;
   allies = o.allies;
   village = o.village;
+  town = o.town;
+  cam = o.cam;
   villageLost = o.villageLost;
   landNo = o.landNo;
   obstacles = o.obstacles;
@@ -2619,16 +3288,19 @@ function setSyncState(o) {
   travelT = o.travelT;
   travelBuilt = o.travelBuilt;
   travelSel = o.travelSel;
+  travelFrom = o.travelFrom;
   travelPos = o.travelPos;
+  travelHold = o.travelHold;
   travelGo = o.travelGo;
   travelWant = o.travelWant;
   travelOutT = o.travelOutT;
   travelDir = o.travelDir;
 }
 var CONST_ROOTS = [
-  ARENA, COLORS, HEROES, ETYPES, BOSS_NAMES, DIFF, GULL_OF, INSECT_OF, CASTLE_STORM, LANDS, ROUTE, ROAD_LAND,
+  ARENA, COLORS, HEROES, ETYPES, BOSS_NAMES, DIFF, GULL_OF, INSECT_OF, CASTLE_STORM, LANDS, ROAD_LAND,
   BATTLE_LAND, VILLAGE_LAND, RUINCASTLE_LAND, RUINS_LAND, CASTLE_LAND, TERRAIN_SLOW,
-  DESERT_OF, DESERT_LAND, OASIS_LAND, CANYON_LAND
+  DESERT_OF, DESERT_LAND, OASIS_LAND, CANYON_LAND, CAVE_LAND, TOWN_LAND, TOWN,
+  BERRY_LAND, PEAKS_LAND, WINTER_LAND, LAKE_LAND, SPIKES_LAND
 ];
 var constList = null;
 function constObjs() { // stałe obiekty (do 3 poziomów w głąb), zawsze w tej samej kolejności
