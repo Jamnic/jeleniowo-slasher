@@ -12,7 +12,7 @@ Zasady gry i sterowanie są w `README.md`; tutaj jest opisane, **jak to jest zbu
     Po każdej zmianie kod (`logika.js`, `game.js`, skrypty w HTML) jest sprawdzany parserem `acorn` z `ecmaVersion: 5`.
   - **Bez bibliotek, bez plików graficznych i dźwiękowych**: wszystko jest rysowane kodem na Canvas 2D,
     a dźwięki i muzyka są generowane przez WebAudio.
-  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=35`, także dla `logika.js`; ten sam numer przy `config.js` w `index.html` i `pad.html`).
+  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=36`, także dla `logika.js`; ten sam numer przy `config.js` w `index.html` i `pad.html`).
 
 ## Pliki
 
@@ -119,7 +119,8 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
    - Sztuczka z `history.pushState`, żeby Kółko nie działało w przeglądarce PS4 jak „wstecz”.
 7. **Stan gry**: `state` przyjmuje wartości `lobby | test | play | pause | gameover`. `lobby` to Podgrodzie (dawniej Jeleniowo): kraina 0 (`HOME_LAND`, układ w `HOME`),
    do której wchodzi się przez `goHome()`; `land.home` rozpoznaje ją także w pauzie. `autoPlayer` stawia bohatera (`p.auto`), którego przejmuje pierwsze
-   źródło (`joinHome`). Sklepy: `HOME.shops`, `p.shop`, `updateShop`, okienko `renderShop`. Brama: `readyCount`, `gateT` → `startGame`.
+   źródło (`joinHome`). Budynki: `HOME.shops`, `p.shop` = pokój, w którym jest gracz. Wnętrza (`roomOf`, `updateRoom`, `nearItem`, `takeItem`) leżą w tym samym świecie
+   daleko pod planszą (y od `ROOM_Y`), a rysują je `roomPic`, `drawItem` i `renderRoomSigns`; podzielony ekran działa bez zmian. Brama: `readyCount`, `gateT` → `startGame`.
    Mieszkańcy: `folk`, `updateFolk`, hasła w `FOLK_*`; goście dostają ich w skrócie (`packFolk`), rysuje `drawFolk` i `drawTalk`.
    **Wyposażenie**: `p.gear` {h, w, s, f, c} (postać, broń, dystansowa, strój, kolor; -1 = własne) → `applyGear` → `p.hero = mixHero(h, w, s)`.
    Bronie są w `WEAPONS` (0–7 z `HEROES`, 8–10 z kuźni, 11 łuk, 12 kusza, 13–16 różdżki, 17–20 z miasteczek; `back` = drugi cios w połowie, `crush` = mnożnik na kamień i skrzynie; numerów nie zmieniać, bo są w zapisie).
@@ -188,7 +189,7 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
       Rysowanie: `drawIceFoe`, `drawIceDragon`, `drawIceSpike`, `paintSnowDeco`, `paintIceLake`.
     - Podgrodzie jest też na mapie: `STAGES[HOME_NO]` (środek, `x`, `y` = 0). Wejście = `goHome()`. Królewskie Łąki mają `d: 0`, żeby szkolenie zostało najłatwiejsze.
     - Miasteczka: krainy z `home: true` i polem `map` (`HOME`, `SANDS`, `FOXTOWN`, `BARBAR`, `MOLETOWN`; nowe składa `makeCity`). `CITY` = miasto, w którym stoi drużyna
-      (ustawia je `setLand`, u gościa `setSyncState`); cały kod lobby czyta `CITY`, nie `HOME`. Towar: `wpns`, `mags`, `fits` → `shopList` (dokłada własną broń i strój bohatera).
+      (ustawia je `setLand`, u gościa `setSyncState`); cały kod lobby czyta `CITY`, nie `HOME`. Towar: `wpns`, `mags`, `fits` → przedmioty w `roomOf` (skrzynia `own` = własna broń albo strój). `need` w `STAGES`: co ukończyć, żeby miasteczko się otworzyło (`townMissing`). Doświadczenie: `teamXp` liczone wprost z `done`, poziom → `heroPower`, `heroMaxHp` (`p.maxhp`).
       Wejście z mapy `goHome(numer)`, brama `startGame` wraca na mapę do tego samego miasta. Mieszkańcy: `folk` [gatunek, dorośli, dzieci], hasła `say`.
       Rysowanie: `paintHome` (Podgrodzie), `paintCity` (`theme`, kolory w `CITY_LOOK`), ozdoby `drawCityProp`, ubrania mieszkańców wg `theme` w `drawFolk`, stroje `outfitFromTown`.
     - Podziemia Uldahar (`UNDER_LAND`, flaga `under`): boss `titan` (`TITAN_*`, `roofRocks`: `hazards` `boulder` z `roof`), rysuje go `drawTitan`; kryształy ze światłem w `land.crystals`.
@@ -318,6 +319,7 @@ Starsze skrypty pomocnicze leżały w folderze tymczasowym sesji, poza repozytor
     Nowy Zamek Jeleniowo z murem dookoła i żołnierzami do rozstawiania. Kowal zamiast zbrojmistrza, łuk i kusza jako broń główna, Wieża Maga z czterema różdżkami.
 25. **Po v0.6**: Skunks Dawid (`skunk`, `broccoli`, pocisk `stink`), Jagódkowo z gaszeniem pożaru wiadrami, nowy układ południa mapy, Podziemia Uldahar z Magicznym Golemem, skały z płaskimi ściankami.
     Cztery miasteczka ze sklepami (Castelvetrano, Lisia Huta, Wioska Barbarzyńców, Kretowisko), bronie i stroje podzielone między miasta, 4 nowe bronie i 7 strojów.
+    Doświadczenie i poziomy drużyny, wnętrza budynków (karczma, kuźnia, łuczarz, krawiec), świątynie zamiast wież maga, miasteczka zamknięte do czasu przejścia okolicy.
 
 ## Znane problemy i plany
 

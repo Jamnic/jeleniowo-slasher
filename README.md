@@ -5,27 +5,45 @@ Hack'n'slash dla 1–4 graczy na jednym ekranie, sterowany padami (PlayStation i
 ## Podgrodzie: tu zaczyna się gra (od wersji 0.5)
 
 Po otwarciu strony od razu stoisz w swoim **Podgrodziu**. Pierwszy ruch padem, klawiaturą albo telefonem przejmuje bohatera;
-kolejni gracze naciskają atak (X / A / J, na strzałkach num. 1). Po mieście się chodzi, a do sklepu wchodzi się atakiem, stojąc przed drzwiami:
+kolejni gracze naciskają atak (X / A / J, na strzałkach num. 1). Po mieście się chodzi, a do budynku wchodzi się atakiem, stojąc przed drzwiami.
+W środku też się chodzi: podejdź do bohatera, broni albo stroju i naciśnij atak. Wychodzi się drzwiami na dole (albo OPTIONS / Enter).
 
-| Sklep | Co zmienia |
+| Budynek | Co jest w środku |
 |---|---|
-| **Fryzjer** | postać (gałka w lewo / w prawo) |
-| **Kowal** | broń główną: miecz i tarczę, dwa sztylety albo kuszę (inne bronie są w miasteczkach) |
-| **Łuczarz** | broń na odległość dla wojownika z bronią białą, dowolną z ośmiu |
-| **Krawiec** | w lewo / w prawo kolor (8, każdy gracz ma inny), w górę / w dół strój: zbroja albo szata czarodzieja |
-| **Wieża Maga** | różdżkę ziemi |
+| **Karczma** | wszyscy bohaterowie: zamieniasz się w tego, do którego podejdziesz |
+| **Kuźnia** | broń główna na stojakach: miecz i tarcza, dwa sztylety, kusza (inne są w miasteczkach) i skrzynia z twoją własną bronią |
+| **Łuczarz** | broń na odległość dla wojownika z bronią białą, dowolna z dziewięciu |
+| **Krawiec** | stroje na manekinach, kadzie z farbą (8 kolorów, każdy gracz ma inny) i skrzynia z twoim własnym strojem |
+| **Kościół** | na ołtarzu różdżka ziemi |
 
-Ze sklepu wychodzi się atakiem albo unikiem. Strój zmienia tylko wygląd. Dopóki nie wybierzesz broni albo stroju, postać ma swoje własne.
+Strój zmienia tylko wygląd. Dopóki nie wybierzesz broni albo stroju, postać ma swoje własne.
 Wybór zapamiętuje się w przeglądarce. **Gotowi?** Gdy wszyscy gracze staną przy **bramie po prawej stronie miasta**, drużyna rusza na mapę wyprawy.
 Kto nie gra, niech naciśnie w pauzie Trójkąt / Y: wtedy zwalnia miejsce i brama na niego nie czeka.
 
 Po ulicach chodzą mieszkańcy: owce, kangury, jaszczurki, krety, żółwie, ich dzieci i wiewiórki. Mówią, co im leży na sercu,
 i witają bohaterów po imieniu.
 
+## Doświadczenie
+
+Za ukończenie krainy drużyna dostaje punkty: bardzo łatwy 1, łatwy 2, normalny 3, trudny 4, bardzo trudny 5. Każda kraina daje je tylko raz:
+kto wygrał na łatwym (2), a potem wygra na normalnym (3), dostanie już tylko 1. **Co 20 punktów rośnie poziom drużyny**: ciosy, strzały i czary
+są za każdy poziom o 5% mocniejsze, a poziomy 1, 3, 5 i 7 dają po jednym sercu. Najwyższy jest poziom 8 (9 serc, +40% siły).
+Doświadczenie jest wspólne i liczy się z zapisanych postępów, więc krainy ukończone wcześniej też się liczą.
+
 ## Miasteczka na szlaku
 
-Na mapie wyprawy są jeszcze cztery miasteczka bez wrogów. W każdym jest kowal, czarodziej i krawiec, a **część broni i strojów można dostać tylko tam**.
-Wybrana broń zostaje, aż weźmiesz inną. Swoją własną broń i strój bohater odzyska u każdego kowala i krawca. Fryzjer i łuczarz są tylko w Podgrodziu.
+Na mapie wyprawy są jeszcze cztery miasteczka bez wrogów. W każdym jest kuźnia, krawiec i świątynia z różdżką, a **część broni i strojów można dostać tylko tam**.
+Wybrana broń zostaje, aż weźmiesz inną. Swoją własną broń i strój bohater wyjmie ze skrzyni w każdej kuźni i u każdego krawca. Karczma i łuczarz są tylko w Podgrodziu.
+
+Miasteczka są na początku **zamknięte** (kłódka na mapie). Otwierają się, gdy na dowolnym poziomie ukończycie:
+
+| Miasteczko | Świątynia | Najpierw trzeba przejść |
+|---|---|---|
+| **Castelvetrano** | minaret | Pustynne Piaski, Oazę i Jaskinię Skarbów |
+| **Lisia Huta** | pagoda | Kamienny Wąwóz, Drogę na Zagórzu, Białe Drzewo i Ruiny Zamku (Guziec) |
+| **Wioska Barbarzyńców** | pogańska bożnica | Śnieżne Szczyty, Zimowy Las, Zamarznięte Jezioro i Lodowego Smoka |
+| **Kretowisko** | synagoga | Mewie Skały, Statek, Krecie Wybrzeże (Arcymewa), Złotą Dolinę i Obóz Hien (Sęp) |
+
 Z miasteczka wychodzi się bramą po prawej i wraca na mapę w to samo miejsce.
 
 | Miasteczko | Gdzie | Bronie | Różdżka | Stroje |
@@ -98,7 +116,7 @@ Albo z własnego komputera:
    Przy pierwszym uruchomieniu Windows zapyta o zaporę: zezwól dla **sieci prywatnej**.
 2. W oknie pojawi się adres, np. `http://192.168.0.147:8080`.
 3. Na PS4 otwórz **Przeglądarkę internetową** i wpisz ten adres.
-4. Każdy gracz naciska **X** na swoim padzie. Postać i broń zmienia się w sklepach, a gra rusza przy bramie (patrz wyżej).
+4. Każdy gracz naciska **X** na swoim padzie. Postać i broń zmienia się w budynkach w mieście, a gra rusza przy bramie (patrz wyżej).
    Telefony mogą dołączyć jako dodatkowe pady (adres `…/pad`, patrz wyżej).
 
 PS4 i komputer muszą być w tej samej sieci domowej.
@@ -139,7 +157,7 @@ Telefon to jeden gracz; inni mogą w tym czasie grać na padach podłączonych d
 
 ## Postacie
 
-Postać zmienia się u fryzjera w Podgrodziu, a broń u kowala, łuczarza i maga; tabela pokazuje, z czym kto przychodzi. Dwoje dzieci może grać tą samą postacią: kolor gracza (peleryna, tunika, pióropusz) pokazuje, kto jest kim.
+Postać zmienia się w karczmie w Podgrodziu, a broń w kuźni, u łuczarza i w świątyniach; tabela pokazuje, z czym kto przychodzi. Dwoje dzieci może grać tą samą postacią: kolor gracza (peleryna, tunika, pióropusz) pokazuje, kto jest kim.
 
 | Postać | Broń | Strzela / rzuca | Jak walczy |
 |---|---|---|---|

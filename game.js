@@ -672,7 +672,7 @@
         for (var i = 0; i < players.length; i++) {
           var p = players[i], src = String(p.src);
           if (src.indexOf('net' + L.name) !== 0) continue;
-          info[src.slice(4)] = { name: p.hero.short, col: p.col.main, hp: p.hp, max: MAXHP, ammo: p.ammo, down: !!p.down };
+          info[src.slice(4)] = { name: p.hero.short, col: p.col.main, hp: p.hp, max: p.maxhp, ammo: p.ammo, down: !!p.down };
         }
         L.last = info;
         netInfo(L, info, false);
@@ -3193,9 +3193,9 @@
   function shopIcon(b, id, x, y) { // znak sklepu: nożyczki, miecz, łuk, szpulka z igłą
     b.save(); b.translate(x, y); b.lineCap = 'round';
     function ln(x0, y0, x1, y1, w, c) { b.strokeStyle = c; b.lineWidth = w; b.beginPath(); b.moveTo(x0, y0); b.lineTo(x1, y1); b.stroke(); }
-    if (id === 'hero') {
-      ln(-4, 3, 7, -8, 2.6, '#e6ecf1'); ln(4, 3, -7, -8, 2.6, '#c3ccd4');
-      b.strokeStyle = '#e05a3a'; b.lineWidth = 2.4; b.beginPath(); b.arc(-6, 6, 3.4, 0, 7); b.stroke(); b.beginPath(); b.arc(6, 6, 3.4, 0, 7); b.stroke();
+    if (id === 'hero') { // kufel z pianą
+      b.strokeStyle = '#e6ecf1'; b.lineWidth = 2.6; b.beginPath(); b.arc(6, 1, 5, -1.4, 1.4); b.stroke(); b.fillStyle = '#e8a83a'; b.fillRect(-8, -5, 14, 15); b.strokeStyle = '#6a4322'; b.lineWidth = 1.6; b.strokeRect(-8, -5, 14, 15); ln(-3, -1, -3, 7, 1.4, '#b87a1e'); ln(1, -1, 1, 7, 1.4, '#b87a1e');
+      b.fillStyle = '#fff'; [[-6, -6, 4], [-1, -8, 4.5], [4, -6, 4]].forEach(function (q) { b.beginPath(); b.arc(q[0], q[1], q[2], 0, 7); b.fill(); });
     } else if (id === 'wpn') { ln(-7, 8, 8, -9, 3.6, '#e6ecf1'); ln(-8, 1, 0, 8, 2.6, '#f7c948'); ln(-7, 8, -9, 10, 3.6, '#6a4322'); }
     else if (id === 'rng') {
       b.strokeStyle = '#c98a4a'; b.lineWidth = 3; b.beginPath(); b.arc(-6, 0, 11, -1.2, 1.2); b.stroke(); ln(-2, -10, -2, 10, 1.2, '#fff');
@@ -3204,19 +3204,55 @@
     } else { b.fillStyle = '#c98a4a'; b.fillRect(-9, -9, 11, 3.5); b.fillRect(-9, 6, 11, 3.5); b.fillStyle = '#ff7eb6'; b.fillRect(-7.5, -5.5, 8, 11.5); ln(2, 0, 7, -5, 1.3, '#ff7eb6'); ln(5, 9, 9, -8, 1.9, '#e6ecf1'); }
     b.restore();
   }
-  function paintMageTower(b, h, M, C) { // Wieża Maga: okrągła, z fioletowym dachem w gwiazdki
-    var x = h.x, y1 = h.y + h.h / 2, w = 52, top = y1 - 118, k;
-    b.fillStyle = 'rgba(0,0,0,0.28)'; b.fillRect(x - h.w / 2 + 6, y1 - 34, h.w - 8, 40);
-    b.fillStyle = shadeHex(C[0], -0.16); b.fillRect(x - h.w / 2 + 4, y1 - 58, h.w - 8, 58); b.strokeStyle = C[1]; b.lineWidth = 2.5; b.strokeRect(x - h.w / 2 + 4, y1 - 58, h.w - 8, 58); // niska przybudówka
-    b.fillStyle = C[2]; b.fillRect(x - h.w / 2 - 1, y1 - 80, h.w + 2, 26); b.strokeRect(x - h.w / 2 - 1, y1 - 80, h.w + 2, 26);
-    b.fillStyle = C[0]; b.fillRect(x - w, top, w * 2, y1 - top); b.fillStyle = 'rgba(255,255,255,0.16)'; b.fillRect(x - w, top, 26, y1 - top); b.fillStyle = 'rgba(30,20,60,0.2)'; b.fillRect(x + w - 26, top, 26, y1 - top);
-    b.strokeStyle = 'rgba(62,55,88,0.35)'; b.lineWidth = 1.2; for (k = 0; k < 9; k++) { b.beginPath(); b.moveTo(x - w, top + 12 + k * 13); b.lineTo(x + w, top + 12 + k * 13); b.stroke(); }
-    b.strokeStyle = C[1]; b.lineWidth = 2.5; b.strokeRect(x - w, top, w * 2, y1 - top);
-    b.beginPath(); b.moveTo(x - w - 15, top + 6); b.quadraticCurveTo(x - 14, top - 40, x + 10, top - 112); b.quadraticCurveTo(x + 24, top - 40, x + w + 15, top + 6); b.closePath(); b.fillStyle = C[2]; b.fill(); b.stroke();
-    [[-30, -10, 5], [2, -28, 6], [28, -12, 5], [8, -64, 4], [-8, 0, 3]].forEach(function (q) { b.fillStyle = '#ffe066'; b.beginPath(); for (var i = 0; i < 10; i++) { var a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? q[2] * 0.45 : q[2]; b.lineTo(x + q[0] + Math.cos(a) * r, top + q[1] + Math.sin(a) * r); } b.closePath(); b.fill(); });
-    b.beginPath(); b.arc(x + 10, top - 114, 6, 0, Math.PI * 2); b.fillStyle = '#7ff0e0'; b.fill(); b.stroke();
-    M.mags.forEach(function (w, i) { b.beginPath(); b.arc(x + (i - (M.mags.length - 1) / 2) * 22, top + 24, 10, 0, Math.PI * 2); b.fillStyle = SPELLS[WEAPONS[w].elem].col; b.fill(); b.lineWidth = 2.5; b.stroke(); }); // żywioły, które można tu dostać
-    b.fillStyle = '#3a2412'; b.beginPath(); b.arc(x, y1 - 22, 13, Math.PI, 0, false); b.lineTo(x + 13, y1); b.lineTo(x - 13, y1); b.closePath(); b.fill(); b.stroke(); b.fillStyle = '#ffe066'; b.fillRect(x + 6, y1 - 14, 3, 3);
+  // Świątynie z różdżkami, w każdym mieście inna: kościół, minaret, synagoga, pogańska bożnica i pagoda. C: ściany, kreska, dach
+  function paintTemple(b, h, M, C) {
+    var x = h.x, y1 = h.y + h.h / 2, th = M.theme || 'home', L = C[1], k, sd;
+    function box(x0, y0, w, hh, col) { b.fillStyle = col; b.fillRect(x0, y0, w, hh); b.strokeStyle = L; b.lineWidth = 2.5; b.strokeRect(x0, y0, w, hh); }
+    function poly(p, col) { b.beginPath(); p.forEach(function (q, i) { if (i) b.lineTo(q[0], q[1]); else b.moveTo(q[0], q[1]); }); b.closePath(); b.fillStyle = col; b.fill(); b.strokeStyle = L; b.lineWidth = 2.5; b.stroke(); }
+    function arch(ax, ay, w, hh, col) { b.beginPath(); b.moveTo(ax - w, ay); b.lineTo(ax - w, ay - hh); b.arc(ax, ay - hh, w, Math.PI, 0, false); b.lineTo(ax + w, ay); b.closePath(); b.fillStyle = col; b.fill(); b.strokeStyle = L; b.lineWidth = 2; b.stroke(); }
+    function dome(ax, ay, r, col, tall) { b.beginPath(); b.moveTo(ax - r, ay); b.bezierCurveTo(ax - r * 1.25, ay - r * 0.9, ax - r * 0.3, ay - r * (tall || 1.1), ax, ay - r * (tall || 1.1) - 6); b.bezierCurveTo(ax + r * 0.3, ay - r * (tall || 1.1), ax + r * 1.25, ay - r * 0.9, ax + r, ay); b.closePath(); b.fillStyle = col; b.fill(); b.strokeStyle = L; b.lineWidth = 2.5; b.stroke(); b.strokeStyle = 'rgba(255,255,255,0.4)'; b.lineWidth = 3; b.beginPath(); b.arc(ax - r * 0.25, ay - r * 0.3, r * 0.5, 2.9, 4.2); b.stroke(); }
+    function line(p, col, w) { b.strokeStyle = col; b.lineWidth = w; b.beginPath(); p.forEach(function (q, i) { if (i) b.lineTo(q[0], q[1]); else b.moveTo(q[0], q[1]); }); b.stroke(); }
+    b.save(); b.lineCap = 'round'; b.lineJoin = 'round';
+    b.fillStyle = 'rgba(0,0,0,0.28)'; b.fillRect(x - 78, y1 - 40, 168, 46);
+    if (th === 'home') { // kościół: biała nawa, czerwony dach, wieża z zegarem i krzyżem
+      box(x - 80, y1 - 58, 160, 58, C[0]); poly([[x - 92, y1 - 56], [x - 64, y1 - 104], [x + 64, y1 - 104], [x + 92, y1 - 56]], C[2]);
+      for (k = 0; k < 4; k++) line([[x - 86 + k * 6, y1 - 66 - k * 10], [x + 86 - k * 6, y1 - 66 - k * 10]], 'rgba(60,20,10,0.28)', 1.5);
+      box(x - 25, y1 - 152, 50, 152, C[0]); b.fillStyle = 'rgba(70,60,50,0.14)'; b.fillRect(x + 10, y1 - 151, 14, 150);
+      poly([[x - 33, y1 - 150], [x, y1 - 212], [x + 33, y1 - 150]], C[2]);
+      line([[x, y1 - 212], [x, y1 - 244]], L, 7); line([[x - 10, y1 - 233], [x + 10, y1 - 233]], L, 7); line([[x, y1 - 212], [x, y1 - 244]], '#f7c948', 3.6); line([[x - 10, y1 - 233], [x + 10, y1 - 233]], '#f7c948', 3.6);
+      arch(x, y1 - 118, 8, 14, '#5a4a3a'); b.beginPath(); b.arc(x, y1 - 122, 5, Math.PI, 0); b.lineTo(x + 7, y1 - 118); b.lineTo(x - 7, y1 - 118); b.fillStyle = '#f0b83a'; b.fill(); // dzwon
+      b.beginPath(); b.arc(x, y1 - 98, 9, 0, 7); b.fillStyle = '#fff'; b.fill(); b.strokeStyle = L; b.lineWidth = 2; b.stroke(); line([[x, y1 - 104], [x, y1 - 98], [x + 4, y1 - 96]], '#222', 1.6);
+      for (sd = -1; sd <= 1; sd += 2) for (k = 0; k < 2; k++) arch(x + sd * (42 + k * 24), y1 - 14, 7, 18, k ? '#7ac0e8' : '#e8a05a');
+    } else if (th === 'sand') { // minaret i dom z kopułą
+      box(x - 80, y1 - 60, 160, 60, C[0]); b.fillStyle = '#2a8a9a'; b.fillRect(x - 79, y1 - 59, 158, 8); for (k = 0; k < 13; k++) { b.fillStyle = k % 2 ? '#f6e8c0' : '#c8502a'; b.fillRect(x - 76 + k * 12, y1 - 57, 6, 4); }
+      box(x - 36, y1 - 84, 72, 24, C[0]); dome(x, y1 - 84, 38, '#2a9aa8', 1.05);
+      line([[x, y1 - 130], [x, y1 - 142]], '#f7c948', 3); b.beginPath(); b.arc(x, y1 - 149, 7, 0.4, 5.3); b.strokeStyle = '#f7c948'; b.lineWidth = 3; b.stroke();
+      [[62, 214]].forEach(function (q) { var tx = x + q[0], t = y1 - q[1]; // smukła wieża z balkonem
+        box(tx - 14, t + 74, 28, q[1] - 74, C[0]); for (k = 0; k < 4; k++) { b.fillStyle = k % 2 ? '#c8502a' : '#2a8a9a'; b.fillRect(tx - 13, t + 92 + k * 26, 26, 5); } box(tx - 20, t + 64, 40, 11, '#ecd6a2'); box(tx - 10, t + 34, 20, 30, C[0]); arch(tx, t + 62, 5, 12, '#5a3a1e'); dome(tx, t + 34, 13, '#2a9aa8', 1.5);
+        line([[tx, t + 9], [tx, t + 1]], '#f7c948', 2.6); b.beginPath(); b.arc(tx, t - 5, 5, 0.4, 5.3); b.strokeStyle = '#f7c948'; b.lineWidth = 2.4; b.stroke(); });
+      for (sd = -1; sd <= 1; sd += 2) for (k = 0; k < 2; k++) arch(x + sd * (34 + k * 26), y1 - 10, 8, 18, '#6a4322');
+    } else if (th === 'mole') { // synagoga: schodkowy szczyt, okrągłe okno z gwiazdą i dwie wieżyczki
+      box(x - 80, y1 - 78, 160, 78, C[0]); poly([[x - 46, y1 - 78], [x - 46, y1 - 118], [x - 26, y1 - 118], [x - 26, y1 - 136], [x + 26, y1 - 136], [x + 26, y1 - 118], [x + 46, y1 - 118], [x + 46, y1 - 78]], shadeHex(C[0], 0.12));
+      dome(x, y1 - 136, 25, '#5a86a8', 1); for (sd = -1; sd <= 1; sd += 2) { box(x + sd * 68 - 14, y1 - 126, 28, 126, shadeHex(C[0], 0.12)); dome(x + sd * 68, y1 - 126, 15, '#5a86a8', 1.1); arch(x + sd * 68, y1 - 98, 5, 12, '#ffd86a'); arch(x + sd * 68, y1 - 12, 7, 22, '#ffd86a'); }
+      b.beginPath(); b.arc(x, y1 - 104, 19, 0, 7); b.fillStyle = '#fff3c8'; b.fill(); b.strokeStyle = L; b.lineWidth = 2.5; b.stroke();
+      for (k = 0; k < 2; k++) { b.beginPath(); for (var q = 0; q < 3; q++) { var a = q * Math.PI * 2 / 3 - Math.PI / 2 + k * Math.PI; b.lineTo(x + Math.cos(a) * 14, y1 - 104 + Math.sin(a) * 14); } b.closePath(); b.strokeStyle = '#2a5aa8'; b.lineWidth = 2.8; b.stroke(); }
+      for (sd = -1; sd <= 1; sd += 2) arch(x + sd * 36, y1 - 12, 8, 20, '#ffd86a');
+    } else if (th === 'snow') { // pogańska bożnica: strome dachy z bali, smocze łby, słońce i dwa posągi
+      box(x - 74, y1 - 56, 148, 56, C[0]); for (k = 1; k < 5; k++) line([[x - 72, y1 - 56 + k * 11], [x + 72, y1 - 56 + k * 11]], 'rgba(40,20,8,0.45)', 2);
+      poly([[x - 92, y1 - 50], [x - 44, y1 - 108], [x + 44, y1 - 108], [x + 92, y1 - 50]], '#5f4128'); box(x - 40, y1 - 126, 80, 22, C[0]); poly([[x - 58, y1 - 122], [x, y1 - 190], [x + 58, y1 - 122]], '#5f4128');
+      poly([[x - 40, y1 - 142], [x, y1 - 190], [x + 40, y1 - 142], [x + 22, y1 - 152], [x, y1 - 146], [x - 20, y1 - 153]], '#f4f8fb'); poly([[x - 72, y1 - 74], [x - 44, y1 - 108], [x + 44, y1 - 108], [x + 72, y1 - 74], [x + 40, y1 - 86], [x, y1 - 80], [x - 40, y1 - 87]], '#f4f8fb');
+      for (sd = -1; sd <= 1; sd += 2) { line([[x, y1 - 188], [x + sd * 10, y1 - 204], [x + sd * 24, y1 - 206]], L, 8); line([[x, y1 - 188], [x + sd * 10, y1 - 204], [x + sd * 24, y1 - 206]], '#a9713a', 4.5); b.fillStyle = '#d9342b'; b.fillRect(x + sd * 15 - 1.5, y1 - 209, 3, 3); }
+      b.beginPath(); b.arc(x, y1 - 122, 11, 0, 7); b.fillStyle = '#f0b83a'; b.fill(); b.strokeStyle = L; b.lineWidth = 2; b.stroke(); for (k = 0; k < 8; k++) line([[x + Math.cos(k * 0.785) * 14, y1 - 122 + Math.sin(k * 0.785) * 14], [x + Math.cos(k * 0.785) * 19, y1 - 122 + Math.sin(k * 0.785) * 19]], '#f0b83a', 2.6);
+      for (sd = -1; sd <= 1; sd += 2) { var ix = x + sd * 52; box(ix - 9, y1 - 46, 18, 48, '#8a5a30'); b.fillStyle = '#3a2412'; b.fillRect(ix - 6, y1 - 38, 4, 4); b.fillRect(ix + 2, y1 - 38, 4, 4); b.fillRect(ix - 5, y1 - 28, 10, 3); b.fillStyle = '#d9342b'; b.fillRect(ix - 8, y1 - 18, 16, 4); poly([[ix - 11, y1 - 46], [ix, y1 - 56], [ix + 11, y1 - 46]], '#a9713a'); }
+    } else { // pagoda wiatru: trzy zadarte dachy z dzwoneczkami
+      for (k = 0; k < 3; k++) { var w = 74 - k * 18, t = y1 - 54 - k * 50, bh = k ? 34 : 54;
+        box(x - w, t, w * 2, bh, k ? shadeHex(C[0], 0.1 * k) : C[0]); if (k) for (sd = -2; sd <= 2; sd++) { b.fillStyle = '#ffe0a0'; b.fillRect(x + sd * w * 0.38 - 5, t + 12, 10, 12); b.strokeStyle = L; b.lineWidth = 1.4; b.strokeRect(x + sd * w * 0.38 - 5, t + 12, 10, 12); }
+        b.beginPath(); b.moveTo(x - w - 22, t - 8); b.quadraticCurveTo(x - w + 4, t - 2, x - w + 22, t - 24); b.lineTo(x + w - 22, t - 24); b.quadraticCurveTo(x + w - 4, t - 2, x + w + 22, t - 8); b.quadraticCurveTo(x, t + 14, x - w - 22, t - 8); b.closePath(); b.fillStyle = C[2]; b.fill(); b.strokeStyle = L; b.lineWidth = 2.5; b.stroke();
+        for (sd = -1; sd <= 1; sd += 2) { line([[x + sd * (w + 19), t - 6], [x + sd * (w + 19), t + 2]], L, 1.5); b.beginPath(); b.arc(x + sd * (w + 19), t + 5, 4, 0, 7); b.fillStyle = '#f7c948'; b.fill(); } }
+      line([[x, y1 - 178], [x, y1 - 212]], '#f7c948', 4); for (k = 0; k < 3; k++) line([[x - 9 + k * 2, y1 - 186 - k * 8], [x + 9 - k * 2, y1 - 186 - k * 8]], '#f7c948', 3);
+    }
+    arch(x, y1, 14, 22, '#3a2412'); b.fillStyle = '#ffe066'; b.fillRect(x + 6, y1 - 14, 3, 3);
+    b.restore();
   }
   function paintGateWall(b, M, P) { // P: kolory miasteczka, bez nich Podgrodzie
     var i, k, x, y, TW = M.w, TH = M.h, GT = M.gate;
@@ -3250,7 +3286,10 @@
       board(sx + 13, sy - 66, 140, 28, S.name, 15);
       b.beginPath(); b.arc(sx - 66, sy - 66, 20, 0, Math.PI * 2); b.fillStyle = '#7a4a26'; b.fill(); b.strokeStyle = '#e8c56a'; b.lineWidth = 3; b.stroke(); shopIcon(b, S.id, sx - 66, sy - 66);
       b.fillStyle = { hero: '#b03a48', wpn: '#4f6076', rng: '#4f7a3a', fit: '#8a4a9a', mag: '#4a3a9a' }[S.id]; b.fillRect(sx - 17, sy - 1, 34, 17); b.strokeStyle = '#f2dfae'; b.lineWidth = 2; b.strokeRect(sx - 14, sy + 1, 28, 12); // dywanik przed drzwiami
-      if (S.id === 'hero') { b.fillStyle = '#fff'; b.fillRect(sx + 66, sy - 34, 10, 34); for (k = 0; k < 4; k++) { b.fillStyle = k % 2 ? '#3a6fd0' : '#d9342b'; b.beginPath(); b.moveTo(sx + 66, sy - 30 + k * 8); b.lineTo(sx + 76, sy - 34 + k * 8); b.lineTo(sx + 76, sy - 30 + k * 8); b.lineTo(sx + 66, sy - 26 + k * 8); b.closePath(); b.fill(); } b.fillStyle = '#e8c56a'; b.fillRect(sx + 64, sy - 38, 14, 5); b.fillRect(sx + 64, sy - 2, 14, 5); }
+      if (S.id === 'hero') { // beczki i latarnia przed karczmą
+        [[62, -10], [80, -4]].forEach(function (q) { b.fillStyle = '#8b5a2b'; b.fillRect(sx + q[0] - 8, sy + q[1] - 12, 16, 20); b.strokeStyle = '#3a2412'; b.lineWidth = 2; b.strokeRect(sx + q[0] - 8, sy + q[1] - 12, 16, 20); b.fillStyle = '#c9ced2'; b.fillRect(sx + q[0] - 8, sy + q[1] - 8, 16, 2.5); b.fillRect(sx + q[0] - 8, sy + q[1] + 2, 16, 2.5); });
+        b.beginPath(); b.arc(sx - 30, sy - 26, 13, 0, 7); b.fillStyle = 'rgba(255,210,90,0.4)'; b.fill(); b.fillStyle = '#ffd86a'; b.fillRect(sx - 34, sy - 32, 8, 12); b.strokeStyle = '#3a2412'; b.lineWidth = 1.6; b.strokeRect(sx - 34, sy - 32, 8, 12);
+      }
       else if (S.id === 'wpn') { b.fillStyle = '#5a3a1e'; b.fillRect(sx + 58, sy - 2, 22, 11); b.fillStyle = '#4a525a'; b.fillRect(sx + 62, sy - 8, 14, 8); b.beginPath(); b.moveTo(sx + 48, sy - 15); b.lineTo(sx + 84, sy - 15); b.lineTo(sx + 82, sy - 8); b.lineTo(sx + 58, sy - 8); b.closePath(); b.fill(); }
       else if (S.id === 'rng') { for (k = 0; k < 4; k++) { b.beginPath(); b.arc(sx + 66, sy - 10, 16 - k * 4, 0, Math.PI * 2); b.fillStyle = k % 2 ? '#fff' : '#d9342b'; b.fill(); } b.strokeStyle = '#3a2412'; b.lineWidth = 2; b.beginPath(); b.moveTo(sx + 67, sy - 10); b.lineTo(sx + 80, sy - 20); b.stroke(); }
       else if (S.id === 'fit') for (k = 0; k < 4; k++) { b.fillStyle = ['#e74c3c', '#3498db', '#f1c40f', '#9b59b6'][k]; b.fillRect(sx + 52 + k * 8, sy - 20 + (k % 2) * 4, 7, 24); b.fillStyle = 'rgba(255,255,255,0.35)'; b.fillRect(sx + 53 + k * 8, sy - 20 + (k % 2) * 4, 2, 24); }
@@ -3367,7 +3406,7 @@
     paintGateWall(b, M, P);
     M.houses.forEach(function (h, hi) {
       if (h.big) bigSight(b, h, th);
-      else if (h.shop === 'mag') paintMageTower(b, h, M, P.mage);
+      else if (h.shop === 'mag') paintTemple(b, h, M, P.mage);
       else if (th === 'sand') sandHouse(b, h, hi); else if (th === 'snow') logHouse(b, h, hi); else if (th === 'mole') moundHouse(b, h, hi);
       else paintHouse(b, h, hi, [], true, { roof: ['#5a4a4c', '#7a4030', '#6a5040', '#4f5a5c'], wall: ['#b5694a', '#a85c40', '#c27c5a'] });
     });
@@ -3450,7 +3489,7 @@
     b.beginPath(); b.arc(Q.x, Q.y, Q.r - 3, -0.3, Math.PI + 0.3, false); b.stroke();
     b.beginPath(); b.arc(Q.x, Q.y, 74, 0, Math.PI * 2); b.strokeStyle = '#d9b45a'; b.lineWidth = 4; b.stroke();
     paintGateWall(b, HOME, null);
-    HOME.houses.forEach(function (h, hi) { if (h.shop === 'mag') paintMageTower(b, h, HOME, ['#a79fc4', '#3e3758', '#5a3f9a']); else paintHouse(b, h, hi, [], true); });
+    HOME.houses.forEach(function (h, hi) { if (h.shop === 'mag') paintTemple(b, h, HOME, ['#e9e2d2', '#4a4038', '#a8452e']); else paintHouse(b, h, hi, [], true); });
     paintShops(b, HOME);
   }
   // Mieszkańcy: zwierzęta w ubraniach. k = gatunek (FOLK_KINDS), kid = dziecko, v = odmiana koloru
@@ -3954,7 +3993,7 @@
     var weapon = function () {
       if (e.type === 'toad') {
         var cx = x + fx * r * 0.8, cy = by + 3 + fy * r * 0.6;
-        drawCrossbow(cx, cy, f, e.mode !== 'throw'); circle(cx - fx * 4, cy - fy * 4 + 2, 3.8, fur, B.furD, 1.2);
+        drawGullXbow(cx, cy, f, e.mode !== 'throw'); circle(cx - fx * 4, cy - fy * 4 + 2, 3.8, fur, B.furD, 1.2);
       } else if (e.type === 'opossum') { // sztylety na zmianę
         for (var s = -1; s <= 1; s += 2) {
           var hit = e.mode === 'strike' && (e.combo % 2 ? 1 : -1) === s, a = f + s * (hit ? 0.15 : (e.mode === 'wind' ? 1.2 : 0.75)), q = r * (hit ? 1.3 : 0.95);
@@ -4660,6 +4699,11 @@
     ctx.strokeStyle = DIFF[v].col; ctx.lineWidth = 1.5; ctx.strokeRect(x - w / 2, y - size * 0.8, w, size * 1.6);
     text(str, x, y + 0.5, size, DIFF[v].col, 'center', false);
   }
+  function drawLock(x, y) { // miasteczko jeszcze zamknięte
+    circle(x, y, 30, 'rgba(60,45,30,0.55)');
+    ctx.strokeStyle = '#3a2412'; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(x, y - 5, 8, Math.PI, 0, false); ctx.lineTo(x + 8, y + 2); ctx.moveTo(x - 8, y - 5); ctx.lineTo(x - 8, y + 2); ctx.stroke(); ctx.strokeStyle = '#d8dee3'; ctx.lineWidth = 3.5; ctx.stroke();
+    ctx.fillStyle = '#f0b83a'; ctx.strokeStyle = '#3a2412'; ctx.lineWidth = 2; ctx.fillRect(x - 13, y - 1, 26, 19); ctx.strokeRect(x - 13, y - 1, 26, 19); circle(x, y + 6, 3, '#3a2412'); ctx.fillStyle = '#3a2412'; ctx.fillRect(x - 1.5, y + 6, 3, 7);
+  }
   function renderTravel() {
     if (!mapCv) paintMap();
     var A = STAGES[travelFrom], B = STAGES[travelSel], i, sel = travelSel, moving = travelPos < 1;
@@ -4681,6 +4725,7 @@
         ctx.beginPath(); ctx.arc(S2.x, S2.y, 37 + Math.sin(time * 6) * 2, 0, Math.PI * 2); ctx.stroke();
       }
       landIcon(S2.L, S2.x, S2.y);
+      if (S2.need && townMissing(i).length) drawLock(S2.x, S2.y);
       if (isBoss(i) && !isCastle(i)) drawBossBadge(bossTypeFor(i), S2.x + 30, S2.y - 24);
       ctx.lineJoin = 'round'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,246,220,0.85)'; ctx.font = 'bold 13px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.strokeText(S2.L.name, S2.x, S2.y + 43); ctx.lineJoin = 'miter';
       text(S2.L.name, S2.x, S2.y + 43, 13, i === sel ? '#8a2a10' : '#4a2e14', 'center', false);
@@ -4704,7 +4749,7 @@
     }
     ctx.restore();
     text('WYPRAWA', 20, 28, 26, '#ffe066', 'left');
-    text('Ukończone: ' + doneCount() + ' z ' + stageCount(), 20, 54, 14, '#fff', 'left');
+    text('Ukończone: ' + doneCount() + ' z ' + stageCount(), 20, 54, 14, '#fff', 'left'); xpBar(20, 74);
     renderMiniMap(px, py);
     renderStagePanel(sel);
   }
@@ -4716,10 +4761,11 @@
     if (Math.floor(time * 3) % 2) circle(x0 + (px - MAP.x0) * k, y0 + (py - MAP.y0) * k, 5, '#ffe066', '#000', 1.5);
   }
   function renderStagePanel(sel) {
-    var L = landDef(sel), S0 = STAGES[sel], D = DIFF[diff], y = MAP_VIEW, i, boss = isBoss(sel), v = done[S0.key];
+    var L = landDef(sel), S0 = STAGES[sel], D = DIFF[diff], y = MAP_VIEW, i, boss = isBoss(sel), v = done[S0.key], shut = townMissing(sel), gain = xpGainFor(sel);
     ctx.fillStyle = '#2c1d10'; ctx.fillRect(0, y, W, H - y); ctx.fillStyle = '#8a6a3a'; ctx.fillRect(0, y, W, 4);
     text(L.name, 24, y + 27, 25, '#ffe9b0', 'left');
-    text(isCastle(sel) ? L.tip : (boss ? 'Tu czeka ' + BOSS_NAMES[S0.boss] + '! ' + L.tip : L.tip), 24, y + 54, boss || L.tip.length > 70 ? 12 : 14, boss ? '#ffb09a' : '#e6d8b8', 'left', false);
+    if (shut.length) text('Zamknięte. Najpierw ukończcie: ' + shut.map(function (n) { return STAGES[n].L.name; }).join(', '), 24, y + 54, shut.length > 3 ? 12 : 14, '#ffb09a', 'left', false);
+    else text(isCastle(sel) ? L.tip : (boss ? 'Tu czeka ' + BOSS_NAMES[S0.boss] + '! ' + L.tip : L.tip), 24, y + 54, boss || L.tip.length > 70 ? 12 : 14, boss ? '#ffb09a' : '#e6d8b8', 'left', false);
     text(L.bucket || L.home ? 'Brak wrogów' : 'Siła wrogów:', 24, y + 85, 13, '#cbb88e', 'left', false);
     if (!L.bucket && !L.home) for (i = 0; i < 7; i++) circle(124 + i * 16, y + 85, 5.5, i <= S0.d ? '#e0532a' : 'rgba(255,255,255,0.12)', '#8a6a3a', 1.2);
     // trudność
@@ -4729,8 +4775,9 @@
     if (!touchOn) { hint([{ b: 'L2' }, 'łatwiej'], W / 2 - 150, y + 90, 13, '#cbb88e'); hint(['trudniej', { b: 'R2' }], W / 2 + 152, y + 90, 13, '#cbb88e'); }
     var rx = touchOn ? W - 160 : W - 24; // na telefonie w rogu jest przycisk X
     if (v !== undefined) { text('Ukończono na:', rx, y + 20, 12, '#cbb88e', 'right', false); text(DIFF[v].name, rx, y + 38, 16, DIFF[v].col, 'right'); }
-    else text(L.home ? (sel === HOME_NO ? 'wasze miasto' : 'miasteczko ze sklepami') : 'jeszcze nieukończona', rx, y + 27, 13, '#a89878', 'right', false);
-    if (!touchOn) hint([{ b: 'x' }, travelWant || travelGo ? 'ruszamy!' : 'wchodzimy'], W - 100, y + 84, 18, Math.floor(time * 2.5) % 2 || travelWant ? '#fff' : '#bbb');
+    else text(L.home ? (sel === HOME_NO ? 'wasze miasto' : shut.length ? 'miasteczko zamknięte' : 'miasteczko ze sklepami') : 'jeszcze nieukończona', rx, y + 27, 13, '#a89878', 'right', false);
+    if (!L.home) text(gain ? 'do zdobycia: +' + gain + ' dośw.' : 'doświadczenie już zdobyte', rx, y + 56, 12, gain ? '#8ff0ff' : '#a89878', 'right', false);
+    if (!touchOn && !shut.length) hint([{ b: 'x' }, travelWant || travelGo ? 'ruszamy!' : 'wchodzimy'], W - 100, y + 84, 18, Math.floor(time * 2.5) % 2 || travelWant ? '#fff' : '#bbb');
   }
   // Szkolenie: polecenie i kto już je wykonał
   function renderTut() {
@@ -4921,7 +4968,9 @@
   // Ręce bohaterów: z barku (naramiennik z boku tułowia) do łapki na rękojeści. A = { p: gracz, x, y: środek tułowia }
   // Bark jest po tej stronie ekranu, po której jest łapka (tułów rysujemy zawsze od przodu albo od tyłu).
   // side (opcjonalnie): -1 = lewy bark ekranu, 1 = prawy.
+  var bareWeapon = false; // broń na stojaku: bez rąk i łapek
   function drawArm(A, hx, hy, side) {
+    if (bareWeapon) return;
     var p = A.p, h = p.hero, r = p.r, sd = side || (hx >= A.x ? 1 : -1);
     var sx = A.x + sd * (r - 3), sy = A.y;
     var dx = hx - sx, dy = hy - sy, d = Math.sqrt(dx * dx + dy * dy) || 1, L = r * 1.5;
@@ -4946,7 +4995,7 @@
     var hx = A.x + sd * (r + 0.5), hy = A.y + r * 0.75 + sw;
     drawArm(A, hx, hy, sd); drawPaw(A, hx, hy);
   }
-  function drawPaw(A, hx, hy) { circle(hx, hy, 3.3, A.p.hero.fur, A.p.hero.dark, 1.4); }
+  function drawPaw(A, hx, hy) { if (!bareWeapon) circle(hx, hy, 3.3, A.p.hero.fur, A.p.hero.dark, 1.4); }
 
   // guard: 'cross' (miecz), 'small' (szabla), 'big' (dwuręczny), 'bell' (szpada)
   // arm (opcjonalnie): bohater, który trzyma broń — wtedy rysujemy też rękę i łapkę (dwuręczny: dwie)
@@ -6571,7 +6620,7 @@
     ctx.beginPath(); ctx.moveTo(hx - c * 4, hy - s * 4); ctx.lineTo(hx + s * 11 - c * 2, hy - c * 11 - s * 2); ctx.lineTo(hx + c * 4, hy + s * 4); ctx.closePath();
     ctx.fillStyle = '#aeb6bd'; ctx.fill(); ctx.strokeStyle = '#4f5a64'; ctx.stroke();
   }
-  function drawCrossbow(cx, cy, ang, loaded) { // kusza błękitnej mewy
+  function drawGullXbow(cx, cy, ang, loaded) { // kusza błękitnej mewy
     var c = Math.cos(ang), s = Math.sin(ang);
     drawPole(cx - c * 11, cy - s * 11, cx + c * 9, cy + s * 9, 3);
     var ax = cx + c * 7, ay = cy + s * 7;
@@ -6632,7 +6681,7 @@
       }
       drawHalberd(x, by, ang, r);
     } else if (e.type === 'xbow') {
-      drawCrossbow(x + Math.cos(e.face) * (r + 5), by + 3 + Math.sin(e.face) * (r + 5) * 0.8, e.face, e.mode !== 'throw');
+      drawGullXbow(x + Math.cos(e.face) * (r + 5), by + 3 + Math.sin(e.face) * (r + 5) * 0.8, e.face, e.mode !== 'throw');
     }
   }
 
@@ -7517,7 +7566,7 @@
   // ---------------------------------------------------------------------------
   // Rysowanie — sceny
   // ---------------------------------------------------------------------------
-  function renderWorld() {
+  function renderWorld(room) { // room: pokój w mieście, który widać w tym widoku
     var i;
     drawRipples();
     drawSea();
@@ -7608,7 +7657,8 @@
     if (hamlet && waveState !== 'travel') for (i = 0; i < hamlet.folk.length; i++) list.push({ y: hamlet.folk[i].y + 1, k: 12, o: hamlet.folk[i] });
     if (storm && storm.tw && storm.tw.wait <= 0) list.push({ y: storm.tw.y + 12, k: 11, o: storm.tw });
     if (ship && waveState !== 'travel') for (i = 0; i < ship.boats.length; i++) list.push({ y: ship.boats[i].y - 9, k: 13, o: ship.boats[i] }, { y: ship.boats[i].y + 3, k: 14, o: ship.boats[i] });
-    for (i = 0; i < folk.length; i++) list.push({ y: folk[i].y, k: 10, o: folk[i] });
+    for (i = 0; !room && i < folk.length; i++) list.push({ y: folk[i].y, k: 10, o: folk[i] });
+    if (room) for (i = 0; i < room.items.length; i++) list.push({ y: room.items[i].y, k: 20, o: room.items[i] });
     for (i = 0; i < allies.length; i++) list.push({ y: allies[i].down ? allies[i].y - 20 : allies[i].y, k: 8, o: allies[i] });
     for (i = 0; i < enemies.length; i++) {
       if (land.town && (Math.abs(enemies[i].x - cam.x - W / 2) > 560 || Math.abs(enemies[i].y - cam.y - H / 2) > 360)) continue;
@@ -7625,6 +7675,7 @@
       if (list[i].k === 0) drawPickup(lo);
       else if (list[i].k === 10) drawFolk(lo);
       else if (list[i].k === 11) drawTornado(lo);
+      else if (list[i].k === 20) drawItem(lo);
       else if (list[i].k >= 13) drawBoat(lo, list[i].k === 14);
       else if (list[i].k === 12) { // porwany chomik jedzie na grzbiecie hieny
         if (lo.by) ctx.save(), ctx.translate(0, -24);
@@ -7638,7 +7689,6 @@
         ctx.restore();
       }
       else if (list[i].k === 1) {
-        if (lo.shop) continue; // jest w sklepie
         if (chase && waveState !== 'travel') { drawRider(lo, false); continue; }
         var lift = lo.onCart && cart; // na wozie stoi wyżej
         if (lift) { ctx.save(); ctx.translate(0, -10); }
@@ -7730,7 +7780,7 @@
         ctx.fillStyle = p.col.main; ctx.fillRect(x, 6, 5, 44);
         text(p.hero.short, x + 13, 17, 16, p.col.light, 'left');
         text(String(p.score), x + 182, 17, 15, '#ffd34d', 'right');
-        for (var h = 0; h < MAXHP; h++) drawHeart(x + 22 + h * 19, 36, 7, h < p.hp);
+        for (var h = 0; h < p.maxhp; h++) drawHeart(x + 22 + h * Math.min(19, 82 / (p.maxhp - 1)), 36, p.maxhp > 5 ? 6 : 7, h < p.hp); // więcej serc: ciaśniej
         if (!p.down && fireman()) for (var wt = 0; wt < WATER_MAX; wt++) { // porcje wody w wiadrze
           ctx.save(); ctx.translate(x + 134 + wt * 18, 37); ctx.beginPath(); ctx.moveTo(0, -9); ctx.quadraticCurveTo(7, 0, 5, 4); ctx.quadraticCurveTo(0, 10, -5, 4); ctx.quadraticCurveTo(-7, 0, 0, -9); ctx.closePath();
           ctx.fillStyle = wt < p.water ? '#4aa8f0' : 'rgba(255,255,255,0.14)'; ctx.fill(); ctx.strokeStyle = wt < p.water ? '#d8f2ff' : 'rgba(255,255,255,0.3)'; ctx.lineWidth = 1.4; ctx.stroke(); ctx.restore();
@@ -7817,6 +7867,7 @@
     text(banner.text, 0, 0, 56, '#ffe066');
     if (banner.sub) text(banner.sub, 0, 44, 22, '#fff');
     if (banner.tip) text(banner.tip, 0, 74, 17, '#ffe9a8');
+    if (banner.xp) text(banner.xp, 0, banner.tip ? 104 : 80, 21, '#8ff0ff');
     ctx.restore();
     ctx.globalAlpha = 1;
   }
@@ -7833,11 +7884,17 @@
   }
 
   // Jeleniowo (lobby): pasek u góry, podpowiedzi przy drzwiach i bramie, okienka sklepów, kod dla kolegów
+  function xpBar(x, y) { // poziom drużyny i ile brakuje do następnego
+    var xp = teamXp(), k = xp % XP_LEVEL;
+    text('Poziom ' + teamLevel(), x, y, 12, '#8ff0ff', 'left');
+    ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(x + 62, y - 5, 64, 10); ctx.fillStyle = '#4ac8e8'; ctx.fillRect(x + 63, y - 4, 62 * k / XP_LEVEL, 8);
+    text(k + ' / ' + XP_LEVEL, x + 94, y, 9, '#fff');
+  }
   function renderHomeBar() {
     var L = net.links.i, LN = net.links.l, dx = touchOn ? 350 : W / 2, nx = touchOn ? 600 : W - 140, one = touchOn ? 28 : 18;
     ctx.fillStyle = 'rgba(10,14,10,0.82)'; ctx.fillRect(0, 0, W, 56);
     text(CITY === HOME ? 'JELENIOWO SLASH' : land.name.toUpperCase(), 14, 20, land.name.length > 16 ? 16 : 20, '#ffe066', 'left');
-    text('Ukończone krainy: ' + doneCount() + ' z ' + stageCount(), 14, 42, 12, '#cfe', 'left');
+    text('Krainy: ' + doneCount() + ' z ' + stageCount(), 14, 42, 12, '#cfe', 'left'); xpBar(118, 42);
     hint([{ b: 'L2' }, 'Trudność: ' + DIFF[diff].name, { b: 'R2' }], dx, one, 13, DIFF[diff].col);
     if (!touchOn) hint([{ b: 'OPTIONS' }, 'pauza, muzyka, sterowanie'], dx, 42, 11, '#ccc');
     if (net.guest) { if (!guestLine()) { text(CITY === HOME ? 'Podgrodzie kolegi' : 'gra kolegi', nx, 18, 14, '#9f9'); text('kod ' + net.guest.room, nx, 40, 14, '#ffe066'); } return; }
@@ -7850,24 +7907,23 @@
     for (var i = 0; i < 70; i++) circle((i * 173.3 + Math.sin(time * 0.8 + i) * 18 + time * 12) % (W + 20) - 10, 56 + (i * 97.7 + time * (34 + i % 5 * 9)) % (H - 56), 1.4 + i % 3 * 0.7, 'rgba(255,255,255,0.9)');
   }
   function renderLobby() {
-    var i, busy = false, r = readyCount(), pulse = Math.sin(time * 5) * 3;
-    for (i = 0; i < players.length; i++) if (players[i].shop) busy = true;
+    var i, me = viewers()[0], r = readyCount(), pulse = Math.sin(time * 5) * 3;
     var gx = CITY.gate.x - cam.x;
-    if (gx > W + 60 && views.length < 2) text('BRAMA ➜', W - 58 + pulse, clamp(CITY.gate.y - cam.y, 84, H - 50), 17, '#ffe066');
+    if (gx > W + 60 && views.length < 2 && !(me && me.shop)) text('BRAMA ➜', W - 58 + pulse, clamp(CITY.gate.y - cam.y, 84, H - 50), 17, '#ffe066');
     if (r.n) {
       text(r.n === r.all ? 'WYRUSZAMY!' : 'Przy bramie: ' + r.n + ' z ' + r.all + '. Czekamy na resztę!', W / 2, 78, r.n === r.all ? 26 : 18, '#ffe066');
       if (r.n === r.all) { ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(W / 2 - 102, 94, 204, 10); ctx.fillStyle = '#7dffb0'; ctx.fillRect(W / 2 - 100, 96, 200 * Math.min(1, gateT / GATE_WAIT), 6); }
     }
-    for (i = 0; i < players.length; i++) if (players[i].shop) renderShop(players[i]);
-    if (!busy) {
-      var tip = Math.floor(time / 6) % 4, ty = H - 14, me = players[0];
+    if (!net.panel) {
+      var tip = Math.floor(time / 6) % 4, ty = H - 14;
       ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(touchOn ? 200 : 130, H - 28, W - (touchOn ? 460 : 260), 28);
-      if (me && me.auto) hint(['Chodzenie: gałka', { k: 'W A S D' }, 'albo strzałki', { k: '← ↑ ↓ →' }], W / 2, ty, 15, '#fff');
-      else if (touchOn) text(['Podejdź do drzwi sklepu i naciśnij X', 'Gotowi? Idźcie do bramy po prawej', 'G: kod dla kolegów z internetu', CITY === HOME ? 'U fryzjera zmienisz postać' : 'Postać zmienia fryzjer w Podgrodziu'][tip], W / 2 - 30, ty, 14, '#fff');
+      if (me && me.shop) { if (touchOn) text('Podejdź i naciśnij X. Wyjście: drzwi na dole', W / 2 - 30, ty, 14, '#fff'); else hint(['Podejdź do tego, co chcesz, i naciśnij', { b: 'x' }, '   Wyjście: drzwi na dole'], W / 2, ty, 15, '#fff'); }
+      else if (me && me.auto) hint(['Chodzenie: gałka', { k: 'W A S D' }, 'albo strzałki', { k: '← ↑ ↓ →' }], W / 2, ty, 15, '#fff');
+      else if (touchOn) text(['Podejdź do drzwi sklepu i naciśnij X', 'Gotowi? Idźcie do bramy po prawej', 'G: kod dla kolegów z internetu', CITY === HOME ? 'W karczmie zmienisz postać' : 'Postać zmienisz w karczmie w Podgrodziu'][tip], W / 2 - 30, ty, 14, '#fff');
       else if (tip === 0) hint(['Stań przed drzwiami sklepu i naciśnij', { b: 'x' }], W / 2, ty, 15, '#fff');
       else if (tip === 1) hint(['Gotowi? Idźcie razem do bramy po prawej stronie miasta'], W / 2, ty, 15, '#ffe066');
       else if (tip === 2) hint(['Kolejny gracz: naciśnij', { b: 'x', k: '' }, 'na swoim padzie albo', { k: 'num. 1' }, '(chodzenie strzałkami)'], W / 2, ty, 15, '#fff');
-      else if (Math.floor(time / 24) % 2) hint([CITY === HOME ? 'Inne bronie, różdżki i stroje czekają w miasteczkach na mapie wyprawy' : 'Tych broni i strojów nie ma w innych miastach. Postać zmienia fryzjer w Podgrodziu'], W / 2, ty, 15, '#ffe066');
+      else if (Math.floor(time / 24) % 2) hint([CITY === HOME ? 'Inne bronie, różdżki i stroje czekają w miasteczkach na mapie wyprawy' : 'Tych broni i strojów nie ma w innych miastach. Postać zmienisz w karczmie w Podgrodziu'], W / 2, ty, 15, '#ffe066');
       else hint(['Kolega z daleka?', { b: 'SHARE' }, 'pokaże kod do Twojej gry'], W / 2, ty, 15, '#fff');
     }
     if (net.panel) renderCode();
@@ -7890,46 +7946,150 @@
     } else text(L.err || 'Łączenie z przekaźnikiem…', x, y - 20, 17, '#fc6');
     hint([{ b: 'SHARE' }, 'schowaj kod', '      ', { b: 'tri' }, 'wyłącz grę przez internet'], x, y + 108, 14, '#ddd');
   }
-  // Okienko sklepu: każdy gracz ma swoje, na swoim miejscu u dołu ekranu
+  // Wnętrza w miastach: tło pokoju (raz na płótno), przedmioty na stojakach i tabliczka tego, przy czym ktoś stoi
   function bars(x, y, list) {
     for (var i = 0; i < list.length; i++) {
       text(list[i][0], x, y + i * 14, 10, '#ccc', 'left', false);
       for (var k = 0; k < 5; k++) { ctx.fillStyle = k < Math.round(list[i][1] * 5) ? '#ffd34d' : 'rgba(255,255,255,0.16)'; ctx.fillRect(x + 52 + k * 10, y - 4 + i * 14, 8, 8); }
     }
   }
-  function renderShop(p) {
-    var h = p.hero, w = 228, x = 10 + p.slot * 236, y = touchOn ? 62 : H - 210, cx = x + w / 2, id = p.shop, sh = h.shot, i, pulse = Math.abs(Math.sin(time * 5)) * 3, ph = time % 1.6;
-    ctx.fillStyle = 'rgba(16,20,26,0.92)'; ctx.fillRect(x, y, w, 204); ctx.strokeStyle = p.col.main; ctx.lineWidth = 4; ctx.strokeRect(x, y, w, 204);
-    text({ hero: 'POSTAĆ', wpn: 'KUŹNIA: BROŃ GŁÓWNA', rng: 'BROŃ NA ODLEGŁOŚĆ', fit: 'STRÓJ', mag: 'RÓŻDŻKA' }[id], cx, y + 15, 14, '#ffe066');
-    var fake = { x: 0, y: 0, r: h.r, hero: h, heroIdx: p.heroIdx, fit: p.fit, col: p.col, slot: p.slot, noLabel: true, inv: 0, down: false, spT: 0, spCd: 0, charge: 0, shotT: 0, atkT: 0, walk: id === 'hero' || id === 'fit' ? time * 6 : 0,
-      face: id === 'fit' ? time * 0.9 : (id === 'hero' ? Math.PI / 2 + Math.sin(time * 1.5) * 0.7 : 0.25), swingSide: Math.floor(time / 1.6) % 2 ? 1 : -1 };
-    var gun = !!h.main && id !== 'rng', arms = id === 'wpn' || id === 'mag'; if (gun) sh = h.shot;
-    if (id === 'wpn' && !gun && ph < h.atkTime * 1.6) fake.atkT = h.atkTime - ph / 1.6;
-    if ((id === 'rng' || gun && arms) && ph < 0.4) fake.shotT = 0.25 * (1 - ph / 0.4);
-    var sc = Math.min(1.7, 84 / (h.r + h.top)); if (arms) sc = 1.15;
-    var sideShot = id === 'rng' && !h.main || arms && gun;
-    ctx.save(); ctx.beginPath(); ctx.rect(x + 3, y + 26, w - 6, 92); ctx.clip();
-    ctx.translate(arms || id === 'rng' ? cx - 34 : cx, y + 112 - h.r * sc); ctx.scale(sc, sc); drawPlayer(fake);
-    if (sideShot) for (i = 0; i < (sh.n || 1); i++) drawHeroShot({ x: 26 + ph * 60, y: -4 + (i - ((sh.n || 1) - 1) / 2) * 14, vx: 1, vy: 0, kind: sh.kind, rot: time * 16, p: p });
-    ctx.restore();
-    drawArrow(x + 18 - pulse, y + 74, -1, p.col.light, p.col.dark); drawArrow(x + w - 18 + pulse, y + 74, 1, p.col.light, p.col.dark);
-    if (arms || id === 'fit') { var SL = shopList(p, id), sn = SL.indexOf(id === 'fit' ? p.fit : h.wpn); text((sn < 0 ? '–' : sn + 1) + ' / ' + SL.length, cx, y + 34, 11, '#cfe'); }
-    if (id === 'hero') { text(h.name, cx, y + 130, 16, p.col.light); text(WEAPON_NAMES[h.wpn] + (h.main ? '' : ', ' + RANGED_NAMES[h.rng].toLowerCase()), cx, y + 149, 11, '#ddd'); }
-    else if (id === 'mag' && !h.elem) { text('w prawo: weź różdżkę', cx, y + 132, 14, '#ffe066'); text(WEAPON_NAMES[CITY.mags[0]], cx, y + 152, 14, SPELLS[WEAPONS[CITY.mags[0]].elem].col); }
-    else if (h.elem && arms) {
-      var Z = SPELLS[h.elem]; text(WEAPON_NAMES[h.wpn], cx, y + 126, 15, Z.col);
-      btnLine('x', Z.x, x + 46, y + 143); btnLine('sq', Z.a, x + 46, y + 157); btnLine('tri', Z.b, x + 46, y + 171);
-    } else if (id === 'wpn' && h.main) { text(WEAPON_NAMES[h.wpn], cx, y + 126, 15, p.col.light); btnLine('x', 'strzela bez końca', x + 56, y + 145); btnLine('tri', 'słaby sztylet', x + 56, y + 162); }
-    else if (id === 'rng' && h.main) { text(RANGED_NAMES[h.rng], cx, y + 126, 15, p.col.light); text('działa tylko z bronią białą od kowala', cx, y + 148, 11, '#ffb0a0'); }
-    else if (id === 'wpn') { var nt = WEAPON_NOTES[h.wpn]; text(WEAPON_NAMES[h.wpn], cx, y + (nt ? 119 : 126), 15, p.col.light); if (nt) text(nt, cx, y + 132, 10, '#ffe066'); bars(x + 58, y + (nt ? 145 : 141), [['siła', h.dmg / 3], ['zasięg', h.reach / 90], ['szybkość', 0.21 / h.atkCd]]); }
-    else if (id === 'rng') { text(RANGED_NAMES[h.rng] + (sh.inf ? ' (bez końca)' : ''), cx, y + 126, 15, p.col.light); bars(x + 58, y + 141, [['siła', sh.dmg * (sh.n || 1) / 3], ['prędkość', sh.spd / 640], ['szybkość', 0.38 / sh.cd]]); }
-    else {
-      text(FIT_NAMES[p.fit], cx, y + 126, 15, p.col.light);
-      for (i = 0; i < COLORS.length; i++) { ctx.globalAlpha = colorTaken(i, p) ? 0.2 : 1; circle(cx - 70 + i * 20, y + 144, i === p.gear.c ? 8 : 5.5, COLORS[i].main, i === p.gear.c ? '#fff' : COLORS[i].dark, 2); } // zajęte kolory są blade
-      ctx.globalAlpha = 1;
-      text('lewo / prawo: kolor,  góra / dół: strój', cx, y + 161, 10, '#ccc');
+  var ROOM_LOOK = { // ściana, jej cień, dwa kolory podłogi, listwy
+    home: ['#d8c49c', '#b89c6c', '#a87848', '#9a6c3e', '#5a3a1e'], sand: ['#e2c08a', '#c49a5e', '#d8b47a', '#cba566', '#7a5528'], fox: ['#b06a50', '#8a4c38', '#8a6a54', '#7c5d49', '#4a2216'],
+    snow: ['#9a7248', '#7a5632', '#8a6238', '#7e5830', '#40280f'], mole: ['#7e6248', '#5e4630', '#927a5e', '#846c52', '#2e1f13']
+  };
+  var roomPics = {}, roomCity = null;
+  function roomPic(R0) { // tło pokoju: ściana z ozdobami, podłoga i drzwi
+    if (roomCity !== CITY) { roomPics = {}; roomCity = CITY; }
+    if (roomPics[R0.id]) return roomPics[R0.id];
+    var cv = document.createElement('canvas'), b = cv.getContext('2d'), th = CITY.theme || 'home', P = ROOM_LOOK[th], id = R0.id, i, k, x, y, sd, X0 = ROOM.x0 - 20, X1 = ROOM.x1 + 20, FY = 200, LY = ROOM.y1 + 6;
+    cv.width = W; cv.height = H; roomPics[id] = cv;
+    function rect(x0, y0, w, hh, col, line) { b.fillStyle = col; b.fillRect(x0, y0, w, hh); if (line) { b.strokeStyle = line; b.lineWidth = 2; b.strokeRect(x0, y0, w, hh); } }
+    function disc(cx, cy, r, col, line, lw) { b.beginPath(); b.arc(cx, cy, r, 0, 7); if (col) { b.fillStyle = col; b.fill(); } if (line) { b.strokeStyle = line; b.lineWidth = lw || 2; b.stroke(); } }
+    function line(p, col, w) { b.strokeStyle = col; b.lineWidth = w; b.beginPath(); p.forEach(function (q, n) { if (n) b.lineTo(q[0], q[1]); else b.moveTo(q[0], q[1]); }); b.stroke(); }
+    function arch(ax, ay, w, hh, col, ln) { b.beginPath(); b.moveTo(ax - w, ay); b.lineTo(ax - w, ay - hh); b.arc(ax, ay - hh, w, Math.PI, 0, false); b.lineTo(ax + w, ay); b.closePath(); b.fillStyle = col; b.fill(); b.strokeStyle = ln || P[4]; b.lineWidth = 3; b.stroke(); }
+    function candle(cx, cy) { disc(cx, cy - 14, 13, 'rgba(255,200,90,0.28)'); rect(cx - 2.5, cy - 9, 5, 11, '#fff3d6'); disc(cx, cy - 13, 3, '#ffb030'); }
+    function rug(col, edge) { rect(300, 292, 360, 150, edge); rect(308, 300, 344, 134, col); b.strokeStyle = edge; b.lineWidth = 2; b.strokeRect(318, 310, 324, 114); for (var n = 0; n < 24; n++) { line([[300, 295 + n * 6.2], [292, 295 + n * 6.2]], edge, 1.5); line([[660, 295 + n * 6.2], [668, 295 + n * 6.2]], edge, 1.5); } }
+    b.lineCap = 'round'; rect(0, 0, W, H, '#120d0a'); rect(X0 - 14, 40, X1 - X0 + 28, LY - 26, P[4]);
+    // podłoga: deski albo płyty
+    rect(X0, FY, X1 - X0, LY - FY, P[2]);
+    var stone = id === 'mag' || id === 'wpn' || th === 'sand' || th === 'mole', sw = stone ? 56 : 140, shh = stone ? 34 : 20;
+    for (y = FY, i = 0; y < LY; y += shh, i++) for (x = X0 - (i % 2) * sw / 2; x < X1; x += sw) { var ax = Math.max(X0, x), aw = Math.min(X1, x + sw) - ax; b.fillStyle = (i * 3 + Math.floor(x / sw)) % 3 ? P[2] : P[3]; b.fillRect(ax, y, aw, Math.min(shh, LY - y)); b.strokeStyle = 'rgba(30,15,5,0.25)'; b.lineWidth = 1.2; b.strokeRect(ax, y, aw, Math.min(shh, LY - y)); }
+    // ściana
+    rect(X0, 48, X1 - X0, FY - 48, P[0]); rect(X0, FY - 26, X1 - X0, 26, P[1]); rect(X0, FY - 5, X1 - X0, 5, P[4]);
+    if (th === 'home') for (x = X0 + 105; x < X1; x += 210) rect(x - 6, 48, 12, FY - 48, '#8a5e34', P[4]);
+    if (th === 'snow') for (y = 62; y < FY - 26; y += 16) line([[X0, y], [X1, y]], 'rgba(40,20,8,0.4)', 2.5);
+    if (th === 'fox') for (y = 56, i = 0; y < FY - 26; y += 13, i++) for (x = X0 + 4 + (i % 2) * 14; x < X1 - 24; x += 28) rect(x, y, 25, 10, 'rgba(60,20,10,0.13)');
+    if (th === 'sand') for (x = X0 + 8; x < X1 - 10; x += 26) { b.beginPath(); b.moveTo(x, FY - 28); b.lineTo(x + 11, FY - 40); b.lineTo(x + 22, FY - 28); b.closePath(); b.fillStyle = Math.floor(x / 26) % 2 ? '#2a8a9a' : '#c8502a'; b.fill(); }
+    if (th === 'mole') for (i = 0; i < 26; i++) disc(X0 + 14 + (i * 97) % (X1 - X0 - 28), 62 + (i * 41) % 100, 4 + i % 4 * 2, 'rgba(40,25,12,0.28)');
+    b.fillStyle = 'rgba(0,0,0,0.18)'; b.fillRect(X0, FY, X1 - X0, 9); b.fillRect(X0, FY, 7, LY - FY);
+    if (id === 'hero') { // karczma: półki z kuflami, kominek i beczki
+      rug('#8a3038', '#e8c56a');
+      [[200, 90], [760, 90]].forEach(function (q) { rect(q[0] - 74, q[1] + 22, 148, 6, '#6a4322', P[4]); for (k = 0; k < 6; k++) { rect(q[0] - 64 + k * 24, q[1] + 6, 12, 16, '#d9a24a', '#5a3a1e'); rect(q[0] - 65 + k * 24, q[1] + 2, 14, 6, '#fff'); } });
+      rect(424, 74, 112, 120, '#8f8a80', P[4]); arch(480, 194, 36, 46, '#2a1610'); [[-14, 20, '#e0501a'], [0, 34, '#ff8a1a'], [14, 22, '#e0501a'], [0, 18, '#ffe066']].forEach(function (q) { b.beginPath(); b.moveTo(480 + q[0] - 12, 192); b.quadraticCurveTo(480 + q[0] - 10, 192 - q[1] * 0.6, 480 + q[0], 192 - q[1] * 1.3); b.quadraticCurveTo(480 + q[0] + 10, 192 - q[1] * 0.6, 480 + q[0] + 12, 192); b.fillStyle = q[2]; b.fill(); }); rect(416, 68, 128, 10, '#6a4322', P[4]);
+      for (sd = -1; sd <= 1; sd += 2) { disc(480 + sd * 370, 168, 25, '#8b5a2b', '#3a2412', 3); disc(480 + sd * 370, 168, 17, '#a9713a', '#c9ced2', 3); rect(480 + sd * 370 - 3, 170, 6, 12, '#5a3a1e'); }
+    } else if (id === 'wpn') { // kuźnia: palenisko, kowadło i narzędzia
+      rect(92, 70, 96, 126, '#6a625a', P[4]); arch(140, 194, 32, 38, '#2a1208'); disc(140, 178, 20, '#ff7a1a'); disc(140, 182, 12, '#ffd34d'); rect(118, 48, 44, 24, '#5a524a', P[4]); disc(140, 178, 46, 'rgba(255,140,40,0.2)');
+      for (i = 0; i < 5; i++) { x = 740 + i * 28; line([[x, 80], [x, 118]], '#8b5a2b', 4); if (i % 2) rect(x - 9, 74, 18, 11, '#5f6870', '#2c3238'); else { disc(x, 122, 7, null, '#9aa4ac', 4); } } rect(726, 70, 142, 6, '#6a4322', P[4]);
+      for (i = 0; i < 26; i++) disc(110 + (i * 53) % 90, 214 + (i * 31) % 40, 3 + i % 3, i % 4 ? '#2a2624' : '#c8501a');
+    } else if (id === 'rng') { // łuczarz: tarcze i pęki strzał
+      rug('#3f6a3a', '#e8d8a0');
+      [180, 480, 780].forEach(function (cx) { for (k = 0; k < 5; k++) disc(cx, 112, 40 - k * 8, k % 2 ? '#fff' : '#d9342b', k ? null : P[4]); line([[cx + 4, 108], [cx + 32, 84]], '#d9c9a0', 3); line([[cx - 10, 118], [cx + 14, 92]], '#d9c9a0', 3); });
+      [330, 630].forEach(function (cx) { for (k = -2; k <= 2; k++) { line([[cx + k * 5, 176], [cx + k * 9, 96]], '#d9c9a0', 2.5); rect(cx + k * 9 - 3, 88, 6, 11, '#e05a3a'); } rect(cx - 16, 132, 32, 48, '#8b5a2b', '#3a220e'); });
+    } else if (id === 'fit') { // krawiec: bele materiału i lustro
+      rug('#6a4a8a', '#e8c56a');
+      [210, 750].forEach(function (cx) { for (y = 82; y < 170; y += 42) { rect(cx - 92, y + 24, 184, 6, '#6a4322', P[4]); for (k = 0; k < 7; k++) { var CC = COLORS[(k + (y > 100 ? 4 : 0) + (cx > 400 ? 3 : 0)) % COLORS.length]; rect(cx - 86 + k * 25, y, 21, 24, CC.main, CC.dark); rect(cx - 82 + k * 25, y + 1, 4, 22, CC.light); } } });
+      b.save(); b.translate(480, 122); b.scale(1, 1.4); disc(0, 0, 40, '#bfe0ea', '#c9a23a', 6); line([[-16, 8], [10, -20]], 'rgba(255,255,255,0.7)', 5); b.restore();
+    } else if (th === 'home') { // kościół: witraże, krzyż i ławki pod ścianą
+      rug('#b03a48', '#f0d890'); [150, 270, 690, 810].forEach(function (cx, n) { arch(cx, 168, 27, 66, '#3a6fd0'); ['#e74c3c', '#f1c40f', '#2ecc71', '#9b59b6', '#ff9ac0', '#3498db'].forEach(function (c, m) { rect(cx - 23 + (m % 2) * 24, 96 + Math.floor(m / 2) * 23, 22, 21, ['#e74c3c', '#f1c40f', '#2ecc71', '#9b59b6', '#ff9ac0', '#4ab0f0'][(m + n) % 6]); }); disc(cx, 92, 12, '#ffe9a0', P[4]); });
+      line([[480, 66], [480, 172]], '#5a3a1e', 15); line([[448, 98], [512, 98]], '#5a3a1e', 15); line([[480, 66], [480, 172]], '#c98a4a', 9); line([[448, 98], [512, 98]], '#c98a4a', 9); [400, 420, 540, 560].forEach(function (cx) { candle(cx, 190); });
+    } else if (th === 'sand') { // meczet: nisza z łukiem, lampy i dywaniki
+      rug('#1f7a88', '#f0d890'); arch(480, 192, 58, 66, '#2a8a9a'); arch(480, 192, 44, 62, '#f0dfb4'); arch(480, 192, 32, 58, '#1f5f70'); for (k = 0; k < 9; k++) disc(480 + Math.cos(Math.PI + k * Math.PI / 8) * 51, 126 + Math.sin(Math.PI + k * Math.PI / 8) * 51, 3.4, '#f7c948');
+      [170, 290, 670, 790].forEach(function (cx, n) { if (n % 3) { line([[cx, 48], [cx, 92]], '#7a5528', 2); disc(cx, 104, 24, 'rgba(255,210,100,0.25)'); disc(cx, 104, 13, '#ffd86a', '#a9781e', 3); } else { for (k = 0; k < 8; k++) { b.save(); b.translate(cx, 112); b.rotate(k * Math.PI / 4); rect(-7, -38, 14, 24, k % 2 ? '#c8502a' : '#2a8a9a', '#f6e8c0'); b.restore(); } disc(cx, 112, 12, '#f7c948', '#7a5528'); } });
+    } else if (th === 'mole') { // synagoga: szafa z zasłoną, gwiazda i świecznik
+      rug('#2f5590', '#e8d8a0'); arch(480, 194, 52, 82, '#8a5a30'); rect(440, 112, 80, 82, '#2f4f9a', P[4]); for (k = 0; k < 6; k++) line([[448 + k * 13, 114], [448 + k * 13, 192]], 'rgba(255,255,255,0.18)', 3);
+      for (k = 0; k < 2; k++) { b.beginPath(); for (i = 0; i < 3; i++) { var a = i * Math.PI * 2 / 3 - Math.PI / 2 + k * Math.PI; b.lineTo(480 + Math.cos(a) * 19, 146 + Math.sin(a) * 19); } b.closePath(); b.strokeStyle = '#f7d060'; b.lineWidth = 3.4; b.stroke(); }
+      [250, 710].forEach(function (cx) { for (k = 1; k <= 3; k++) { b.beginPath(); b.arc(cx, 118, k * 14, 0, Math.PI); b.strokeStyle = '#e8b83a'; b.lineWidth = 4; b.stroke(); } line([[cx, 116], [cx, 180]], '#e8b83a', 5); line([[cx - 18, 182], [cx + 18, 182]], '#e8b83a', 6); for (k = -3; k <= 3; k++) candle(cx + k * 14, 116); });
+      [140, 820].forEach(function (cx) { arch(cx, 160, 22, 50, '#ffe0a0'); line([[cx, 90], [cx, 158]], P[4], 2.5); line([[cx - 20, 126], [cx + 20, 126]], P[4], 2.5); });
+    } else if (th === 'snow') { // bożnica: posąg o czterech twarzach, ogniska i tarcza słońca
+      rug('#7a4a2a', '#d9c0a0'); rect(446, 60, 68, 134, '#8a5a30', P[4]); rect(436, 52, 88, 16, '#a9713a', P[4]); [[-15, 0], [15, 0]].forEach(function (q) { rect(480 + q[0] - 7, 88, 13, 9, '#fff', P[4]); disc(480 + q[0], 92, 3, '#3a2412'); }); line([[480, 98], [474, 116], [486, 116]], '#4a2e12', 3); rect(462, 126, 36, 7, '#4a2e12'); line([[450, 146], [510, 146]], '#d9342b', 6); line([[450, 160], [510, 160]], '#f0b83a', 6); line([[450, 174], [510, 174]], '#3a78b8', 6);
+      [230, 730].forEach(function (cx, n) { disc(cx, 112, 30, '#f0b83a', P[4], 3); for (k = 0; k < 12; k++) line([[cx + Math.cos(k * 0.5236) * 35, 112 + Math.sin(k * 0.5236) * 35], [cx + Math.cos(k * 0.5236) * 48, 112 + Math.sin(k * 0.5236) * 48]], '#f0b83a', 5); if (n) disc(cx + 10, 106, 24, '#9a7248'); else disc(cx, 112, 15, '#e0701a'); });
+      [350, 610].forEach(function (cx) { rect(cx - 16, 170, 32, 24, '#5f6870', '#2c3238'); disc(cx, 158, 24, 'rgba(255,150,40,0.25)'); b.beginPath(); b.moveTo(cx - 13, 170); b.quadraticCurveTo(cx - 10, 150, cx, 134); b.quadraticCurveTo(cx + 10, 150, cx + 13, 170); b.fillStyle = '#ff8a1a'; b.fill(); });
+    } else { // pagoda: dzwonki, wstęgi i wirujące chmury
+      rug('#3f8f8a', '#f0d890'); disc(480, 118, 52, '#d8f2ee', '#c9a23a', 6); [[-14, -10, 20], [14, 6, 22], [-8, 22, 13]].forEach(function (q) { b.beginPath(); b.arc(480 + q[0], 118 + q[1], q[2], 0.4, 5.2); b.strokeStyle = '#3f8f8a'; b.lineWidth = 5; b.stroke(); });
+      for (i = 0; i < 8; i++) { x = 110 + i * 40 + (i > 3 ? 460 - 40 : 0); line([[x, 48], [x, 78 + (i % 3) * 20]], '#4a2216', 2); b.beginPath(); b.arc(x, 90 + (i % 3) * 20, 11, Math.PI, 0); b.lineTo(x + 14, 98 + (i % 3) * 20); b.lineTo(x - 14, 98 + (i % 3) * 20); b.closePath(); b.fillStyle = '#f7c948'; b.fill(); b.strokeStyle = '#7a5310'; b.lineWidth = 2; b.stroke(); disc(x, 101 + (i % 3) * 20, 3, '#7a5310'); }
+      [390, 570].forEach(function (cx) { candle(cx, 190); });
     }
-    hint([{ b: 'x' }, 'gotowe'], cx, y + 190, 11, '#fff');
+    // drzwi na dole i tablica z nazwą
+    rect(ROOM.door - 46, LY - 4, 92, H - LY, '#e8dcb8'); rect(ROOM.door - 52, LY - 6, 7, H - LY, '#6a4322', P[4]); rect(ROOM.door + 45, LY - 6, 7, H - LY, '#6a4322', P[4]);
+    rect(ROOM.door - 38, LY - 34, 76, 26, '#8a6a3a', '#3a2412'); b.textAlign = 'center'; b.textBaseline = 'middle'; b.font = 'bold 13px ' + FONT; b.fillStyle = '#fff3d0'; b.fillText('WYJŚCIE ▼', ROOM.door, LY - 20);
+    return cv;
+  }
+  // Pod jakim kątem trzymać broń, żeby na stojaku stała prosto (tyle samo co w drawWeapon)
+  var STAND_TILT = { 0: 1.2, 2: 0.75, 3: 0.8, 5: 0.9, 6: -0.7, 7: -0.6, 8: 0.9, 9: 0.5, 10: 0.75, 13: 0.9, 14: 0.9, 15: 0.9, 16: 0.9, 17: 0.7, 18: 0.8, 19: 0.35, 20: 0.7 };
+  function standHero(h, extra) { var f = { x: 0, y: 0, r: h.r, hero: h, heroIdx: 0, fit: h.fit, col: COLORS[0], slot: 0, noLabel: true, inv: 0, down: false, spT: 0, spCd: 0, charge: 0, shotT: 0, atkT: 0, walk: 0, face: Math.PI / 2, swingSide: 1 }, k; for (k in extra) f[k] = extra[k]; return f; }
+  function drawItem(it) { // przedmiot w pokoju
+    var x = it.x, y = it.y, h, f, i, n = 0, ps = players.filter(function (p) { return p.shop && !p.auto && hasItem(p, it) && roomOf(CITY, p.shop).items.indexOf(it) >= 0; });
+    shadow(x, y + 10, it.r + 8);
+    if (it.k === 'hero') {
+      h = HEROES[it.v]; f = standHero(h, { x: x, y: y, col: COLORS[it.v % COLORS.length], walk: 0, face: Math.PI / 2 + Math.sin(time * 1.1 + it.v) * 0.5 });
+      f.hero = mixHero(it.v, h.w0 || it.v, it.v);
+      for (i = 0; i < players.length; i++) if (!players[i].auto && players[i].gear.h === it.v) n++;
+      if (n) ctx.globalAlpha = 0.22; // ten bohater już gra: na jego miejscu został cień
+      drawPlayer(f); ctx.globalAlpha = 1;
+      text(h.short, x, y + 30, 13, n ? '#cbb88e' : '#fff');
+    } else if (it.k === 'col') {
+      var CC = COLORS[it.v]; ctx.fillStyle = '#4a525a'; ctx.strokeStyle = '#22282d'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 15, y - 6); ctx.quadraticCurveTo(x - 17, y + 13, x, y + 13); ctx.quadraticCurveTo(x + 17, y + 13, x + 15, y - 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ellipsePath(x, y - 6, 16, 6.5); ctx.fillStyle = CC.main; ctx.fill(); ctx.strokeStyle = CC.dark; ctx.stroke(); circle(x - 5 + Math.sin(time * 2 + it.v) * 4, y - 7, 2.2, CC.light);
+    } else if (it.k === 'own') drawChest({ kind: 'chest', x: x, y: y, w: 34, h: 28, hp: 4, maxhp: 4, v: 0.3, hits: {} });
+    else if (it.k === 'fit') { // manekin
+      h = HEROES[0]; f = standHero(h, { col: { main: '#8f8f96', dark: '#55555c', light: '#c8c8ce' } });
+      ctx.strokeStyle = '#4a2e12'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x, y - 20); ctx.lineTo(x, y + 12); ctx.moveTo(x - 13, y + 14); ctx.lineTo(x + 13, y + 14); ctx.stroke();
+      ctx.save(); ctx.translate(x, y - 12); ctx.scale(1.35, 1.35); drawOutfit(f, h, 0, 0, h.r, 0, false, it.v); ctx.restore(); circle(x, y - 38, 11, '#c98a4a', '#5a3a1e', 2);
+    } else {
+      var altar = roomOf(CITY, 'mag').items.indexOf(it) >= 0;
+      if (altar) { ctx.fillStyle = '#b8b2a6'; ctx.strokeStyle = '#4a443a'; ctx.lineWidth = 2; ctx.fillRect(x - 32, y - 12, 64, 28); ctx.strokeRect(x - 32, y - 12, 64, 28); ctx.fillStyle = SPELLS[WEAPONS[it.v].elem].col; ctx.fillRect(x - 13, y - 12, 26, 20); ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(x - 13, y + 4, 26, 4); circle(x, y - 38, 30 + Math.sin(time * 3) * 3, 'rgba(255,240,170,0.22)'); }
+      else { ctx.strokeStyle = '#3a2412'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x - 24, y + 12); ctx.lineTo(x - 18, y - 34); ctx.moveTo(x + 24, y + 12); ctx.lineTo(x + 18, y - 34); ctx.moveTo(x - 25, y - 22); ctx.lineTo(x + 25, y - 22); ctx.moveTo(x - 28, y + 8); ctx.lineTo(x + 28, y + 8); ctx.stroke(); ctx.strokeStyle = '#a9713a'; ctx.lineWidth = 3; ctx.stroke(); ctx.lineCap = 'butt'; }
+      ctx.save(); bareWeapon = true;
+      if (it.k === 'wpn') {
+        h = mixHero(0, it.v, 0); f = standHero(h, { r: 10, face: h.main === 'bow' || h.main === 'xbow' ? 0 : -Math.PI / 2 - (STAND_TILT[it.v] || 0) });
+        ctx.translate(x - (h.main === 'bow' || h.main === 'xbow' ? 14 : 0), y + (altar ? -20 + Math.sin(time * 2) * 3 : h.reach > 80 || it.v === 17 ? 6 : 0)); ctx.scale(1.2, 1.2); drawWeapon(f, h, 0, h.main === 'xbow' || h.main === 'bow' ? -20 : 0, 10); if (h.shield) drawShield(standHero(h, { r: 10, face: 1.3 }), 6, -14, 10);
+      } else {
+        var kind = HEROES[it.v].shot.kind; ctx.translate(x, y - 20); ctx.scale(1.7, 1.7);
+        if (kind === 'bolt') drawCrossbow(0, 0, 0, -1, 0); else if (kind === 'arrow') drawHyBow(-10, 0, 0, 8, 0, true); else drawHeroShot({ x: 0, y: 0, vx: 0.6, vy: -0.8, kind: kind, rot: kind === 'fire' || kind === 'stink' ? 0 : -0.8, p: { col: COLORS[0] } });
+      }
+      bareWeapon = false; ctx.restore();
+    }
+    for (i = 0; i < ps.length; i++) circle(x + (i - (ps.length - 1) / 2) * 13, y + (it.k === 'hero' ? 44 : 24), 5, ps[i].col.main, '#fff', 1.6); // kto to ma
+  }
+  function itemInfo(it, p) { // nazwa, dopisek i paski albo lista przycisków
+    var h, S, rows = [], name, note = '', btns = [];
+    if (it.k === 'hero') { h = HEROES[it.v]; name = h.name; note = h.desc; }
+    else if (it.k === 'own') { name = p.shop === 'fit' ? 'Twój własny strój' : 'Twoja własna broń'; note = p.shop === 'fit' ? FIT_NAMES[HEROES[p.gear.h].fit] : WEAPON_NAMES[ownWpn(p)]; }
+    else if (it.k === 'col') { name = 'Kolor ' + COLOR_NAMES[it.v]; if (colorTaken(it.v, p)) note = 'ma go już kolega'; }
+    else if (it.k === 'fit') name = FIT_NAMES[it.v];
+    else if (it.k === 'rng') { h = HEROES[it.v]; S = h.shot; name = RANGED_NAMES[it.v] + (S.inf ? ' (bez końca)' : ''); if (p.hero.main) note = 'działa tylko z bronią białą'; rows = [['siła', S.dmg * (S.n || 1) / 3], ['prędkość', S.spd / 640], ['szybkość', 0.38 / S.cd]]; }
+    else {
+      h = WEAPONS[it.v]; name = WEAPON_NAMES[it.v]; note = WEAPON_NOTES[it.v] || '';
+      if (h.elem) { S = SPELLS[h.elem]; btns = [['x', S.x], ['sq', S.a], ['tri', S.b]]; } else if (h.main) btns = [['x', 'strzela bez końca'], ['tri', 'słaby sztylet']];
+      else rows = [['siła', h.dmg / 3], ['zasięg', h.reach / 90], ['szybkość', 0.21 / h.atkCd]];
+    }
+    return { name: name, note: note, rows: rows, btns: btns };
+  }
+  function renderRoomSigns(R0, who) { // tabliczki nad tym, przy czym stoją gracze z tego ekranu
+    var seen = [], i, k;
+    for (i = 0; i < who.length; i++) {
+      var p = who[i].p, it = nearItem(p);
+      if (!it || seen.indexOf(it) >= 0) continue;
+      seen.push(it);
+      var I = itemInfo(it, p), have = hasItem(p, it), n = Math.max(I.rows.length, I.btns.length), hh = 48 + (I.note ? 15 : 0) + n * 14, w = 152, x = clamp(it.x + (R0.id === 'mag' ? 150 : 0), 60 + w / 2, W - 60 - w / 2), y = Math.max(R0.y + 60, it.y - (it.k === 'col' || it.k === 'own' ? 26 : 62) - hh);
+      ellipsePath(it.x, it.y + 10, it.r + 16, (it.r + 16) * 0.42); ctx.strokeStyle = p.col.light; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = 'rgba(16,20,26,0.93)'; ctx.fillRect(x - w / 2, y, w, hh); ctx.strokeStyle = p.col.main; ctx.lineWidth = 3; ctx.strokeRect(x - w / 2, y, w, hh);
+      text(I.name, x, y + 15, Math.min(15, Math.floor(250 / I.name.length)), p.col.light); k = y + 31;
+      if (I.note) { text(I.note, x, k, Math.min(11, Math.floor(280 / I.note.length)), '#ffe066'); k += 15; }
+      if (I.rows.length) bars(x - 50, k, I.rows);
+      for (var q = 0; q < I.btns.length; q++) btnLine(I.btns[q][0], I.btns[q][1], x - 62, k + q * 14);
+      if (have) text('✓ masz to', x, y + hh - 13, 12, '#7dffb0'); else hint([{ b: 'x' }, it.k === 'hero' ? 'zagraj nim' : 'weź'], x, y + hh - 13, 12, '#fff');
+    }
   }
   function renderHomePause() {
     text('PAUZA', W / 2, 92, 48, '#ffe066');
@@ -8039,6 +8199,8 @@
     return { m: ms, x: (x0 + x1) / 2, y: (y0 + y1) / 2, r: Math.sqrt(dx * dx + dy * dy) };
   }
   function viewGoals(L) { // slot -> docelowa kamera
+    var same = L[0].shop && L.every(function (p) { return p.shop === L[0].shop; }), sc = {};
+    if (same) { L.forEach(function (p) { sc[p.slot] = { x: 0, y: roomOf(CITY, p.shop).y }; }); return sc; } // wszyscy w jednym pokoju: widać cały
     var all = viewBox(L), g = [all], i, j, k, best, M = townMap(land), out = {}, cx = 0, cy = 0, mx = 0;
     if (all.r > 1) {
       g = L.map(function (p) { return viewBox([p]); });
@@ -8057,7 +8219,8 @@
       }
     }
     g.forEach(function (o) {
-      var c = { x: clamp(o.x - W / 2 - (o.u || 0) * VIEW_RX, 0, M.w - W), y: clamp(o.y - VIEW_CY - (o.v || 0) * VIEW_RY, 0, M.h - H) };
+      var c = { x: o.x - W / 2 - (o.u || 0) * VIEW_RX, y: o.y - VIEW_CY - (o.v || 0) * VIEW_RY };
+      if (!o.m[0].shop) { c.x = clamp(c.x, 0, M.w - W); c.y = clamp(c.y, 0, M.h - H); } // w pokoju kamera może wyjść za ścianę (tam jest ciemno)
       o.m.forEach(function (p) { out[p.slot] = c; });
     });
     return out;
@@ -8125,10 +8288,12 @@
       ctx.save();
       if (i && v.polys) { polyPath(v.polys); ctx.clip(); } // pierwszy widok wypełnia tło, następne kładą się na nim
       ctx.translate(-cam.x + sx, -cam.y + sy);
-      ctx.drawImage(bg, cam.x, cam.y, W, H, cam.x, cam.y, W, H);
-      renderWorld();
+      var room = v.who.length && v.who[0].p.shop ? roomOf(CITY, v.who[0].p.shop) : null;
+      if (room) { ctx.fillStyle = '#120d0a'; ctx.fillRect(cam.x - 20, cam.y - 20, W + 40, H + 40); ctx.drawImage(roomPic(room), 0, room.y); }
+      else ctx.drawImage(bg, cam.x, cam.y, W, H, cam.x, cam.y, W, H);
+      renderWorld(room);
       if (land.dark && waveState !== 'travel') renderDark();
-      if (state === 'lobby') renderDoors();
+      if (state === 'lobby') { if (room) renderRoomSigns(room, v.who); else renderDoors(); }
       ctx.restore();
     }
     if (views.length > 1) drawSeams();
@@ -8167,7 +8332,7 @@
       fade = clamp(fade, 0, 1);
       if (fade > 0) { ctx.fillStyle = 'rgba(0,0,0,' + fade + ')'; ctx.fillRect(0, 0, W, H); }
     }
-    if (state === 'lobby' && CITY.theme === 'snow') flurry();
+    if (state === 'lobby' && CITY.theme === 'snow' && !(views[0].who[0] && views[0].who[0].p.shop)) flurry();
     if (state === 'lobby') renderLobby();
     else if (state === 'test') renderTest();
     else if (state === 'pause') renderPause();
