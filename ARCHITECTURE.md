@@ -12,7 +12,7 @@ Zasady gry i sterowanie są w `README.md`; tutaj jest opisane, **jak to jest zbu
     Po każdej zmianie kod (`logika.js`, `game.js`, skrypty w HTML) jest sprawdzany parserem `acorn` z `ecmaVersion: 5`.
   - **Bez bibliotek, bez plików graficznych i dźwiękowych**: wszystko jest rysowane kodem na Canvas 2D,
     a dźwięki i muzyka są generowane przez WebAudio.
-  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=33`, także dla `logika.js`; ten sam numer przy `config.js` w `index.html` i `pad.html`).
+  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=34`, także dla `logika.js`; ten sam numer przy `config.js` w `index.html` i `pad.html`).
 
 ## Pliki
 
@@ -63,8 +63,9 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
 
 1. **Ustawienia**: rozmiar świata 960×540 (canvas skalowany CSS-em do ekranu), `ARENA`, `MAXHP`,
    `MAXAMMO`, czasy obrotu i uniku, `COLORS` (4 kolory graczy).
-2. **`HEROES`**: dane 8 postaci: Kotek Witek, Myszoskoczek Leon, Jeleń, Żabka Rzekotka, Kotka Łatka,
-   Królik Archibald, Wiewiór Piotrek, Maltańczyk Ferbi.
+2. **`HEROES`**: dane 9 postaci: Kotek Witek, Myszoskoczek Leon, Jeleń, Żabka Rzekotka, Kotka Łatka,
+   Królik Archibald, Wiewiór Piotrek, Maltańczyk Ferbi, Skunks Dawid. Do `WEAPONS` trafia broń tylko pierwszych 8 (numery broni są w zapisach
+   graczy), więc każdy następny bohater musi mieć `w0`; jego `shot` dostaje kolejny numer w `RANGED_NAMES`.
    Każda ma `kind` (wybiera funkcję rysującą), rozmiar, prędkość, parametry ciosu
    (`atkTime`, `atkCd`, `reach`, `arc`, `dmg`, `kb`, `style`) oraz `shot`
    (rodzaj pocisku, prędkość, obrażenia, odstęp `cd`, `pierce`, `n`, `spread`).
@@ -186,7 +187,9 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
       `iceHit`: `frozenT` (zamrożony), `frostImm` (chwila odporności), `chillT` (spowolniony). Boss: `updateIceDragon`, w locie `e.air`.
       Rysowanie: `drawIceFoe`, `drawIceDragon`, `drawIceSpike`, `paintSnowDeco`, `paintIceLake`.
     - Podgrodzie jest też na mapie: `STAGES[HOME_NO]` (środek, `x`, `y` = 0). Wejście = `goHome()`. Królewskie Łąki mają `d: 0`, żeby szkolenie zostało najłatwiejsze.
-    - Wioska (`HAMLET_LAND`, flaga `hamlet`): stan `hamlet` = { `folk`, `total`, `lost`, `max` }. `updateHamlet`: chomiki chodzą, uciekają, `by` = id hieny,
+    - Podziemia Uldahar (`UNDER_LAND`, flaga `under`): boss `titan` (`TITAN_*`, `roofRocks`: `hazards` `boulder` z `roof`), rysuje go `drawTitan`; kryształy ze światłem w `land.crystals`.
+    - Skały: `crag` (wielościan z palety `ROCK_PAL`, kształt zależy od `v`), używają go przeszkody, brzegi krain i lecące kamienie.
+    - Chomiczówka (`HAMLET_LAND`, w zapisach nadal klucz `wioska`, flaga `hamlet`): stan `hamlet` = { `folk`, `total`, `lost`, `max` }. `updateHamlet`: chomiki chodzą, uciekają, `by` = id hieny,
       która je niesie; hiena ma `carry` i idzie do brzegu (`exitFor`). `thiefStep` daje kierunek porywacza, `aroundCottages` omija chatki.
       Przegrana to `villageLost`. Rysowanie: `drawHamster`, `drawCottage`.
     - Sawanny Burz (`storm: true`): stan `storm` = { `t`, `n`, `tw` }. `updateStorm` najpierw ostrzega (`tw.wait`), potem tornado `tw` jedzie
@@ -195,7 +198,9 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
       i wstawia je znów z prawej; zderzenie to `crashInto` (`p.crashT`), a nie `pushOut`. Król: `updateChaseKing`. Boss: `updateWyvern`
       (`mode`: fly, wind, dive, land, rest; `z` = wysokość, `air` = nie da się trafić). Hieny nie atakują tu króla. Rysowanie: `drawRider`
       (koń to `drawHorse` z `ride`), `drawWyvern`, `drawWyvernWarn`, `paintChaseBg`; u gościa przeszkody jadą razem z tłem (`G.rolling`).
-    - Jagódkowo: `BERRY_LAND` (`quiet`: bez wrogów, nie liczy się do ukończonych). Gdy będzie pomysł na etap, usunąć `quiet`.
+    - Jagódkowo: `BERRY_LAND` (`village` + `bucket`): domy, owce i łąka działają jak w Białym Drzewie (`updateVillage`), ale bez wrogów.
+      `useBucket` zastępuje `useWeapons` (`p.water`, `p.pourT`), `pourWater` gasi `slows` `fire` i zmniejsza `h.fire` domu, `updateFires` liczy
+      ogniska (`village.fires`) i rzuca iskry (`spark`). Jeziorko to `pools[0]` = `village.lake`. Rysowanie: `drawBucket`, `drawVillager`, `drawLakeHint`.
     - **Jeleniowo** (`TOWN_LAND`, flaga `town`): miasto 1960×1420. `buildLand` ustawia granice `ARENA` na rozmiar krainy.
       Kamera `cam` (stan, liczy `moveCam` z prostokąta wokół graczy; `clampToView` nie wypuszcza nikogo z ekranu);
       w innych krainach `cam` = 0,0. Układ miasta w stałej `TOWN` (domy, drzewa, miejsca band), więc w paczce dla gościa
@@ -307,6 +312,7 @@ Starsze skrypty pomocnicze leżały w folderze tymczasowym sesji, poza repozytor
     Lobby nazywa się Podgrodzie i leży na środku mapy, Królewskie Łąki zaczynają drogę w prawo, a nad nimi jest Wioska chomików.
 24. **v0.6**: Kopalnie Złotoryi, Port w Cezarei, Na Morzu (`ship`), Głębina z Krakenem, Ruiny Uldahar (`town.gems`), podzielony ekran na dużych planszach.
     Nowy Zamek Jeleniowo z murem dookoła i żołnierzami do rozstawiania. Kowal zamiast zbrojmistrza, łuk i kusza jako broń główna, Wieża Maga z czterema różdżkami.
+25. **Po v0.6**: Skunks Dawid (`skunk`, `broccoli`, pocisk `stink`), Jagódkowo z gaszeniem pożaru wiadrami, nowy układ południa mapy, Podziemia Uldahar z Magicznym Golemem, skały z płaskimi ściankami.
 
 ## Znane problemy i plany
 

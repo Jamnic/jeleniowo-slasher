@@ -132,6 +132,7 @@ Postać zmienia się u fryzjera w Podgrodziu, a broń u kowala, łuczarza i maga
 | Królik Archibald | różdżka ognia | ogniste pociski **bez końca** | czarodziej w spiczastym kapeluszu; ma od razu wszystkie czary ognia |
 | Wiewiór Piotrek | toporek (słaby cios) | bardzo mocne strzały z łuku (5 strzał) | strzała przebija dwóch wrogów i mocno odrzuca |
 | Maltańczyk Ferbi | długa halabarda, dwuręczna | kusza | najdłuższy zasięg cięcia i podwójne obrażenia, ale wolniejsze ciosy |
+| Skunks Dawid | maczuga | śmierdzące bomby (ranią też wrogów obok) | mocne ciosy, które daleko odrzucają; na głowie bujne loczki „brokuł” z wygolonymi bokami |
 
 **Strzały:** bohater z bronią białą ma najwyżej 5 strzałów (strzałki obok serduszek). Nowe zdobywa się ze strzelców: żółta hiena, błękitna mewa i ognista ważka zawsze, a szara hiena, szara mewa i komar czasem zostawiają **kołczan** (+3). Kołczany są też w skrzyniach na statku. Kołczan leci do najbliższego gracza, któremu brakuje strzał.
 
@@ -225,16 +226,16 @@ Wszystkie drogi są otwarte od początku. Im dalej od Podgrodzia, tym wrogowie s
 
 - **środek**: **Podgrodzie** — wasze miasto ze sklepami; X wraca do niego z mapy,
 - **w prawo (świnie i knury)**: **Królewskie Łąki** (szkolenie: ruch, cios, strzał, unik, obrót i kilka słabych hien) → **Kamienny Wąwóz** → **Droga na Zagórzu** → **Pole Bitwy** → **Białe Drzewo** → **Ruiny Zamku** (Guziec Dwa Kły),
-- **z Królewskich Łąk w górę**: **Wioska** (hieny porywają chomiki),
-- **w dół (hieny)**: **Hienowy Las** (obrona króla) → **Złota Dolina** (obrona króla) → **Obóz Hien** (Sęp Czarnoksiężnik),
-- **z Hienowego Lasu w dół i na prawo (węże)**: **Pustynne Piaski** → **Oaza** → **Jaskinia Skarbów** (Pradawny Wąż),
-- **z Hienowego Lasu w dół i na lewo (sawanna)**: **Sawanny Burz** (hieny i tornado) → **Pościg** (Wiwerna goni króla),
+- **z Królewskich Łąk w górę**: **Chomiczówka** (hieny porywają chomiki),
+- **w dół**: **Hienowy Las** (hieny, obrona króla) → **Sawanny Burz** (hieny i tornado), a stamtąd na lewo w dół **Pościg** (Wiwerna goni króla),
+- **z Hienowego Lasu w lewo**: **Złota Dolina** (obrona króla) → **Obóz Hien** (Sęp Czarnoksiężnik); do Złotej Doliny można też zejść z Rzeczki Jeleniówki,
+- **z Sawann Burz w prawo (węże)**: **Pustynne Piaski** → **Oaza** → **Jaskinia Skarbów** (Pradawny Wąż),
 - **w górę (pająki i komary)**: **Żabie Bagna** → **Czarne Moczary** → **Ruiny Bazyliszka** (Bazyliszek),
 - **w lewo**: **Rzeczka Jeleniówka** (hieny) → **Mewie Skały** → **Statek** (abordaż: dwa statki połączone wąskimi kładkami) → **Krecie Wybrzeże** (Arcymewa),
 - **z Rzeczki w lewo i do góry**: **Kopalnie Złotoryi** (koboldy i głazaki) → **Port w Cezarei** (bandyci w biały dzień) → **Na Morzu** (Morskie Szczury) → **Głębina** (Kraken),
-- **z Czarnych Moczarów na północ, za góry**: **Ruiny Uldahar** (Żelazna Straż i 5 kryształów),
+- **z Czarnych Moczarów na północ, za góry**: **Ruiny Uldahar** (Żelazna Straż i 5 kryształów) → **Podziemia Uldahar** (Magiczny Golem),
 - **w lewo i trochę w górę**: **Napad na Jeleniowo** (bandyci w mieście) → **Zamek Jeleniowo** (obrona zamku).
-- **z Jeleniowa na północ, za góry**: **Jagódkowo** (na razie puste) → **Śnieżne Szczyty** → **Zimowy Las** → **Zamarznięte Jezioro** → **Lodowe Kolce** (boss: Lodowy Smok).
+- **z Jeleniowa na północ, za góry**: **Jagódkowo** (gaszenie pożaru; stąd można też przejść na Żabie Bagna) → **Śnieżne Szczyty** → **Zimowy Las** → **Zamarznięte Jezioro** → **Lodowe Kolce** (boss: Lodowy Smok).
 
 Przy każdej ukończonej krainie mapa pokazuje najwyższy poziom trudności, na którym ją ukończono (zapisuje się w przeglądarce).
 Po przegranej, po ukończeniu krainy i po przerwaniu jej w pauzie (Trójkąt) wraca się na mapę, z pełnym zdrowiem i strzałami.
@@ -257,12 +258,13 @@ Po przegranej, po ukończeniu krainy i po przerwaniu jej w pauzie (Trójkąt) wr
 - **Na Morzu**: Morskie Szczury podpływają łodziami, wskakują na pokład i **rąbią maszt**; inne strzelają z muszkietów i armat. Gdy maszt padnie, gra się kończy.
 - **Głębina**: Kraken bije mackami o pokład. Po odcięciu kilku macek na chwilę wynurza się głowa i wtedy można ją zranić.
 - **Ruiny Uldahar**: wielki ciemny zamek ze zbrojami, obrazami i zniszczonymi biblioteczkami. Trzeba znaleźć **5 kolorowych kryształów**. Pilnuje ich Żelazna Straż: borsuki z tarczami, łasice kapłani (włócznia i spowalniający urok) i ratele z mieczem i toporem. Jest ich mało, ale każdy jest silny.
+- **Podziemia Uldahar**: ciemna grota z fioletowymi kryształami. **Magiczny Golem** wali pięściami raz z jednej, raz z drugiej strony, uderza w ziemię dookoła siebie i zrzuca z sufitu **głazy**: trzeba uciekać z czerwonych kół. Gdy straci połowę życia, rzuca też magicznymi odłamkami. Pomagają mu koboldy i głazaki.
 - **Śnieżne Szczyty** i **Zimowy Las**: śnieżyca wieje w lewo. Kto idzie pod wiatr, idzie wolniej, i strzały pod wiatr też lecą wolniej (wrogom tak samo). W Szczytach drogę zagradzają ściany głazów z przejściami, w Lesie stoi dużo świerków. Zaspy spowalniają.
 - **Zamarznięte Jezioro**: na lodzie rozpędza się i hamuje powoli, a unik niesie daleko.
-- **Wioska**: mieszka tu 10 chomików. Hieny łapią je i wloką do najbliższego brzegu planszy. Wystarczy **uderzyć porywacza**, a wypuści chomika (+20 punktów). Nad porwanym chomikiem skacze czerwona strzałka. Gdy hieny wywloką 5 chomików, gra się kończy.
+- **Chomiczówka**: mieszka tu 10 chomików. Hieny łapią je i wloką do najbliższego brzegu planszy. Wystarczy **uderzyć porywacza**, a wypuści chomika (+20 punktów). Nad porwanym chomikiem skacze czerwona strzałka. Gdy hieny wywloką 5 chomików, gra się kończy.
 - **Sawanny Burz**: co kilkanaście sekund przez planszę przechodzi **tornado** (wcześniej strzałka i napis pokazują, z której strony). Zabiera serce i wyrzuca w losowe miejsce każdego, kogo złapie, hieny też. Można przed nim uciec albo przeskoczyć je unikiem.
 - **Pościg**: plansza sama przesuwa się w bok, a wszyscy jadą na koniach. **Drzewa i kamienie** zabierają serce i odrzucają w tył, **krzaki i jeziorka** spowalniają. Unik to skok konia: przelatuje nad przeszkodą.
-- **Jagódkowo**: na razie puste; z prawej strony wychodzi się z powrotem na mapę.
+- **Jagódkowo**: miasteczko owiec płonie, a wrogów tu nie ma. Zamiast broni każdy ma **wiadro**. Na brzegu jeziorka wiadro samo się napełnia (3 porcje wody, a pełne wiadro goi jedno serce), a **X** wylewa porcję przed siebie. Płomień na trawie gaśnie od jednej porcji, dom od kilku. Z płonących domów lecą iskry i zapalają trawę, a dom, który pali się za długo, zawala się i owce uciekają. Owce wynosi się jak myszki w Białym Drzewie: stanąć w drzwiach i zanieść na łąkę. Z owcą na rękach nie da się lać wody. Trzeba ugasić wszystko i uratować co najmniej połowę owiec.
 - **Pustynne Piaski**: **wydmy** spowalniają, ale nie blokują,
 - **Oaza**: jeziorko na środku spowalnia jak rzeka; dookoła piaszczysty brzeg i palmy, które blokują ruch i strzały,
 - **Kamienny Wąwóz**: u góry i u dołu skalne ściany; świnie i knury, a kilku wężów-łuczników chowa się za **kamiennymi murkami**, które blokują ruch i strzały bohaterów, ale da się je rozbić (są twardsze niż barykady).
