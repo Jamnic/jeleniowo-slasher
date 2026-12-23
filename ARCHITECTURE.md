@@ -12,7 +12,7 @@ Zasady gry i sterowanie są w `README.md`; tutaj jest opisane, **jak to jest zbu
     Po każdej zmianie kod (`logika.js`, `game.js`, skrypty w HTML) jest sprawdzany parserem `acorn` z `ecmaVersion: 5`.
   - **Bez bibliotek, bez plików graficznych i dźwiękowych**: wszystko jest rysowane kodem na Canvas 2D,
     a dźwięki i muzyka są generowane przez WebAudio.
-  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=36`, także dla `logika.js`; ten sam numer przy `config.js` w `index.html` i `pad.html`).
+  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=37`, także dla `logika.js`; ten sam numer przy `config.js` w `index.html` i `pad.html`).
 
 ## Pliki
 
@@ -123,7 +123,7 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
    daleko pod planszą (y od `ROOM_Y`), a rysują je `roomPic`, `drawItem` i `renderRoomSigns`; podzielony ekran działa bez zmian. Brama: `readyCount`, `gateT` → `startGame`.
    Mieszkańcy: `folk`, `updateFolk`, hasła w `FOLK_*`; goście dostają ich w skrócie (`packFolk`), rysuje `drawFolk` i `drawTalk`.
    **Wyposażenie**: `p.gear` {h, w, s, f, c} (postać, broń, dystansowa, strój, kolor; -1 = własne) → `applyGear` → `p.hero = mixHero(h, w, s)`.
-   Bronie są w `WEAPONS` (0–7 z `HEROES`, 8–10 z kuźni, 11 łuk, 12 kusza, 13–16 różdżki, 17–20 z miasteczek; `back` = drugi cios w połowie, `crush` = mnożnik na kamień i skrzynie; numerów nie zmieniać, bo są w zapisie).
+   Bronie są w `WEAPONS` (0–7 z `HEROES`, 8–10 z kuźni, 11 łuk, 12 kusza, 13–16 różdżki, 17–20 z miasteczek, 21 katana: `iai` = mnożnik ciosu zaraz po uniku, 22 szabla; `back` = drugi cios w połowie, `crush` = mnożnik na kamień i skrzynie; numerów nie zmieniać, bo są w zapisie).
    Pole `main` ('bow' | 'xbow' | 'wand') przenosi strzał pod atak; `elem` wybiera czary: `castA` (□, `p.spCd`), `castB` (△, `p.magT`), opis i czasy w `SPELLS`.
    Trwające czary: `spells` (`addSpell`, `updateSpells`, rysuje `drawSpell`), ściana ziemi to przeszkoda `spellwall` z polem `life`.
    Mieszanka ma pola bohatera, `WEAPON_KEYS` od broni i `shot` od broni albo od właściciela broni dystansowej; w paczce dla gościa idzie jako `{$h:'h,w,s'}`.
@@ -320,6 +320,8 @@ Starsze skrypty pomocnicze leżały w folderze tymczasowym sesji, poza repozytor
 25. **Po v0.6**: Skunks Dawid (`skunk`, `broccoli`, pocisk `stink`), Jagódkowo z gaszeniem pożaru wiadrami, nowy układ południa mapy, Podziemia Uldahar z Magicznym Golemem, skały z płaskimi ściankami.
     Cztery miasteczka ze sklepami (Castelvetrano, Lisia Huta, Wioska Barbarzyńców, Kretowisko), bronie i stroje podzielone między miasta, 4 nowe bronie i 7 strojów.
     Doświadczenie i poziomy drużyny, wnętrza budynków (karczma, kuźnia, łuczarz, krawiec), świątynie zamiast wież maga, miasteczka zamknięte do czasu przejścia okolicy.
+    Siedmioro nowych bohaterów (numery 9–15), katana i szabla. Karczma w każdym mieście: `heroes` = kto w niej siedzi; życie karczmy (`tavern`: karczmarz, dania, rozmowy) liczy się z zegara w game.js, bez stanu i bez sieci.
+    Wielkość bohatera (`size`, tabela `SIZES`): serca, unik (`dodging`), rozpęd (`ramHits`) i celność (`steadyAim`). Okrzyki wrogów: `SHOUTS`, `updateShouts`, dymek `e.say`.
 
 ## Znane problemy i plany
 

@@ -108,22 +108,22 @@ try {
   var items = function () { return G.roomOf(G.CITY, me.shop).items; };
   var take = function (k, v) { // dojście do przedmiotu (najpierw środkiem pokoju) i X
     var it = items().filter(function (q) { return q.k === k && q.v === v; })[0];
-    var y0 = G.roomOf(G.CITY, me.shop).y, top = it.y < y0 + 300, lane = k === 'col' ? y0 + 460 : y0 + 325;
-    goIn(480, me.y); goIn(480, lane); if (top || k === 'col') goIn(it.x, lane);
+    var y0 = G.roomOf(G.CITY, me.shop).y, top = it.y < y0 + 300, sit = k === 'hero', lane = k === 'col' ? y0 + 460 : sit ? y0 + 425 : y0 + 325;
+    goIn(480, me.y); goIn(480, lane); if (top || sit || k === 'col') goIn(it.x, lane);
     goIn(it.x, it.y, it.r + me.r + 8);
     if (G.nearItem(me) !== it) return false;
     tap('atk'); return G.hasItem(me, it);
   };
   var goIn = function (x, y, lim) { for (var g = 0; g < 400 && me.shop && G.dist2(me.x, me.y, x, y) > (lim || 5) * (lim || 5); g++) { var gx = x - me.x, gy = y - me.y, gd = Math.sqrt(gx * gx + gy * gy); step({ mx: gx / gd, my: gy / gd }); } step({}); };
-  var leave = function () { var y0 = G.roomOf(G.CITY, me.shop).y; goIn(480, y0 + 310); for (var g = 0; g < 200 && me.shop; g++) step({ my: 1 }); step({}); return !me.shop && G.state === 'lobby'; };
-  ok(shop('hero') && items().length === G.HEROES.length, 'do karczmy da się wejść, w środku stoją wszyscy bohaterowie'); checkSync();
-  ok(guest.roomOf(guest.CITY, guest.players[0].shop).items.length === G.HEROES.length, 'gość widzi to samo wnętrze');
-  var badHero = G.HEROES.filter(function (h, k) { return !take('hero', k) || me.heroIdx !== k; }); ok(!badHero.length, 'do każdego bohatera w karczmie da się podejść i się w niego zamienić ' + badHero.map(function (h) { return h.short; }));
+  var leave = function () { var y0 = G.roomOf(G.CITY, me.shop).y; if (me.shop === 'hero') { goIn(me.x, y0 + 425); goIn(480, y0 + 425); } else goIn(480, y0 + 310); for (var g = 0; g < 200 && me.shop; g++) step({ my: 1 }); step({}); return !me.shop && G.state === 'lobby'; };
+  ok(shop('hero') && items().length === G.HOME.heroes.length && G.roomOf(G.HOME, 'hero').seats.length === 6, 'do karczmy da się wejść, przy stołach siedzą bohaterowie'); checkSync();
+  ok(guest.roomOf(guest.CITY, guest.players[0].shop).items.length === G.HOME.heroes.length, 'gość widzi to samo wnętrze');
+  var badHero = G.HOME.heroes.filter(function (k) { return !take('hero', k) || me.heroIdx !== k; }); ok(!badHero.length, 'do każdego bohatera w karczmie da się podejść i się w niego zamienić ' + badHero.map(function (k) { return G.HEROES[k].short; }));
   ok(take('hero', 1) && me.hero.style === 'dual' && me.fit === 0, 'nowa postać ma własną broń i strój');
   ok(leave() && Math.abs(me.x - G.CITY.shops[0].x) < 60, 'wyjście drzwiami na dole prowadzi przed karczmę');
   shop('wpn'); ok([0, 4, 12].every(function (w) { return take('wpn', w) && me.hero.wpn === w; }) && me.hero.main === 'xbow' && items().length === 4, 'kuźnia w Podgrodziu: miecz i tarcza, sztylety, kusza i skrzynia');
   ok(take('own', 0) && me.hero.wpn === 1 && me.gear.w === -1, 'ze skrzyni bierze się własną broń'); ok(take('wpn', 0) && me.hero.shield && me.heroIdx === 1, 'miecz i tarcza dla Leona'); leave();
-  shop('rng'); ok(G.HEROES.every(function (h, k) { return take('rng', k) && me.hero.rng === k; }), 'łuczarz: każdą broń da się wziąć'); take('rng', 0); ok(me.hero.shot.kind === 'bolt', 'kusza od łuczarza'); leave();
+  shop('rng'); ok(G.HEROES.slice(0, G.RANGED_SHOP).every(function (h, k) { return k === G.FIRE_RNG ? !items().some(function (q) { return q.k === 'rng' && q.v === k; }) : take('rng', k) && me.hero.rng === k; }) && take('own', 0) && me.gear.s === -1, 'łuczarz: każdą broń da się wziąć, a ze skrzyni własną'); take('rng', 0); ok(me.hero.shot.kind === 'bolt', 'kusza od łuczarza'); leave();
   shop('mag'); ok(take('wpn', 16) && me.hero.main === 'wand' && me.hero.elem === 'earth' && me.hero.shot.kind === 'stoneball', 'w kościele w Podgrodziu jest różdżka ziemi'); checkSync(); leave();
   shop('wpn'); take('wpn', 4); leave();
   shop('fit'); ok(take('fit', 0) && take('fit', 2) && G.COLORS.every(function (c, k) { return take('col', k) && me.col === c; }), 'krawiec: stroje i wszystkie kolory'); take('col', 1);
@@ -245,7 +245,7 @@ try {
   G.state = 'play'; G.goToMap(1); wait(60); ok(G.mapNeighbor(1, 0, -1) === 30 && G.mapNeighbor(1, 1, 0) === 2 && G.mapNeighbor(G.HOME_NO, 1, 0) === 1 && G.STAGES[1].lvl === 1 && G.STAGES[2].lvl === 4, 'mapa: Podgrodzie w środku, na prawo Królewskie Łąki, z nich w górę Chomiczówka');
   ok(G.mapNeighbor(7, 0, 1) === 27 && G.mapNeighbor(27, -1, 1) === 28 && G.mapNeighbor(27, 1, 0) === 10 && G.mapNeighbor(7, -1, 0) === 8 && G.mapNeighbor(8, -1, 1) === 9 && G.mapNeighbor(16, 0, 1) === 8 && G.mapNeighbor(22, 1, 1) === 13 && G.mapNeighbor(35, 1, 0) === 36 && G.landDef(30).name === 'Chomiczówka', 'mapa: sawanny pod Hienowym Lasem, dolina na lewo, Jagódkowo łączy się z bagnami, Podziemia za Uldaharem');
   walkTo(G.HOME_NO); tap('atk'); ok(G.state === 'lobby' && G.land.home && G.folk.length > 25 && G.players.length === 1, 'wejście do Podgrodzia na mapie wraca do miasta');
-  G.startGame(); wait(60);
+  G.startGame(); ok(G.travelT >= 0.5, 'wejście na mapę zaczyna się od ciemnego ekranu, bez Królewskiej Łąki'); wait(60);
   // Doświadczenie: punkty raz za każdy poziom trudności, co 20 punktów wyższy poziom drużyny; miasteczka otwierają się po swoich krainach
   var oldDiff = G.diff, win = function (n, d) { G.wave = n; G.diff = d; return G.markDone(); };
   G.done = {}; var e1 = win(1, 1), x1 = G.teamXp(), e2 = win(1, 2), x2 = G.teamXp(), e3 = win(1, 0) + win(1, 2), x3 = G.teamXp();
@@ -262,8 +262,9 @@ try {
   G.diff = oldDiff; G.done = {}; for (i = 1; i <= N; i++) G.done[G.STAGES[i].key] = 2; // dalej wszystkie miasteczka są otwarte
   G.goHome(); G.startGame(); wait(60);
   // Miasteczka: wejście z mapy, każdy sklep i jego towar, mieszkańcy, brama prowadzi z powrotem na mapę w to samo miejsce
-  var towns = [[37, 'Castelvetrano', '7,9,1,3', 'fire', '3,4'], [38, 'Lisia Huta', '6,10,8,11', 'wind', '1,9'], [39, 'Wioska Barbarzyńców', '17,2,5', 'water', '5,6'], [40, 'Kretowisko', '18,19,20', 'earth', '7,8']];
+  var towns = [[37, 'Castelvetrano', '7,9,1,3,21,22', 'fire', '3,4'], [38, 'Lisia Huta', '6,10,8,11', 'wind', '1,9'], [39, 'Wioska Barbarzyńców', '17,2,5', 'water', '5,6'], [40, 'Kretowisko', '18,19,20', 'earth', '7,8']];
   ok(G.mapNeighbor(11, 0, 1) === 37 && G.mapNeighbor(3, 0, -1) === 38 && G.mapNeighbor(25, 1, 0) === 39 && G.mapNeighbor(32, 0, 1) === 40 && G.mapNeighbor(18, 0, -1) === 40 && G.stageCount() === N - 5, 'mapa: miasteczka pod Oazą, nad Drogą, za Jeziorem i między Portem a Statkiem');
+  var seenH = {}; G.HOME.heroes.forEach(function (h) { seenH[h] = 1; });
   towns.forEach(function (T) {
     walkTo(T[0]); tap('atk'); me = G.players[0]; me.gear = { h: 0, w: -1, s: -1, f: -1, c: 0 }; G.applyGear(me);
     var C = G.CITY, bad = [], seenW = {}, seenF = {}, k;
@@ -271,6 +272,8 @@ try {
     C.houses.concat(C.props).forEach(function (a, i, L) { L.forEach(function (b, j) { if (j > i && a.w && b.w && Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(a.y - b.y) < (a.h + b.h) / 2) bad.push('nachodzą na siebie ' + [a.x, a.y, b.x, b.y]); }); if (a.y + (a.h || 0) / 2 > C.cy - C.hw && a.y - (a.h || 0) / 2 < C.cy + C.hw && a.kind !== 'lamp') bad.push('na ulicy ' + a.kind + ' ' + a.x); });
     if (!shop('wpn')) bad.push('kuźnia'); C.wpns.forEach(function (w, k) { if (take('wpn', w)) seenW[me.hero.wpn] = 1; if (k === 1) checkSync(); }); if (!take('own', 0) || me.hero.wpn !== 0) bad.push('własna broń'); leave();
     if (!shop('mag') || !take('wpn', C.mags[0]) || me.hero.elem !== T[3]) bad.push('różdżka ' + me.hero.elem); leave();
+    me.gear.w = -1; G.applyGear(me); // różdżka ze świątyni zostałaby przy zmianie postaci
+    if (!shop('hero')) bad.push('karczma'); else C.heroes.forEach(function (h) { if (!take('hero', h) || me.heroIdx !== h || me.hero.wpn !== G.ownWpn(me)) bad.push('bohater ' + G.HEROES[h].short); seenH[h] = 1; }); take('hero', C.heroes[0]); leave(); me.gear.h = 0; me.gear.w = -1; G.applyGear(me);
     if (!shop('fit')) bad.push('krawiec'); C.fits.forEach(function (f) { if (take('fit', f)) seenF[me.fit] = 1; }); checkSync(); leave();
     T[2].split(',').forEach(function (w) { if (!seenW[w]) bad.push('brak broni ' + w); }); T[4].split(',').forEach(function (f) { if (!seenF[f]) bad.push('brak stroju ' + f); });
     for (k = 0; k < 1200; k++) { step({ my: Math.sin(k / 50) * 0.3 }); G.folk.forEach(function (f) { C.houses.forEach(function (h) { if (Math.abs(f.x - h.x) < h.w / 2 && Math.abs(f.y - h.y) < h.h / 2) bad.push('mieszkaniec w ścianie'); }); }); }
@@ -279,10 +282,21 @@ try {
     wait(60); if (G.state !== 'play' || G.travelSel !== T[0]) bad.push('brama');
     ok(!bad.length, T[1] + ': sklepy, mieszkańcy i brama ' + bad.slice(0, 4).join('; '));
   });
+  ok(G.HEROES.every(function (h, k) { return seenH[k]; }) && G.HEROES.length === 16, 'każdy z ' + G.HEROES.length + ' bohaterów siedzi w którejś karczmie');
+  // wielkość bohaterów: serca, unik, rozpęd
+  var done9 = G.done; G.done = {}; // poziom 0
+  var Zh = [3, 0, 2].map(function (n) { G.setHero(me, n); me.gear.w = -1; me.gear.s = -1; G.applyGear(me); G.enterStage(7); G.waveState = 'fight'; G.obstacles = []; G.spawnQueue = ['blue']; G.spawnTimer = 99; var o = { hp: me.maxhp, sp: me.hero.speed, dmg: me.hero.shot.dmg / G.HEROES[n].shot.dmg };
+    var foe1 = G.makeEnemy('red', 330, 300); foe1.spawnT = 0; foe1.hp = foe1.maxhp = 50; foe1.cd = 99; G.enemies = [foe1]; me.x = 300; me.y = 300; me.inv = 0; me.dashCd = 0; me.kx = me.ky = 0; me.face = 0; step({ dash: true }); G.hurtPlayer(me, 1, 300, 290); o.hurt = me.maxhp - me.hp; for (var k = 0; k < 14; k++) step({}); o.ram = Math.round((50 - foe1.hp) * 10) / 10; checkSync();
+    G.enemies = [G.makeEnemy('red', 860, 480)]; G.enemies[0].spawnT = 9; me.x = 200; me.y = 300; me.dashCd = 0; me.dashT = 0; me.kx = me.ky = 0; me.hp = me.maxhp; step({}); step({ dash: true }); while (me.dashT > 0) step({}); o.far = me.x - 200; return o; });
+  ok(Zh[0].hp === 4 && Zh[1].hp === 5 && Zh[2].hp === 6 && Zh[0].sp > Zh[1].sp && Zh[1].sp > Zh[2].sp && Zh[0].far > Zh[1].far + 15 && Zh[1].far > Zh[2].far + 10, 'mali, średni i duzi: serca, szybkość i długość uniku (' + Zh.map(function (o) { return Math.round(o.far); }) + ')');
+  ok(Zh[0].hurt === 0 && Zh[1].hurt === 0 && Zh[2].hurt === 1 && Zh[0].ram === 0 && Zh[1].ram === 0 && Zh[2].ram === 2 && Zh[1].dmg === 1.25 && Zh[0].dmg === 1, 'duży nie unika, ale taranuje; średni strzela najmocniej ' + JSON.stringify(Zh));
+  G.setHero(me, 0); G.done = done9;
   // bronie z miasteczek: topór tnie dwa razy, kilof kruszy kamień, latarnia trafia też z tyłu
   var hitWith = function (w, type, dx) { G.enterStage(7); G.waveState = 'fight'; var h = G.players[0]; h.gear.w = w; G.applyGear(h); G.enemies = []; G.obstacles = []; h.atkCd = 0; h.x = 400; h.y = 300; var e = G.makeEnemy(type, 400 + dx, 300); if (G.enemies.indexOf(e) < 0) G.enemies.push(e); e.spawnT = 0; e.hp = e.maxhp = 500; e.mass = 1e9; for (var k = 0; k < 40; k++) { e.x = 400 + dx; e.y = 300; h.x = 400; h.y = 300; h.hp = 5; h.down = false; G.spawnTimer = 9; step({ atk: k === 0, ax: 1 }); } return Math.round((500 - e.hp) / G.heroPower() * 100) / 100; };
   var hw = [hitWith(17, 'red', 60), hitWith(10, 'red', 50), hitWith(18, 'golem', 45), hitWith(18, 'red', 45), hitWith(20, 'red', -45), hitWith(18, 'red', -45)];
   ok(hw[0] === 4 && hw[1] === 3 && hw[2] === 3 * hw[3] && hw[4] === 1 && hw[5] === 0, 'bronie z miasteczek: obrażenia ' + hw.join(', '));
+  var ka = hitWith(21, 'red', 50); G.players[0].dashCd = G.SIZES[1].dashCd; var kb = hitWith(21, 'red', 50); G.players[0].dashCd = 0;
+  ok(ka === 1.5 && kb === 3, 'katana: cios po uniku jest podwójny (' + ka + ', ' + kb + ')');
   G.done = {}; // dalsze testy liczą obrażenia i serca bohaterów bez doświadczenia
   G.players[0].gear.w = -1; G.applyGear(G.players[0]); G.goHome(); G.startGame(); wait(60);
   // Wioska: hiena łapie chomika i wynosi go za planszę; uderzona wypuszcza
@@ -296,7 +310,7 @@ try {
   ok(grabbed && freed && G.hamlet.lost === 1 && G.hamlet.folk.length === 9 && !G.enemies.length, 'Wioska: hiena łapie chomika, uderzona go wypuszcza, a nieprzeszkadzana wywleka poza planszę');
   goVil(); G.enemies = []; for (i = 0; i < 12; i++) { hg = G.makeEnemy('grey', 300 + i * 40, 130 + (i % 3) * 120); hg.spawnT = 0; G.enemies.push(hg); }
   for (i = 0; i < 3600 && G.state === 'play'; i++) { G.spawnTimer = 9; vh.inv = 1; step({}); }
-  ok(G.state === 'gameover' && G.villageLost && G.hamlet.lost === 5, 'Wioska: po porwaniu połowy chomików koniec gry'); wait(80); G.state = 'play';
+  ok(G.state === 'gameover' && G.villageLost && G.hamlet.lost === 5, 'Wioska: po porwaniu połowy chomików koniec gry (' + [G.state, G.hamlet.lost, i, G.enemies.length] + ')'); wait(80); G.state = 'play';
   goVil(); G.spawnQueue = []; G.enemies = []; step({}); ok(G.waveState === 'clear' && G.done.wioska !== undefined, 'Wioska: bez porywaczy jest uratowana');
   // Sawanny Burz: tornado rani i rozrzuca bohaterów i hieny
   var sv = G.players[0], thrown = 0, hurtBy = 0, hy0, warn = 0, hyFar = 0;
@@ -416,7 +430,7 @@ try {
   }
   ok(wq[0] === 'titan' && wq.indexOf('kobold') > 0 && wq.indexOf('golem') > 0 && tm.punch && tm.slam && tm.roof && tm.bolt && rocks >= 5 && hitN > 5, 'Magiczny Golem: pięści, uderzenie w ziemię, kamienie z sufitu (' + rocks + ' naraz) i odłamki; pomagają koboldy i głazaki');
   // Dawid: maczuga i śmierdzące bomby; numery broni w zapisach się nie przesunęły
-  ok(G.HEROES[8].kind === 'skunk' && G.WEAPONS.length === 21 && G.WEAPON_NAMES.length === 21 && G.RANGED_NAMES.length === G.HEROES.length && G.WEAPONS[8].dmg === 2 && G.WEAPONS[11].main === 'bow', 'dziewiąty bohater nie przesuwa numerów broni');
+  ok(G.HEROES[8].kind === 'skunk' && G.WEAPONS.length === 23 && G.WEAPON_NAMES.length === 23 && G.RANGED_NAMES.length === G.HEROES.length && G.WEAPONS[8].dmg === 2 && G.WEAPONS[11].main === 'bow', 'dziewiąty bohater nie przesuwa numerów broni');
   G.setHero(hero, 8); ok(hero.hero.wpn === 8 && hero.hero.shot.kind === 'stink' && hero.r === 14, 'Skunks Dawid: maczuga i śmierdzące bomby'); checkSync();
   G.enterStage(1); G.beginStage(); G.waveState = 'fight'; G.tut = null; G.obstacles = []; G.slows = []; hero.x = 300; hero.y = 300; hero.face = 0; G.enemies = [G.makeEnemy('red', 460, 300), G.makeEnemy('red', 470, 340)];
   G.enemies.forEach(function (e) { e.spawnT = 0; e.hp = e.maxhp = 50; }); tap('shot'); for (i = 0; i < 50; i++) { G.spawnTimer = 9; step({}); } ok(G.enemies[0].hp < 50 && G.enemies[1].hp < 50, 'śmierdząca bomba rani też wroga obok');
@@ -500,21 +514,22 @@ try {
   for (i = 0; i < 60 * 120 && G.state === 'play'; i++) { pl0.x = 1300; pl0.y = 900; pl0.hp = 5; pl0.inv = 1; pl0.down = false; step({}); if (G.castle.ladders.some(function (l) { return l.open; })) lad = 1; if (i % 120 === 0) checkSync(); }
   ok(G.castle.gate.open && lad && G.castleLost && G.state === 'gameover', 'zamek: bez obrony wrogowie rozbijają bramę, wchodzą po drabinach i zrywają flagę (' + Math.round(i / 60) + ' s)');
   G.leaveStage();
-  // Na Morzu: szczur skacze z łodzi i rąbie maszt; bez obrony maszt pada
-  G.enterStage(33); G.beginStage(); G.spawnQueue[2] = 'ratcannon'; G.waveState = 'fight'; var mast0 = G.ship.mast.hp, jumped = 0, balls = 0, shots = 0, aboard = true;
+  // Na Morzu: szczur skacze z łodzi i rąbie maszt; bez obrony maszt pada; dopóki płynie, nie widać go na pokładzie
+  G.enterStage(33); G.beginStage(); G.spawnQueue[2] = 'ratcannon'; G.waveState = 'fight'; var mast0 = G.ship.mast.hp, jumped = 0, balls = 0, shots = 0, aboard = true, ghost = 0, said1 = 0;
   for (i = 0; i < 60 * 150 && G.state === 'play'; i++) {
     pl0.hp = 5; pl0.inv = 1; pl0.x = 200; pl0.y = 400; step({}); if (i % 90 === 0) checkSync();
-    G.enemies.forEach(function (e) { if (e.mode === 'jump') jumped++; if (!e.boat && e.mode !== 'jump' && (e.x < 170 || e.x > 790 || e.y < 200 || e.y > 425)) aboard = false; });
+    G.enemies.forEach(function (e) { var bt = e.boat && G.boatById(e.boat); if (bt && (Math.abs(e.x - bt.x - e.seat) > 3 || Math.abs(e.y - bt.y) > 9)) ghost++; if (e.mode === 'jump') jumped++; if (e.say) said1++; if (!e.boat && e.mode !== 'jump' && (e.x < 170 || e.x > 790 || e.y < 200 || e.y > 425)) aboard = false; });
     G.hazards.forEach(function (h) { if (h.ball) balls++; }); shots += G.projectiles.length;
   }
   ok(jumped && balls && shots && aboard && G.state === 'gameover' && G.villageLost && G.ship.mast.hp === 0, 'Na Morzu: szczury wskakują z łodzi, strzelają i ścinają maszt (' + mast0 + ' życia, po ' + Math.round(i / 60) + ' s)');
+  ok(ghost === 0, 'Na Morzu: szczur w łodzi nie pojawia się na pokładzie, zanim skoczy (' + ghost + ')'); ok(said1 > 0 && said1 < i * 0.6, 'wrogowie czasem coś krzyczą (' + said1 + ' z ' + i + ' klatek)');
   wait(80); G.state = 'play';
   // Kraken: macki biją w pokład, po odcięciu kilku wypływa głowa, potem znów się chowa
   seed = 7919; // własne ziarno: macki trafiają w losowe miejsca, wynik nie może zależeć od wcześniejszych testów
   var diff0 = G.diff; G.diff = 2; G.enterStage(34); G.beginStage(); G.waveState = 'fight'; var kr = null, km = {}, armHurt = 0, headHurt = 0, cutN = 0, early = false;
   for (i = 0; i < 60 * 78; i++) {
     kr = G.enemies.filter(function (e) { return e.type === 'kraken'; })[0];
-    if (kr) { km[kr.mode] = 1; if (kr.mode === 'under' && !kr.air) early = true; }
+    if (kr) { km[kr.mode] = 1; if (kr.mode === 'under' && !kr.air) early = true; if (kr.say && !kr.hello9) { kr.hello9 = 1; if (kr.mode === 'under' || kr.mode === 'walk') early = true; } }
     if (pl0.hp < 5) { if (kr && (kr.mode === 'under')) armHurt++; else headHurt++; }
     pl0.hp = 5; pl0.down = false; if (i % 3 === 0) pl0.inv = 0;
     pl0.x = 400; pl0.y = 230; step({}); if (i % 60 === 0) checkSync();

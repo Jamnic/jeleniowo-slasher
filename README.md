@@ -10,9 +10,9 @@ W środku też się chodzi: podejdź do bohatera, broni albo stroju i naciśnij 
 
 | Budynek | Co jest w środku |
 |---|---|
-| **Karczma** | wszyscy bohaterowie: zamieniasz się w tego, do którego podejdziesz |
+| **Karczma** | przy stołach siedzą i rozmawiają bohaterowie: podejdź i zamień się w wybranego. Karczmarz roznosi soki i dania |
 | **Kuźnia** | broń główna na stojakach: miecz i tarcza, dwa sztylety, kusza (inne są w miasteczkach) i skrzynia z twoją własną bronią |
-| **Łuczarz** | broń na odległość dla wojownika z bronią białą, dowolna z dziewięciu |
+| **Łuczarz** | broń na odległość dla wojownika z bronią białą, dowolna z ośmiu, oraz skrzynia z twoją własną |
 | **Krawiec** | stroje na manekinach, kadzie z farbą (8 kolorów, każdy gracz ma inny) i skrzynia z twoim własnym strojem |
 | **Kościół** | na ołtarzu różdżka ziemi |
 
@@ -27,13 +27,23 @@ i witają bohaterów po imieniu.
 
 Za ukończenie krainy drużyna dostaje punkty: bardzo łatwy 1, łatwy 2, normalny 3, trudny 4, bardzo trudny 5. Każda kraina daje je tylko raz:
 kto wygrał na łatwym (2), a potem wygra na normalnym (3), dostanie już tylko 1. **Co 20 punktów rośnie poziom drużyny**: ciosy, strzały i czary
-są za każdy poziom o 5% mocniejsze, a poziomy 1, 3, 5 i 7 dają po jednym sercu. Najwyższy jest poziom 8 (9 serc, +40% siły).
+są za każdy poziom o 5% mocniejsze, a poziomy 1, 3, 5 i 7 dają po jednym sercu. Najwyższy jest poziom 8 (8, 9 albo 10 serc, zależnie od wielkości bohatera, i +40% siły).
 Doświadczenie jest wspólne i liczy się z zapisanych postępów, więc krainy ukończone wcześniej też się liczą.
 
 ## Miasteczka na szlaku
 
 Na mapie wyprawy są jeszcze cztery miasteczka bez wrogów. W każdym jest kuźnia, krawiec i świątynia z różdżką, a **część broni i strojów można dostać tylko tam**.
-Wybrana broń zostaje, aż weźmiesz inną. Swoją własną broń i strój bohater wyjmie ze skrzyni w każdej kuźni i u każdego krawca. Karczma i łuczarz są tylko w Podgrodziu.
+Wybrana broń zostaje, aż weźmiesz inną. Swoją własną broń i strój bohater wyjmie ze skrzyni w każdej kuźni i u każdego krawca. Łuczarz jest tylko w Podgrodziu.
+
+**Karczma jest w każdym mieście, a w każdej siedzą inni bohaterowie:**
+
+| Karczma | Karczmarz | Bohaterowie |
+|---|---|---|
+| **Podgrodzie** | Gruby Szop | Witek, Leon, Jeleń, Rzekotka, Dorotka |
+| **Castelvetrano** | Żółw | Archibald, Ela, Darek, Justyna |
+| **Lisia Huta** | Biały Wilk | Piotrek, Dawid, Jurek |
+| **Wioska Barbarzyńców** | Niedźwiedź Bruno | Ferbi, Ala |
+| **Kretowisko** | Pani Kretowa | Łatka, Michał |
 
 Miasteczka są na początku **zamknięte** (kłódka na mapie). Otwierają się, gdy na dowolnym poziomie ukończycie:
 
@@ -49,7 +59,7 @@ Z miasteczka wychodzi się bramą po prawej i wraca na mapę w to samo miejsce.
 | Miasteczko | Gdzie | Bronie | Różdżka | Stroje |
 |---|---|---|---|---|
 | **Podgrodzie** | środek mapy | miecz i tarcza, dwa sztylety, kusza | ziemi | zbroja, szata czarodzieja |
-| **Castelvetrano** (domy z pustynnej cegły, piramida, obelisk) | pod Oazą | halabarda, włócznia, dwie szable, szpada | ognia | pustynne szaty, złota zbroja łuskowa |
+| **Castelvetrano** (domy z pustynnej cegły, piramida, obelisk) | pod Oazą | halabarda, włócznia, dwie szable, szpada, **katana**, **szabla** | ognia | pustynne szaty, złota zbroja łuskowa |
 | **Lisia Huta** (mieszkają tu lisy; wielki piec) | nad Drogą na Zagórzu | toporek, młot bojowy, maczuga, długi łuk | powietrza | skórzany pancerz, fartuch hutnika |
 | **Wioska Barbarzyńców** (zwierzęta w zimowych ubraniach, ognisko) | na prawo od Zamarzniętego Jeziora | **topór wahadłowy**, wielki miecz, kostur | wody | skóra barbarzyńcy, futro z yeti |
 | **Kretowisko** (pod ziemią, domki w kopcach) | między Portem w Cezarei a Statkiem | **kilof**, **świder**, **latarnia na łańcuchu** | ziemi | ozdobna szata, kolczuga |
@@ -57,6 +67,8 @@ Z miasteczka wychodzi się bramą po prawej i wraca na mapę w to samo miejsce.
 - **Topór wahadłowy**: tnie dwa razy, tam i z powrotem; szeroko, ale wolno.
 - **Kilof**: potrójna siła w głazaki, Magicznego Golema, skrzynie i barykady.
 - **Świder**: bardzo szybkie pchnięcia prosto przed siebie.
+- **Katana**: szybka i ostra, a cios zadany zaraz po uniku jest dwa razy mocniejszy.
+- **Szabla**: szybkie i szerokie cięcia.
 - **Latarnia na łańcuchu**: każdy cios trafia wszystkich dookoła.
 
 ## Bronie i różdżki (od wersji 0.6)
@@ -136,7 +148,7 @@ L1 / R1 → **LB / RB**, L2 / R2 → **LT / RT**, OPTIONS → **START**, SHARE �
 | X (można trzymać) | lewy klik lub J / numeryczne 1 | atak bronią (z łukiem, kuszą albo różdżką: strzał) |
 | Kwadrat | spacja lub K / numeryczne 2 | obrót z bronią (co 3 s), z różdżką czar; w Zamku Jeleniowo rozkaz dla żołnierzy |
 | Trójkąt lub L1 | prawy klik lub I / numeryczne 5 | strzał albo rzut od razu (można trzymać; zapas 5, patrz niżej); z łukiem sztylet, z różdżką drugi czar |
-| Kółko lub R1 | Shift lub L / numeryczne 3 | unik (chwilowa nieśmiertelność) |
+| Kółko lub R1 | Shift lub L / numeryczne 3 | unik (chwilowa nieśmiertelność; duzi bohaterowie zamiast tego taranują) |
 | Prawa gałka | kursor myszki | celowanie (myszka celuje, dopóki się nią rusza) |
 | SHARE (w Podgrodziu i w pauzie) | G | gra przez internet: kod dla kolegów |
 | OPTIONS | Enter / Esc | pauza |
@@ -157,7 +169,7 @@ Telefon to jeden gracz; inni mogą w tym czasie grać na padach podłączonych d
 
 ## Postacie
 
-Postać zmienia się w karczmie w Podgrodziu, a broń w kuźni, u łuczarza i w świątyniach; tabela pokazuje, z czym kto przychodzi. Dwoje dzieci może grać tą samą postacią: kolor gracza (peleryna, tunika, pióropusz) pokazuje, kto jest kim.
+Postać zmienia się w karczmach, a broń w kuźni, u łuczarza i w świątyniach; tabela pokazuje, z czym kto przychodzi. Dwoje dzieci może grać tą samą postacią: kolor gracza (peleryna, tunika, pióropusz) pokazuje, kto jest kim.
 
 | Postać | Broń | Strzela / rzuca | Jak walczy |
 |---|---|---|---|
@@ -170,6 +182,21 @@ Postać zmienia się w karczmie w Podgrodziu, a broń w kuźni, u łuczarza i w 
 | Wiewiór Piotrek | toporek (słaby cios) | bardzo mocne strzały z łuku (5 strzał) | strzała przebija dwóch wrogów i mocno odrzuca |
 | Maltańczyk Ferbi | długa halabarda, dwuręczna | kusza | najdłuższy zasięg cięcia i podwójne obrażenia, ale wolniejsze ciosy |
 | Skunks Dawid | maczuga | śmierdzące bomby (ranią też wrogów obok) | mocne ciosy, które daleko odrzucają; na głowie bujne loczki „brokuł” z wygolonymi bokami |
+| Kurka Dorotka | różdżka wody | kule wody **bez końca** | ma od razu wszystkie czary wody: leczy kolegów i odpycha falą |
+| Wilczur Jurek | miecz dwuręczny | oszczepy | wielki brzuch, najwolniejszy, ale tnie mocno i szeroko |
+| Czapla Ela | szpada | łuk | długie, szybkie pchnięcia |
+| Kret Michał | kusza | bełty z kuszy | strzelec w kasku z lampką |
+| Biała Puma Ala | różdżka powietrza | kule wiatru **bez końca** | szybka; ma od razu wszystkie czary powietrza: tornado i odepchnięcie |
+| Ocelot Darek | katana | shurikeny | cios zaraz po uniku jest dwa razy mocniejszy |
+| Kobra Justyna | szabla | łuk | kobra okularowa z fryzurą Kleopatry; szybkie, szerokie cięcia |
+
+**Mali, średni i duzi bohaterowie:**
+
+| Wielkość | Kto | Serca | Ruch i unik |
+|---|---|---|---|
+| **mała** | Leon, Rzekotka, Łatka, Piotrek, Ferbi, Dorotka, Michał | 4 | najszybsi; unik długi, częsty i bezpieczny jeszcze chwilę po nim |
+| **średnia** | Witek, Archibald, Dawid, Ela, Ala, Darek, Justyna | 5 | średni ruch i unik; strzelają najmocniej, najszybciej i najczęściej |
+| **duża** | Jeleń, Jurek | 6 | wolni; zamiast uniku krótki rozpęd, który tratuje wrogów, ale nie chroni przed ciosem |
 
 **Strzały:** bohater z bronią białą ma najwyżej 5 strzałów (strzałki obok serduszek). Nowe zdobywa się ze strzelców: żółta hiena, błękitna mewa i ognista ważka zawsze, a szara hiena, szara mewa i komar czasem zostawiają **kołczan** (+3). Kołczany są też w skrzyniach na statku. Kołczan leci do najbliższego gracza, któremu brakuje strzał.
 
