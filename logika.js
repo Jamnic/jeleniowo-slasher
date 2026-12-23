@@ -269,7 +269,9 @@ var RANGED_NAMES = ['Kusza', 'Łuk', 'Oszczepy', 'Shurikeny', 'Noże', 'Czary og
   'Jajka', 'Oszczepy Jurka', 'Łuk Eli', 'Kusza Michała', 'Noże Ali', 'Shurikeny Darka', 'Łuk Justyny'];
 var FIRE_RNG = 5; // ogniste pociski to magia: tylko z różdżki, łuczarz ich nie ma
 var RANGED_SHOP = 9; // tyle pierwszych broni ma łuczarz; późniejsi bohaterowie wyjmują swoją ze skrzyni
-var FIT_NAMES = ['Zbroja', 'Skórzany pancerz', 'Szata czarodzieja', 'Pustynne szaty', 'Złota zbroja łuskowa', 'Skóra barbarzyńcy', 'Futro z yeti', 'Ozdobna szata', 'Kolczuga', 'Fartuch hutnika'];
+var FIT_NAMES = ['Zbroja', 'Skórzany pancerz', 'Szata czarodzieja', 'Pustynne szaty', 'Złota zbroja łuskowa', 'Skóra barbarzyńcy', 'Futro z yeti', 'Ozdobna szata', 'Kolczuga', 'Fartuch hutnika',
+  'Dworski kaftan', 'Strój muszkietera', 'Strój ogrodnika', 'Szata faraona', 'Strój dżinna', 'Płaszcz Żmii', 'Lisi płaszcz', 'Żeliwna zbroja z żarem', 'Jesienny sweter',
+  'Ciepły kożuch', 'Sweter w renifery', 'Lodowa zbroja', 'Strój górnika', 'Kryształowa zbroja', 'Płaszcz Feniksa']; // 10-24: po trzy na miasto
 var WEAPON_KEYS = ['atkTime', 'atkCd', 'reach', 'arc', 'dmg', 'kb', 'style', 'shield', 'back', 'crush', 'iai'];
 // ---------------------------------------------------------------------------
 // Bronie. Numery 0–7 to bronie, z którymi bohaterowie zaczynają; dalej bronie z kuźni i różdżki ze świątyń. Co gdzie
@@ -2486,7 +2488,7 @@ var HOME = {
     { id: 'hero', name: 'KARCZMA', x: 300, y: 440 }, { id: 'wpn', name: 'KUŹNIA', x: 540, y: 440 },
     { id: 'rng', name: 'ŁUCZARZ', x: 800, y: 440 }, { id: 'fit', name: 'KRAWIEC', x: 1060, y: 440 }, { id: 'mag', name: 'KOŚCIÓŁ', x: 1290, y: 440 }],
   pond: { x: 1170, y: 745, rx: 118, ry: 52 }, garden: { x0: 90, y0: 665, x1: 400, y1: 800 },
-  heroes: [0, 1, 2, 3, 9], wpns: [0, 4, 12], mags: [16], fits: [0, 2], folk: [[0, 4, 3], [1, 3, 2], [2, 3, 2], [3, 3, 2], [4, 3, 2], [5, 5, 0]], // co mają kowal, mag i krawiec; mieszkańcy: gatunek, dorośli, dzieci
+  heroes: [0, 1, 2, 3, 9], wpns: [0, 4, 12], mags: [16], fits: [0, 2, 10, 11, 12], folk: [[0, 4, 3], [1, 3, 2], [2, 3, 2], [3, 3, 2], [4, 3, 2], [5, 5, 0]], // co mają kowal, mag i krawiec; mieszkańcy: gatunek, dorośli, dzieci
   houses: [], props: []
 };
 (function () {
@@ -2515,7 +2517,7 @@ function makeCity(M) {
 var SANDS = makeCity({ // Castelvetrano: domy z pustynnej cegły, piramida, obelisk i sadzawka
   theme: 'sand', w: 1440, h: 1000, cy: 500, hw: 76, plaza: { x: 720, y: 640, r: 150 }, spawn: { x: 720, y: 480 },
   shops: [{ id: 'wpn', name: 'KUŹNIA', x: 380, y: 400 }, { id: 'mag', name: 'MINARET', x: 720, y: 400 }, { id: 'fit', name: 'KRAWIEC', x: 1060, y: 400 }, { id: 'hero', name: 'KARCZMA', x: 1300, y: 400 }],
-  heroes: [5, 11, 14, 15], wpns: [7, 9, 1, 3, 21, 22], mags: [13], fits: [3, 4], folk: [[9, 5, 3], [2, 4, 3], [4, 3, 2], [1, 2, 1]],
+  heroes: [5, 11, 14, 15], wpns: [7, 9, 1, 3, 21, 22], mags: [13], fits: [3, 4, 13, 14, 15], folk: [[9, 5, 3], [2, 4, 3], [4, 3, 2], [1, 2, 1]],
   say: ['Uff, ale dziś grzeje!', 'Piramida stoi tu od zawsze.', 'Daktyle! Słodkie daktyle!', 'W cieniu palmy najlepiej.', 'Nasze cegły suszy samo słońce.', 'Halabardy z Castelvetrano są najostrzejsze!', 'Woda w sadzawce jest dla wszystkich.'],
   pond: { x: 1150, y: 730, rx: 130, ry: 56 }, big: [980, 90, 1240, 250], tree: 'palm',
   boxes: [[60, 90, 190, 185], [230, 90, 370, 185], [420, 90, 560, 185], [610, 90, 760, 185], [60, 300, 200, 410], [60, 640, 220, 740], [270, 660, 410, 755], [60, 840, 210, 940], [270, 850, 430, 945], [560, 860, 720, 955], [950, 860, 1100, 955], [1190, 860, 1340, 955]],
@@ -2525,7 +2527,7 @@ var SANDS = makeCity({ // Castelvetrano: domy z pustynnej cegły, piramida, obel
 var FOXTOWN = makeCity({ // Lisia Huta: ceglane domy z kominami, wielki piec i jesienny las
   theme: 'fox', w: 1400, h: 960, cy: 560, hw: 74, plaza: { x: 980, y: 690, r: 130 }, spawn: { x: 740, y: 540 },
   shops: [{ id: 'wpn', name: 'KUŹNIA', x: 440, y: 466 }, { id: 'mag', name: 'KOŚCIÓŁ', x: 760, y: 466 }, { id: 'fit', name: 'KRAWIEC', x: 1060, y: 466 }, { id: 'hero', name: 'KARCZMA', x: 1262, y: 466 }],
-  heroes: [6, 8, 10], wpns: [6, 10, 8, 11], mags: [15], fits: [1, 9], folk: [[6, 11, 8]],
+  heroes: [6, 8, 10], wpns: [6, 10, 8, 11], mags: [15], fits: [1, 9, 16, 17, 18], folk: [[6, 11, 8]],
   say: ['W hucie robota wre!', 'Uwaga, gorące!', 'Nasz piec nigdy nie gaśnie.', 'Lisie topory rąbią najlepiej.', 'Dobry młot to podstawa.', 'Słychać, jak kują?', 'Jesień w lesie jest ruda jak my.'],
   pond: { x: 1240, y: 730, rx: 90, ry: 42 }, big: [70, 290, 300, 460], tree: 'tree',
   boxes: [[60, 90, 200, 190], [250, 90, 400, 190], [460, 90, 600, 190], [660, 90, 820, 190], [880, 90, 1030, 190], [1090, 90, 1230, 190], [70, 690, 230, 790], [290, 700, 440, 800], [520, 690, 680, 790], [80, 835, 230, 925], [310, 850, 460, 935], [560, 845, 710, 930], [1150, 835, 1310, 925]],
@@ -2535,7 +2537,7 @@ var FOXTOWN = makeCity({ // Lisia Huta: ceglane domy z kominami, wielki piec i j
 var BARBAR = makeCity({ // Wioska Barbarzyńców: domy z bali pod śniegiem, ognisko, totemy i zamarznięty staw
   theme: 'snow', w: 1360, h: 960, cy: 520, hw: 78, plaza: { x: 600, y: 660, r: 140 }, spawn: { x: 600, y: 500 },
   shops: [{ id: 'wpn', name: 'KUŹNIA', x: 280, y: 422 }, { id: 'mag', name: 'OGNISKO', x: 600, y: 422 }, { id: 'fit', name: 'KRAWIEC', x: 920, y: 422 }, { id: 'hero', name: 'KARCZMA', x: 1180, y: 422 }],
-  heroes: [7, 13], wpns: [17, 2, 5], mags: [14], fits: [5, 6], folk: [[7, 4, 2], [8, 3, 3], [0, 3, 1], [5, 3, 0], [6, 2, 1], [3, 2, 1]],
+  heroes: [7, 13], wpns: [17, 2, 5], mags: [14], fits: [5, 6, 19, 20, 21], folk: [[7, 4, 2], [8, 3, 3], [0, 3, 1], [5, 3, 0], [6, 2, 1], [3, 2, 1]],
   say: ['Brrr! Dobrze, że mam czapkę.', 'Chodź, ogrzej się przy ognisku!', 'Zupa z rzepy stawia na nogi.', 'Widziałem ślady yeti!', 'Topór wahadłowy? Tam i z powrotem!', 'U nas lato trwa jeden dzień.', 'Kto lepi bałwana?'],
   pond: { x: 990, y: 740, rx: 130, ry: 56 }, tree: 'pine',
   boxes: [[60, 90, 240, 190], [300, 90, 460, 190], [520, 90, 700, 190], [760, 90, 920, 190], [980, 90, 1160, 190], [60, 680, 230, 780], [280, 690, 420, 790], [80, 845, 240, 935], [330, 850, 490, 935], [780, 850, 940, 935], [1070, 850, 1230, 935]],
@@ -2545,7 +2547,7 @@ var BARBAR = makeCity({ // Wioska Barbarzyńców: domy z bali pod śniegiem, ogn
 var MOLETOWN = makeCity({ // Kretowisko: miasteczko pod ziemią, domki w kopcach, tory i świecące grzyby
   theme: 'mole', w: 1300, h: 920, cy: 500, hw: 78, plaza: { x: 850, y: 645, r: 130 }, spawn: { x: 620, y: 480 },
   shops: [{ id: 'wpn', name: 'KUŹNIA', x: 270, y: 400 }, { id: 'mag', name: 'CERKIEW', x: 620, y: 400 }, { id: 'fit', name: 'KRAWIEC', x: 960, y: 400 }, { id: 'hero', name: 'KARCZMA', x: 1160, y: 400 }],
-  heroes: [4, 12], wpns: [18, 19, 20], mags: [16], fits: [7, 8], folk: [[3, 13, 8]],
+  heroes: [4, 12], wpns: [18, 19, 20], mags: [16], fits: [7, 8, 22, 23, 24], folk: [[3, 13, 8]],
   say: ['Kto zgasił światło? A, to ja.', 'Kopiemy tunel aż na Statek!', 'Na powierzchni jest za jasno.', 'Kilof w dłoń i do roboty!', 'Świder sam nie wywierci. A nie, wywierci!', 'Uważaj na głowę, niski sufit.', 'Dżdżownice w cieście, palce lizać!'],
   pond: { x: 1110, y: 690, rx: 92, ry: 42 }, tree: 'mushroom',
   boxes: [[60, 90, 200, 185], [260, 90, 410, 185], [470, 90, 620, 185], [700, 90, 840, 185], [910, 90, 1060, 185], [1110, 90, 1240, 185], [60, 650, 220, 750], [290, 660, 440, 760], [510, 670, 660, 765], [80, 805, 230, 895], [350, 810, 500, 895], [610, 810, 760, 895], [1040, 800, 1190, 890]],

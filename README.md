@@ -62,11 +62,11 @@ Z miasteczka wychodzi się bramą po prawej i wraca na mapę w to samo miejsce.
 
 | Miasteczko | Gdzie | Bronie | Różdżka | Stroje |
 |---|---|---|---|---|
-| **Podgrodzie** | środek mapy | miecz i tarcza, dwa sztylety, kusza | ziemi | zbroja, szata czarodzieja |
-| **Castelvetrano** (domy z pustynnej cegły, piramida, obelisk) | pod Oazą | halabarda, włócznia, dwie szable, szpada, **katana**, **szabla** | ognia | pustynne szaty, złota zbroja łuskowa |
-| **Lisia Huta** (mieszkają tu lisy; wielki piec) | nad Drogą na Zagórzu | toporek, młot bojowy, maczuga, długi łuk | powietrza | skórzany pancerz, fartuch hutnika |
-| **Wioska Barbarzyńców** (zwierzęta w zimowych ubraniach, ognisko) | na prawo od Zamarzniętego Jeziora | **topór wahadłowy**, wielki miecz, kostur | wody | skóra barbarzyńcy, futro z yeti |
-| **Kretowisko** (pod ziemią, domki w kopcach) | między Portem w Cezarei a Statkiem | **kilof**, **świder**, **latarnia na łańcuchu** | ziemi | ozdobna szata, kolczuga |
+| **Podgrodzie** | środek mapy | miecz i tarcza, dwa sztylety, kusza | ziemi | zbroja, szata czarodzieja, dworski kaftan, strój muszkietera, strój ogrodnika |
+| **Castelvetrano** (domy z pustynnej cegły, piramida, obelisk) | pod Oazą | halabarda, włócznia, dwie szable, szpada, **katana**, **szabla** | ognia | pustynne szaty, złota zbroja łuskowa, szata faraona, strój dżinna, płaszcz Żmii |
+| **Lisia Huta** (mieszkają tu lisy; wielki piec) | nad Drogą na Zagórzu | toporek, młot bojowy, maczuga, długi łuk | powietrza | skórzany pancerz, fartuch hutnika, lisi płaszcz, żeliwna zbroja z żarem, jesienny sweter |
+| **Wioska Barbarzyńców** (zwierzęta w zimowych ubraniach, ognisko) | na prawo od Zamarzniętego Jeziora | **topór wahadłowy**, wielki miecz, kostur | wody | skóra barbarzyńcy, futro z yeti, ciepły kożuch, sweter w renifery, lodowa zbroja |
+| **Kretowisko** (pod ziemią, domki w kopcach) | między Portem w Cezarei a Statkiem | **kilof**, **świder**, **latarnia na łańcuchu** | ziemi | ozdobna szata, kolczuga, strój górnika, kryształowa zbroja, płaszcz Feniksa |
 
 - **Topór wahadłowy**: tnie dwa razy, tam i z powrotem; szeroko, ale wolno.
 - **Kilof**: potrójna siła w głazaki, Magicznego Golema, skrzynie i barykady.

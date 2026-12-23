@@ -5659,6 +5659,54 @@
 
   // Strój od krawca, gdy inny niż własny strój postaci: 0 zbroja, 1 skórzany pancerz, 2 szata
   // Stroje z miasteczek; kolor gracza zawsze widać na pasie, szarfie albo chuście
+  // Druga porcja strojów z miasteczek (numery 10-24, po trzy na miasto); T: pomocnicze kształty z outfitFromTown
+  function outfitFromTown2(T, h, x, by, r, fx, away, fit, c) {
+    var i, k, sd, q, y0 = by + 3, R0 = r - 1;
+    function clipBody(fn) { ctx.save(); ctx.beginPath(); ctx.arc(x, y0, R0 - 1, 0, Math.PI * 2); ctx.clip(); fn(); ctx.restore(); }
+    function base(col, line) { circle(x, y0, R0, col, line, 2.2); }
+    function cross(col) { ln2(x - 7, by - 6, x + 7, by + 8, col, 3); ln2(x + 7, by - 6, x - 7, by + 8, col, 3); } // szelki z tyłu
+    if (fit === 10) { // dworski kaftan: bufiaste rękawy, guziki i koronka
+      base(c.main, c.dark); clipBody(function () { for (i = -2; i <= 2; i++) ln2(x + i * r * 0.42, by - r, x + i * r * 0.42, by + r + 4, c.light, 2); }); T.belt('#f7c948', '#fff6c0'); T.pads(c.light, c.dark, 0.44); for (sd = -1; sd <= 1; sd += 2) ln2(x + sd * (r - 2), by - 6, x + sd * (r - 2), by + 4, c.main, 2.4);
+      if (!away) for (i = 0; i < 3; i++) circle(x + fx, by - 1 + i * 6, 1.6, '#ffd34d', '#8a6210', 0.7); T.scarf('#ffffff', '#a8a498');
+    } else if (fit === 11) { // muszkieter: niebieski płaszczyk ze srebrnym krzyżem
+      base('#6a3f22', '#2e1a08'); shape([x - r * 0.62, by - 7, x + r * 0.62, by - 7, x + r * 0.8, by + r + 1, x - r * 0.8, by + r + 1], c.main, c.dark, 1.8); q = away ? 0 : fx; ln2(x + q, by - 3, x + q, by + r - 2, '#f4f6fa', 4); ln2(x - 6 + q, by + 3, x + 6 + q, by + 3, '#f4f6fa', 4); circle(x + q, by + 3, 1.8, '#ffd34d'); T.pads('#8a5a30', '#2e1a08', 0.3); ellipsePath(x, by - 5, r * 0.84, 4.6); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.strokeStyle = '#a8a498'; ctx.lineWidth = 1.2; ctx.stroke();
+    } else if (fit === 12) { // ogrodnik: koszula w kratę, zielone ogrodniczki i marchewka w kieszeni
+      base(c.light, c.dark); clipBody(function () { for (i = -3; i <= 3; i++) { ln2(x + i * 5, by - r, x + i * 5, by + 6, c.main, 1.8); ln2(x - r, by - 6 + (i + 3) * 4, x + r, by - 6 + (i + 3) * 4, c.main, 1.2); } rr2(x - r, by + 6, r * 2, r, '#4a8a3c', '#1f4a18', 1.5); });
+      if (away) cross('#4a8a3c'); else { for (sd = -1; sd <= 1; sd += 2) ln2(x + sd * 6 + fx, by - 6, x + sd * 5 + fx, by + 2, '#4a8a3c', 3); rr2(x - 7 + fx, by, 14, 9, '#4a8a3c', '#1f4a18', 1.4); ln2(x + 2 + fx, by, x + 4 + fx, by - 5, '#7fcf48', 2.4); shape([x - 1 + fx, by, x + 5 + fx, by, x + 2 + fx, by + 6], '#f08a2a', '#9a4a0c', 1); for (sd = -1; sd <= 1; sd += 2) circle(x + sd * 6 + fx, by + 1, 1.4, '#ffd34d'); }
+    } else if (fit === 13) { // faraon: biały len, szeroki kołnierz w pasy i złoty pas
+      T.robe('#fbf6e6', '#a08a50'); q = away ? 0 : fx; rr2(x - 3.5 + q, by + 5, 7, r - 5, c.main, '#8a6210', 1.2); ln2(x - r * 0.85, by + 5, x + r * 0.85, by + 5, '#e8b52e', 4);
+      [['#e8b52e', 1.02, 9], ['#2a6ab0', 0.86, 7.2], ['#e8b52e', 0.68, 5.4], [c.main, 0.5, 3.8]].forEach(function (g) { ellipsePath(x, by - 5, r * g[1], g[2]); ctx.fillStyle = g[0]; ctx.fill(); }); ellipsePath(x, by - 5, r * 1.02, 9); ctx.strokeStyle = '#6a4606'; ctx.lineWidth = 1.4; ctx.stroke();
+    } else if (fit === 14) { // dżinn: kamizelka, jedwabna szarfa i bufiaste spodnie
+      base(h.fur, h.dark); for (sd = -1; sd <= 1; sd += 2) blot(x + sd * r * 0.45, by + r * 0.72, r * 0.56, r * 0.42, '#8fd8e0', '#2a7a88', 1.6); shape(away ? [x - r * 0.8, by - 7, x + r * 0.8, by - 7, x + r * 0.85, by + 7, x - r * 0.85, by + 7] : [x - r * 0.8, by - 7, x - 3 + fx, by - 7, x - 6 + fx, by + 7, x - r * 0.88, by + 7], '#7a2f8a', '#38103f', 1.6); if (!away) shape([x + r * 0.8, by - 7, x + 3 + fx, by - 7, x + 6 + fx, by + 7, x + r * 0.88, by + 7], '#7a2f8a', '#38103f', 1.6);
+      rr2(x - r * 0.86, by + 5, r * 1.72, 5, c.main, c.dark, 1.2); shape([x + r * 0.5, by + 9, x + r * 0.8, by + 9, x + r * 0.95, by + r + 2, x + r * 0.55, by + r], c.main, c.dark, 1.1); if (!away) circle(x + fx, by + 7.5, 2.6, '#ffd34d', '#8a6210', 1);
+    } else if (fit === 15) { // płaszcz Żmii: wężowe romby i złoty zygzak
+      T.robe('#d8a63a', '#5a3c08'); ctx.save(); ctx.beginPath(); ctx.rect(x - r * 0.8, by - 6, r * 1.6, r + 5); ctx.clip(); for (i = 0; i < 4; i++) for (k = -2; k <= 2; k++) { q = x + k * 8 + (i % 2) * 4; var yy = by - 2 + i * 5; shape([q, yy - 3.4, q + 3, yy, q, yy + 3.4, q - 3, yy], '#8a5a14', '#5a3c08', 0.7); } ctx.restore();
+      if (!away) shape([x - 2.5 + fx, by - 5, x + 2.5 + fx, by - 5, x + 3.5 + fx, by + r, x - 3.5 + fx, by + r], '#fff0c0', '#8a6a2a', 1); T.belt(c.main, '#ffe98a'); T.scarf(c.main, c.dark);
+    } else if (fit === 16) { // lisi płaszcz: rudy z białym futerkiem
+      T.robe('#d8682a', '#6a2808'); for (i = -3; i <= 3; i++) circle(x + i * r * 0.3, by + r - 0.5, 3.2, '#fff8ee', '#c8b8a4', 0.9); if (!away) for (i = 0; i < 4; i++) circle(x + fx, by - 2 + i * 4.6, 2.9, '#fff8ee', '#c8b8a4', 0.8); T.belt(c.main, '#f7c948'); for (i = -3; i <= 3; i++) circle(x + i * r * 0.24, by - 5 + Math.abs(i) * -0.5, 3.6, '#fff8ee', '#c8b8a4', 0.9);
+    } else if (fit === 17) { // żeliwna zbroja: żar świeci w szczelinach
+      base('#3a3d44', '#0e1014'); q = 0.6 + 0.4 * Math.sin(time * 4); clipBody(function () { ctx.shadowBlur = 0; ['rgba(255,110,20,' + q + ')', '#ffd070'].forEach(function (col, n) { var w = n ? 1.1 : 3; ln2(x - r, by + 1, x + r, by + 1, col, w); ln2(x, by + 1, x + fx, by + r + 3, col, w); ln2(x - r * 0.7, by - 7, x - r * 0.3, by + 1, col, w); ln2(x + r * 0.7, by - 7, x + r * 0.3, by + 1, col, w); }); }); T.belt(c.main, '#ff9a3a'); T.pads('#4e525a', '#0e1014', 0.4); for (sd = -1; sd <= 1; sd += 2) circle(x + sd * (r - 2), by - 1, 1.8, '#ff9a3a'); T.scarf(c.main, c.dark);
+    } else if (fit === 18) { // jesienny sweter: warkocze i liście
+      base('#c8902e', '#5e3c0a'); clipBody(function () { for (k = -1; k <= 1; k += 2) for (i = 0; i < 6; i++) ln2(x + k * r * 0.62 - 2.5, by - 7 + i * 4.5, x + k * r * 0.62 + 2.5, by - 4.5 + i * 4.5, '#e8b85a', 1.7); rr2(x - r, by + r - 3, 2 * r, 7, '#a8701e'); });
+      if (!away) { q = x + fx; ln2(q, by + 9, q, by + 1, '#5a2a08', 1.4); shape([q, by - 4, q + 2.4, by - 0.5, q + 6.5, by - 1, q + 4, by + 3, q + 4.5, by + 6.5, q, by + 5, q - 4.5, by + 6.5, q - 4, by + 3, q - 6.5, by - 1, q - 2.4, by - 0.5], '#d0401e', '#6a1a08', 1.1); } T.scarf(c.main, c.dark); ln2(x - r * 0.4, by - 4, x - r * 0.52, by + 6, c.dark, 5.5); ln2(x - r * 0.4, by - 4, x - r * 0.52, by + 5.4, c.main, 3.4);
+    } else if (fit === 19) { // kożuch: brązowa skóra, wełniany kołnierz i kołki
+      base('#9a6236', '#3e2410'); if (!away) { ln2(x + fx, by - 5, x + fx, by + r + 1, '#fff4e0', 5); for (i = 0; i < 3; i++) ln2(x - 4 + fx, by + i * 5, x + 4 + fx, by + i * 5, '#4a2a10', 2.2); } for (i = -4; i <= 4; i++) circle(x + i * r * 0.21, by + r - 1.5 - i * i * 0.35, 3, '#fff4e0', '#b8a488', 0.9); T.belt(c.main, '#f7c948'); for (i = -3; i <= 3; i++) circle(x + i * r * 0.25, by - 5, 4, '#fff4e0', '#b8a488', 1);
+    } else if (fit === 20) { // sweter w renifery i śnieżynki
+      base(c.main, c.dark); clipBody(function () { rr2(x - r, by - 1, 2 * r, 11, '#fbfbf8'); for (i = -4; i <= 4; i++) { shape([x + i * 5 - 2.5, by - 1, x + i * 5 + 2.5, by - 1, x + i * 5, by - 4.5], '#fbfbf8'); shape([x + i * 5 - 2.5, by + 10, x + i * 5 + 2.5, by + 10, x + i * 5, by + 13.5], '#fbfbf8'); }
+        for (k = -1; k <= 1; k++) { q = x + k * 10.5; rr2(q - 3, by + 4, 6, 2.6, c.dark); ln2(q - 2.4, by + 6, q - 2.4, by + 9, c.dark, 1.2); ln2(q + 2.4, by + 6, q + 2.4, by + 9, c.dark, 1.2); ln2(q + 3, by + 4.5, q + 4, by + 2, c.dark, 1.8); ln2(q + 3.6, by + 2, q + 2, by - 0.2, c.dark, 1); ln2(q + 4, by + 2, q + 5.4, by - 0.2, c.dark, 1); } }); T.scarf('#fbfbf8', '#a8b4c0');
+    } else if (fit === 21) { // lodowa zbroja: kryształy na barkach
+      base('#a8dcf4', '#2f6f98'); clipBody(function () { shape([x - r, by - 6, x - 2, by - 4, x - 6, by + 8, x - r, by + 6], '#d4f2ff'); shape([x + 2, by - 2, x + r, by - 6, x + r, by + 8, x + 5, by + 10], '#7cc2e4'); shape([x - 5, by + 9, x + 5, by + 10, x, by + r + 4], '#eaffff'); ln2(x - 2, by - 5, x + 4, by + 12, '#fff', 1.4); });
+      T.belt(c.main, '#ffffff'); for (sd = -1; sd <= 1; sd += 2) { shape([x + sd * (r - 7), by + 1, x + sd * (r - 5), by - 10, x + sd * (r - 1), by - 1], '#e4faff', '#2f6f98', 1.3); shape([x + sd * (r - 3), by + 3, x + sd * (r + 5), by - 7, x + sd * (r + 2), by + 4], '#b4e4f8', '#2f6f98', 1.3); } T.scarf(c.main, c.dark);
+    } else if (fit === 22) { // górnik: ogrodniczki, szelki i lampka
+      base(c.main, c.dark); clipBody(function () { rr2(x - r, by + 4, 2 * r, r + 4, '#3f5a86', '#16264a', 1.5); }); if (away) cross('#3f5a86'); else { q = x + fx; rr2(q - 7, by - 2, 14, 9, '#3f5a86', '#16264a', 1.4); for (sd = -1; sd <= 1; sd += 2) ln2(q + sd * 6, by - 7, q + sd * 6, by - 1, '#3f5a86', 3); circle(q, by + 2, 6, 'rgba(255,240,140,0.35)'); circle(q, by + 2, 3.2, '#fff3a0', '#6a5208', 1.4); rr2(x - r * 0.62, by + 9, 5, 4, '#2c4470'); } rr2(x - r * 0.9, by + 6.5, r * 1.8, 2.6, '#5a3a1e'); T.pads(c.light, c.dark, 0.26);
+    } else if (fit === 23) { // kryształowa zbroja: ciemna skała i świecące klejnoty
+      base('#4a4060', '#1a1426'); [[-0.45, 1, '#ff6ab0'], [0.45, 1, '#3fd0c0'], [0, 8, '#ffd34d'], [-0.5, 11, '#7a9cff'], [0.5, 11, '#8aff8a']].forEach(function (g, n) { var gx = x + g[0] * r + (away ? 0 : fx), gy = by + g[1], a = 0.25 + 0.2 * Math.sin(time * 3 + n * 1.3); circle(gx, gy, 6, 'rgba(255,255,255,' + a + ')'); shape([gx, gy - 4.4, gx + 3.4, gy - 0.6, gx, gy + 4.4, gx - 3.4, gy - 0.6], g[2], '#1a1426', 1.2); ln2(gx - 1.2, gy - 1.6, gx + 0.4, gy - 2.8, '#fff', 1); });
+      for (sd = -1; sd <= 1; sd += 2) { shape([x + sd * (r - 6), by + 2, x + sd * (r - 2), by - 11, x + sd * (r + 2), by + 1], '#b88aff', '#3a1a68', 1.4); } T.scarf(c.main, c.dark);
+    } else { // płaszcz Feniksa: rzędy ognistych piór
+      T.robe('#c8301a', '#5a0e06'); for (k = 2; k >= 0; k--) for (i = -3; i <= 3; i++) { q = x + (i + (k % 2) * 0.5) * r * (0.22 + k * 0.045); var fy2 = by - 1 + k * 5; shape([q - 3, fy2, q + 3, fy2, q + 1.6, fy2 + 6, q, fy2 + 8, q - 1.6, fy2 + 6], ['#ffd34d', '#ff9a2a', '#f0601a'][k], '#7a1a08', 0.8); }
+      for (sd = -1; sd <= 1; sd += 2) for (i = 0; i < 3; i++) shape([x + sd * (r - 6), by - 5 + i * 2, x + sd * (r + 6 - i), by - 9 + i * 5, x + sd * (r - 3), by + 1 + i * 2], ['#ffd34d', '#ff9a2a', '#f0601a'][i], '#7a1a08', 1); T.belt(c.main, '#ffe98a'); T.scarf(c.main, c.dark);
+    }
+  }
   function outfitFromTown(h, x, by, r, fx, away, fit, c) {
     var sd, i, k, q;
     function robe(col, line) { ctx.beginPath(); ctx.moveTo(x - r * 0.6, by - 7); ctx.lineTo(x + r * 0.6, by - 7); ctx.lineTo(x + r + 1, by + r - 1); ctx.quadraticCurveTo(x, by + r + 3, x - r - 1, by + r - 1); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = line; ctx.lineWidth = 2; ctx.stroke(); }
@@ -5666,6 +5714,7 @@
     function pads(col, line, s) { for (var d = -1; d <= 1; d += 2) circle(x + d * (r - 2), by - 1, r * s, col, line, 1.5); }
     function belt(col, buckle) { ctx.fillStyle = col; ctx.fillRect(x - r + 3, by + 6, 2 * r - 6, 3.6); ctx.fillStyle = buckle; ctx.fillRect(x - 2, by + 5.4, 4, 4.8); }
     function tufts(col, line) { for (i = 0; i < 12; i++) { k = i / 12 * Math.PI * 2; circle(x + Math.cos(k) * (r - 1), by + 3 + Math.sin(k) * (r - 1), 3.4, col, line, 1.2); } circle(x, by + 3, r - 1, col); }
+    if (fit >= 10) { outfitFromTown2({ robe: robe, scarf: scarf, pads: pads, belt: belt, tufts: tufts }, h, x, by, r, fx, away, fit, c); return; }
     if (fit === 3) { // pustynne szaty: jasny len, szarfa na ukos i chusta
       robe('#f4e9cc', '#9a7c48'); ctx.strokeStyle = 'rgba(150,115,60,0.4)'; ctx.lineWidth = 1.2; ctx.beginPath(); for (i = -1; i <= 1; i++) { ctx.moveTo(x + i * r * 0.4, by + 8); ctx.lineTo(x + i * r * 0.6, by + r); } ctx.stroke();
       ctx.strokeStyle = c.main; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x - r * 0.55, by - 4); ctx.lineTo(x + r * 0.72, by + r * 0.45); ctx.stroke(); ctx.fillStyle = '#d9a02a'; ctx.fillRect(x - r * 0.95, by + r - 4, r * 1.9, 2); scarf(c.light, c.dark);
