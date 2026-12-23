@@ -12,7 +12,7 @@ Zasady gry i sterowanie są w `README.md`; tutaj jest opisane, **jak to jest zbu
     Po każdej zmianie kod (`logika.js`, `game.js`, skrypty w HTML) jest sprawdzany parserem `acorn` z `ecmaVersion: 5`.
   - **Bez bibliotek, bez plików graficznych i dźwiękowych**: wszystko jest rysowane kodem na Canvas 2D,
     a dźwięki i muzyka są generowane przez WebAudio.
-  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=32`, także dla `logika.js`; ten sam numer przy `config.js` w `index.html` i `pad.html`).
+  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=33`, także dla `logika.js`; ten sam numer przy `config.js` w `index.html` i `pad.html`).
 
 ## Pliki
 
@@ -121,7 +121,10 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
    źródło (`joinHome`). Sklepy: `HOME.shops`, `p.shop`, `updateShop`, okienko `renderShop`. Brama: `readyCount`, `gateT` → `startGame`.
    Mieszkańcy: `folk`, `updateFolk`, hasła w `FOLK_*`; goście dostają ich w skrócie (`packFolk`), rysuje `drawFolk` i `drawTalk`.
    **Wyposażenie**: `p.gear` {h, w, s, f, c} (postać, broń, dystansowa, strój, kolor; -1 = własne) → `applyGear` → `p.hero = mixHero(h, w, s)`.
-   Mieszanka ma pola bohatera, `WEAPON_KEYS` od właściciela broni i `shot` od właściciela broni dystansowej; w paczce dla gościa idzie jako `{$h:'h,w,s'}`.
+   Bronie są w `WEAPONS` (0–7 z `HEROES`, 8–10 z kuźni, 11 łuk, 12 kusza, 13–16 różdżki; `SMITH`/`MAGE` = co jest w sklepie, numerów nie zmieniać, bo są w zapisie).
+   Pole `main` ('bow' | 'xbow' | 'wand') przenosi strzał pod atak; `elem` wybiera czary: `castA` (□, `p.spCd`), `castB` (△, `p.magT`), opis i czasy w `SPELLS`.
+   Trwające czary: `spells` (`addSpell`, `updateSpells`, rysuje `drawSpell`), ściana ziemi to przeszkoda `spellwall` z polem `life`.
+   Mieszanka ma pola bohatera, `WEAPON_KEYS` od broni i `shot` od broni albo od właściciela broni dystansowej; w paczce dla gościa idzie jako `{$h:'h,w,s'}`.
    Zapis: `gearBook` (`jeleniowo_stroj`). Rysowanie: `HERO_PARTS` (ogon, tułów, głowa) + `drawWeapon` (wg `h.wpn`) + `drawOutfit` (strój inny niż własny).
    W trakcie gry `waveState`
    to `intro | fight | clear | travel`.
@@ -142,10 +145,8 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
    - pelikan: `wind` → `strike` halabardą (`HALB_REACH`, `HALB_ARC`), ostrzeżenie: czerwony wycinek koła;
    - Arcymewa: włócznia z muszlą (`wind` -> `thrust` z doskokiem, seria `combo`, `SPEAR_REACH`/`SPEAR_ARC`), czary w
      kolejności: deszcz kropli (`hazards` z `kind: 'drop'`), gejzery, deszcz, przywołanie szarych mew.
-   - Obrona zamku: wrogowie z `CASTLE_STORM` dostają cel z `castleTarget`: bohater obok, punkt drogi (`navPoint`,
-     `r: -200`, `nav`/`fake`, więc nikt go nie atakuje), brama (`gate`) albo flaga. `e.route` (z `pickRoute`) to
-     wejście: 0 = brama, dalej drabiny; `e.climb` = właśnie wspina się w górę. `enemyStrike`/`enemySlam` rąbią też
-     bramę (`damageGate`). `updateCastle`: stawianie drabin, zrywanie flagi, przegrana (`castleLost`).
+   - Obrona zamku: `castleTarget` daje bohatera, którego widać, albo flagę. Do flagi prowadzi `flagStep` po siatce `NAV.flag`
+     (`castleFlood`: zamknięta brama i brak drabiny to droższe pola, `softList`). `updateCastle`: rąbanie bramy, stawianie drabin (`ladder.raise`), zrywanie flagi, `castleLost`.
    - komar (`mosquito`): ten sam kod co szara mewa (`case 'gull': case 'mosquito':`, zmienna `mq`), bliżej i krócej;
    - ognista ważka (`dragonfly`): trzyma dystans, `wind` → kule `fire` (od poziomu Normalny trzy), potem `rest` (wisi w miejscu);
    - pająk (`spider`): `wind` → `strike` z serią `combo` (3–4 ciosy `enemyStrike`);
@@ -215,9 +216,10 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
     - Ruiny (`ruins`, `dark`): kolumny `column`, skrzynie `chest` (do rozbicia, w środku skarb). `renderDark`
       zaciemnia świat osobnym canvasem `darkCv` z dziurami światła wokół bohaterów (pochodnie), kul ognia i strzał;
       na wierzch rysuje pochodnie, oczy bazyliszka i ostrzeżenia przed jego atakami.
-    - Obrona zamku (`isCastle`, `CASTLE_LAND`): `castle` = { `y0`, `y1` (mur), `gate`, `ladders`,
-      `entries`, `flag` }. Mur to prostokąty `wall`; brama i drabiny to prostokąty z polem `open` (otwarte nie blokują
-      w `pushOut`). Prostokąty do rozbicia mają `breakable` (barykady, skrzynie). Drabinę przewraca `knockLadder`.
+    - Obrona zamku (`isCastle`, `CASTLE_LAND`): duża plansza (`town: true`, ale `town` = null), układ w `CASTLE`. Murki `parapet` (`CASTLE.walls`) mają przerwy
+      na drabiny i schody; `castle` = { `gate`, `ladders`, `flag` }, a `open` znaczy, że da się przejść. Prostokąty do rozbicia mają `breakable`.
+      Żołnierze to `allies` z `st` ('idle' | 'follow' | 'post') i `grp`: `makeGuards`, `guardOrder`/`giveOrder` (□), `updateGuards` (idą śladem bohatera `TRAIL`). Bitwa używa `updateAllies` i `land.battle`.
+    - Duże plansze (`townMap`): miasto, `MINE`, `PORT`, `ULDAHAR`, `CASTLE`, `HOME`. Każdy gracz ma swoją kamerę; `updateViews` łączy je albo dzieli ekran (`cutPoly`, `drawViews`, `drawSeams`).
     - Przeszkody w `obstacles`: prostokątne mają pole `w` (barykada, skrzynia: da się rozbić, nie zatrzymują pocisków),
       okrągłe mają `r` (drzewo, drzewo owocowe `fruittree` z polem `fruit`, kamień, beczka, maszt, kretowisko).
     - `slows`: krzaki (`bush`, rysowane z sortowaniem po `y`) i kamyki (`rubble`, w tle) tylko spowalniają.
@@ -303,6 +305,8 @@ Starsze skrypty pomocnicze leżały w folderze tymczasowym sesji, poza repozytor
     z hasłami, kod dla kolegów na środku ekranu. Broń i strój niezależne od postaci. Dawna kraina „Jeleniowo” to „Napad na Jeleniowo”. Pady Xbox.
     Sawanny Burz z tornadem i Pościg: jazda na koniach, Wiwerna goni króla.
     Lobby nazywa się Podgrodzie i leży na środku mapy, Królewskie Łąki zaczynają drogę w prawo, a nad nimi jest Wioska chomików.
+24. **v0.6**: Kopalnie Złotoryi, Port w Cezarei, Na Morzu (`ship`), Głębina z Krakenem, Ruiny Uldahar (`town.gems`), podzielony ekran na dużych planszach.
+    Nowy Zamek Jeleniowo z murem dookoła i żołnierzami do rozstawiania. Kowal zamiast zbrojmistrza, łuk i kusza jako broń główna, Wieża Maga z czterema różdżkami.
 
 ## Znane problemy i plany
 

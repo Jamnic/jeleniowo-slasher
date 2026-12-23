@@ -10,9 +10,10 @@ kolejni gracze naciskają atak (X / A / J, na strzałkach num. 1). Po mieście s
 | Sklep | Co zmienia |
 |---|---|
 | **Fryzjer** | postać (gałka w lewo / w prawo) |
-| **Zbrojmistrz** | broń: każdy bohater może wziąć każdą z ośmiu |
-| **Łuczarz** | broń dystansową, też dowolną z ośmiu |
+| **Kowal** | broń główną: 11 broni białych, długi łuk albo kuszę |
+| **Łuczarz** | broń na odległość dla wojownika z bronią białą, dowolną z ośmiu |
 | **Krawiec** | w lewo / w prawo kolor (8, każdy gracz ma inny), w górę / w dół strój: zbroja, skórzany pancerz, szata |
+| **Wieża Maga** | magiczną różdżkę: ognia, wody, powietrza albo ziemi |
 
 Ze sklepu wychodzi się atakiem albo unikiem. Strój zmienia tylko wygląd. Dopóki nie wybierzesz broni albo stroju, postać ma swoje własne.
 Wybór zapamiętuje się w przeglądarce. **Gotowi?** Gdy wszyscy gracze staną przy **bramie po prawej stronie miasta**, drużyna rusza na mapę wyprawy.
@@ -20,6 +21,21 @@ Kto nie gra, niech naciśnie w pauzie Trójkąt / Y: wtedy zwalnia miejsce i bra
 
 Po ulicach chodzą mieszkańcy: owce, kangury, jaszczurki, krety, żółwie, ich dzieci i wiewiórki. Mówią, co im leży na sercu,
 i witają bohaterów po imieniu.
+
+## Bronie i różdżki (od wersji 0.6)
+
+Każdy bohater może wziąć dowolną broń. Od niej zależy, co robią przyciski:
+
+| Broń główna | X | Kwadrat | Trójkąt |
+|---|---|---|---|
+| **Broń biała** (miecz i tarcza, szable, miecz dwuręczny, szpada, sztylety, kostur, toporek, halabarda, maczuga, włócznia, młot bojowy) | cios | obrót z bronią | strzał albo rzut: **najwyżej 5**, potem trzeba zbierać kołczany |
+| **Długi łuk, kusza** | strzał **bez końca** | obrót | słaby sztylet |
+| **Różdżka ognia** (czerwona) | ognisty pocisk | wielka kula ognia: leci kawałek i wybucha, rani wielu | płomienie dookoła bohatera |
+| **Różdżka wody** (niebieska) | kula wody | leczy najbliższą ranną postać (2 serca, powalonego stawia na nogi) | krótka fala: odpycha i zmywa pociski |
+| **Różdżka powietrza** | kula wiatru, mocno odrzuca | tornado, które wciąga i rani wrogów | podmuch odpycha wszystkich dookoła |
+| **Różdżka ziemi** (brązowa) | kamień (wolny, ale mocny) | ściana przed bohaterem na 5 sekund; wrogowie przez nią nie przejdą ani nie przestrzelą | kamienie krążą dookoła i ranią |
+
+Pociski z różdżki nigdy się nie kończą, a czary odnawiają się po kilku sekundach (znaczki obok serduszek jaśnieją, gdy są gotowe).
 
 ## Gra przez internet (od wersji 0.2; od 0.3 każdy rysuje grę u siebie)
 
@@ -80,9 +96,9 @@ L1 / R1 → **LB / RB**, L2 / R2 → **LT / RT**, OPTIONS → **START**, SHARE �
 | Pad PlayStation | Klawiatura (gracz 1 / gracz 2) | Akcja |
 |---|---|---|
 | Lewa gałka / krzyżak | WASD / strzałki | ruch |
-| X (można trzymać) | lewy klik lub J / numeryczne 1 | atak bronią |
-| Kwadrat | spacja lub K / numeryczne 2 | atak specjalny: obrót z bronią (co 3 s) |
-| Trójkąt lub L1 | prawy klik lub I / numeryczne 5 | strzał albo rzut od razu (można trzymać; zapas 5, patrz niżej) |
+| X (można trzymać) | lewy klik lub J / numeryczne 1 | atak bronią (z łukiem, kuszą albo różdżką: strzał) |
+| Kwadrat | spacja lub K / numeryczne 2 | obrót z bronią (co 3 s), z różdżką czar; w Zamku Jeleniowo rozkaz dla żołnierzy |
+| Trójkąt lub L1 | prawy klik lub I / numeryczne 5 | strzał albo rzut od razu (można trzymać; zapas 5, patrz niżej); z łukiem sztylet, z różdżką drugi czar |
 | Kółko lub R1 | Shift lub L / numeryczne 3 | unik (chwilowa nieśmiertelność) |
 | Prawa gałka | kursor myszki | celowanie (myszka celuje, dopóki się nią rusza) |
 | SHARE (w Podgrodziu i w pauzie) | G | gra przez internet: kod dla kolegów |
@@ -104,7 +120,7 @@ Telefon to jeden gracz; inni mogą w tym czasie grać na padach podłączonych d
 
 ## Postacie
 
-Postać zmienia się u fryzjera w Podgrodziu, a broń u zbrojmistrza i łuczarza; tabela pokazuje, z czym kto przychodzi. Dwoje dzieci może grać tą samą postacią: kolor gracza (peleryna, tunika, pióropusz) pokazuje, kto jest kim.
+Postać zmienia się u fryzjera w Podgrodziu, a broń u kowala, łuczarza i maga; tabela pokazuje, z czym kto przychodzi. Dwoje dzieci może grać tą samą postacią: kolor gracza (peleryna, tunika, pióropusz) pokazuje, kto jest kim.
 
 | Postać | Broń | Strzela / rzuca | Jak walczy |
 |---|---|---|---|
@@ -113,11 +129,11 @@ Postać zmienia się u fryzjera w Podgrodziu, a broń u zbrojmistrza i łuczarza
 | Jeleń | miecz dwuręczny | oszczepy (przebijają do 3 hien) | największy, wolniejsze, ale podwójnie mocne i szerokie cięcia |
 | Żabka Rzekotka | szpada | shurikeny (bardzo często) | długie, wąskie pchnięcia na duży zasięg: łapka ze szpadą wysuwa się do przodu i wraca |
 | Kotka Łatka | dwa sztylety, skórzany pancerz | dwa noże naraz | podrzuca sztylety, które wracają jej do łapek; obrót: sztylety krążą dookoła niej |
-| Królik Archibald | kostur (słaby cios) | kule ognia **bez końca** | czarodziej w spiczastym kapeluszu; kula ognia parzy też wrogów obok |
+| Królik Archibald | różdżka ognia | ogniste pociski **bez końca** | czarodziej w spiczastym kapeluszu; ma od razu wszystkie czary ognia |
 | Wiewiór Piotrek | toporek (słaby cios) | bardzo mocne strzały z łuku (5 strzał) | strzała przebija dwóch wrogów i mocno odrzuca |
 | Maltańczyk Ferbi | długa halabarda, dwuręczna | kusza | najdłuższy zasięg cięcia i podwójne obrażenia, ale wolniejsze ciosy |
 
-**Strzały:** każdy bohater ma najwyżej 5 strzałów (strzałki obok serduszek). Nowe zdobywa się ze strzelców: żółta hiena, błękitna mewa i ognista ważka zawsze, a szara hiena, szara mewa i komar czasem zostawiają **kołczan** (+3). Kołczany są też w skrzyniach na statku. Kołczan leci do najbliższego gracza, któremu brakuje strzał.
+**Strzały:** bohater z bronią białą ma najwyżej 5 strzałów (strzałki obok serduszek). Nowe zdobywa się ze strzelców: żółta hiena, błękitna mewa i ognista ważka zawsze, a szara hiena, szara mewa i komar czasem zostawiają **kołczan** (+3). Kołczany są też w skrzyniach na statku. Kołczan leci do najbliższego gracza, któremu brakuje strzał.
 
 ## Wrogowie: hieny
 
@@ -190,13 +206,17 @@ W tych krainach z bohaterami idzie **Król**. Nie ma broni: trzyma się blisko d
 
 ## Obrona zamku (Zamek Jeleniowo)
 
-Zamiast bossa jest tu szturm na **Zamek Jeleniowo**. Przez cały ekran biegnie mur: bohaterowie stoją na górze, na dziedzińcu przy **fladze**, a wrogowie nadchodzą z dołu.
+Zamek to duża plansza, a **mur otacza go z każdej strony**. Po murze się chodzi, a wchodzi się na niego schodami z dziedzińca. Na środku stoi **flaga**, od południa jest brama.
 
-- Wrogowie chcą dojść do flagi. Każdy, kto przy niej stoi, zrywa ją po kawałku (pasek **FLAGA ZAMKU** na górze). Jak flaga spadnie do zera, zamek jest zdobyty i gra się kończy.
-- **Brama** w środku muru: siłacze (czerwone hieny, pelikany) i część wojowników ją rąbią. Rozbitą bramą może przejść każdy.
-- **Drabiny** (4) oparte o mur: szare hieny, niebieskie hieny i flamingi się po nich wspinają (powoli). Trzy uderzenia w drabinę ją przewracają, a wspinający się spadają na ziemię. Po 7 s wrogowie stawiają drabinę z powrotem (kółko nad murem pokazuje, ile zostało).
-- Strzelcy (żółte hieny, błękitne mewy) strzelają zza muru, a szare mewy przelatują nad nim.
-- Bohaterowie też mogą zejść po drabinie albo przez rozbitą bramę. Za obronę zamku każdy dostaje +100 punktów.
+- Na dziedzińcu czekają grupki **żołnierzy** (lisy z mieczem i tarczą albo z łukiem). Podejdź i wciśnij **Kwadrat**: idą za tobą, także na mur. Drugi raz **Kwadrat**: zostają tam, gdzie stoisz, i pilnują tego miejsca. Możesz do nich wrócić i zabrać ich gdzie indziej. Napis nad bohaterem podpowiada, co zrobi Kwadrat (w środku walki robi to, co zawsze).
+- Żołnierz na murze sam zrzuca drabiny, a łucznicy strzelają z góry. Rannego żołnierza stawia na nogi każdy bohater, stojąc obok.
+- Wrogowie nadchodzą ze wszystkich stron. Rozbijają **bramę** albo stawiają **drabiny** w ośmiu miejscach muru. Trzy uderzenia zrzucają drabinę, a kto na niej był, spada.
+- Kto dobiegnie do flagi, zrywa ją po kawałku (pasek **FLAGA ZAMKU** na górze). Gdy pasek się skończy, zamek jest zdobyty i gra się kończy.
+- Plan w rogu pokazuje wrogów, żołnierzy (białe: czekają, żółte: na posterunku) i migające miejsca, gdzie stoi drabina. Za obronę zamku każdy dostaje +100 punktów.
+
+## Duże plansze i podzielony ekran
+
+W mieście, kopalniach, porcie, zamku i w Uldaharze każdy może iść w swoją stronę. Gdy gracze się rozejdą, ekran dzieli się sam ukośną albo pionową linią, a gdy się spotkają, znowu łączy się w jeden obraz.
 
 ## Krainy
 
@@ -211,6 +231,8 @@ Wszystkie drogi są otwarte od początku. Im dalej od Podgrodzia, tym wrogowie s
 - **z Hienowego Lasu w dół i na lewo (sawanna)**: **Sawanny Burz** (hieny i tornado) → **Pościg** (Wiwerna goni króla),
 - **w górę (pająki i komary)**: **Żabie Bagna** → **Czarne Moczary** → **Ruiny Bazyliszka** (Bazyliszek),
 - **w lewo**: **Rzeczka Jeleniówka** (hieny) → **Mewie Skały** → **Statek** (abordaż: dwa statki połączone wąskimi kładkami) → **Krecie Wybrzeże** (Arcymewa),
+- **z Rzeczki w lewo i do góry**: **Kopalnie Złotoryi** (koboldy i głazaki) → **Port w Cezarei** (bandyci w biały dzień) → **Na Morzu** (Morskie Szczury) → **Głębina** (Kraken),
+- **z Czarnych Moczarów na północ, za góry**: **Ruiny Uldahar** (Żelazna Straż i 5 kryształów),
 - **w lewo i trochę w górę**: **Napad na Jeleniowo** (bandyci w mieście) → **Zamek Jeleniowo** (obrona zamku).
 - **z Jeleniowa na północ, za góry**: **Jagódkowo** (na razie puste) → **Śnieżne Szczyty** → **Zimowy Las** → **Zamarznięte Jezioro** → **Lodowe Kolce** (boss: Lodowy Smok).
 
@@ -229,7 +251,12 @@ Po przegranej, po ukończeniu krainy i po przerwaniu jej w pauzie (Trójkąt) wr
 - **Czarne Moczary**: prawie wszędzie grzęzawisko, które spowalnia; normalnie chodzi się tylko po kilku suchych wyspach z drzewami i krzakami (owady latają i nic sobie z błota nie robią),
 - **Ruiny Bazyliszka**: podziemia z kolumnami i porozrzucanymi skarbami. Jest ciemno: widać tylko to, co oświetlają pochodnie bohaterów, a w ciemności świecą oczy bazyliszka. Skrzynie ze skarbem można rozbić (monety i serce albo kołczan).
 - **Białe Drzewo**: jest noc. Na łące płoną **płomienie, które parzą** (zabierają serce i odpychają): trzeba je omijać. Płomienie i płonące domy świecą w ciemności. Wrogów płomienie też parzą.
-- **Napad na Jeleniowo**: jedyna kraina większa niż ekran (oprócz miasta, w którym zaczyna się gra). Jest noc, a ulice oświetlają okna kamieniczek. Dwie ulice krzyżują się na środku, za domami są podwórka (wchodzi się bramami między kamieniczkami), a w prawej dolnej części jest park z fontanną. Trzeba przejść miasto i pokonać 14 band. Obraz idzie za drużyną, więc nikt nie może odejść dalej niż na szerokość ekranu. Plan miasta w rogu pokazuje bandy, a strzałka prowadzi do najbliższej. Domy zatrzymują strzały.
+- **Napad na Jeleniowo**: miasto większe niż ekran. Jest noc, a ulice oświetlają okna kamieniczek. Dwie ulice krzyżują się na środku, za domami są podwórka (wchodzi się bramami między kamieniczkami), a w prawej dolnej części jest park z fontanną. Trzeba przejść miasto i pokonać 14 band.  Plan miasta w rogu pokazuje bandy, a strzałka prowadzi do najbliższej. Domy zatrzymują strzały.
+- **Kopalnie Złotoryi**: ciemne korytarze, w których świecą pochodnie bohaterów i latarnie. Mieszkają tu koboldy i **głazaki**, stwory z głazów, które walą pięściami w ziemię. W zaułkach stoją skrzynie ze złotem.
+- **Port w Cezarei**: słoneczne nabrzeże, targ i pomosty. Wilki, ropuchy i oposy trzeba przepędzić z całego miasta. Przez wodę się nie przejdzie.
+- **Na Morzu**: Morskie Szczury podpływają łodziami, wskakują na pokład i **rąbią maszt**; inne strzelają z muszkietów i armat. Gdy maszt padnie, gra się kończy.
+- **Głębina**: Kraken bije mackami o pokład. Po odcięciu kilku macek na chwilę wynurza się głowa i wtedy można ją zranić.
+- **Ruiny Uldahar**: wielki ciemny zamek ze zbrojami, obrazami i zniszczonymi biblioteczkami. Trzeba znaleźć **5 kolorowych kryształów**. Pilnuje ich Żelazna Straż: borsuki z tarczami, łasice kapłani (włócznia i spowalniający urok) i ratele z mieczem i toporem. Jest ich mało, ale każdy jest silny.
 - **Śnieżne Szczyty** i **Zimowy Las**: śnieżyca wieje w lewo. Kto idzie pod wiatr, idzie wolniej, i strzały pod wiatr też lecą wolniej (wrogom tak samo). W Szczytach drogę zagradzają ściany głazów z przejściami, w Lesie stoi dużo świerków. Zaspy spowalniają.
 - **Zamarznięte Jezioro**: na lodzie rozpędza się i hamuje powoli, a unik niesie daleko.
 - **Wioska**: mieszka tu 10 chomików. Hieny łapią je i wloką do najbliższego brzegu planszy. Wystarczy **uderzyć porywacza**, a wypuści chomika (+20 punktów). Nad porwanym chomikiem skacze czerwona strzałka. Gdy hieny wywloką 5 chomików, gra się kończy.
