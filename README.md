@@ -1,17 +1,36 @@
 # Jeleniowo Slash
 
-Hack'n'slash dla 1–4 graczy na jednym ekranie, sterowany padami. Działa w przeglądarce (także na PS4).
+Hack'n'slash dla 1–4 graczy na jednym ekranie, sterowany padami (PlayStation i Xbox 360 / One / Series), klawiaturą albo telefonem. Działa w przeglądarce (także na PS4).
+
+## Jeleniowo: tu zaczyna się gra (od wersji 0.5)
+
+Po otwarciu strony od razu stoisz w swoim **Jeleniowie**. Pierwszy ruch padem, klawiaturą albo telefonem przejmuje bohatera;
+kolejni gracze naciskają atak (X / A / J, na strzałkach num. 1). Po mieście się chodzi, a do sklepu wchodzi się atakiem, stojąc przed drzwiami:
+
+| Sklep | Co zmienia |
+|---|---|
+| **Fryzjer** | postać (gałka w lewo / w prawo) |
+| **Zbrojmistrz** | broń: każdy bohater może wziąć każdą z ośmiu |
+| **Łuczarz** | broń dystansową, też dowolną z ośmiu |
+| **Krawiec** | w lewo / w prawo kolor (8, każdy gracz ma inny), w górę / w dół strój: zbroja, skórzany pancerz, szata |
+
+Ze sklepu wychodzi się atakiem albo unikiem. Strój zmienia tylko wygląd. Dopóki nie wybierzesz broni albo stroju, postać ma swoje własne.
+Wybór zapamiętuje się w przeglądarce. **Gotowi?** Gdy wszyscy gracze staną przy **bramie po prawej stronie miasta**, drużyna rusza na mapę wyprawy.
+Kto nie gra, niech naciśnie w pauzie Trójkąt / Y: wtedy zwalnia miejsce i brama na niego nie czeka.
+
+Po ulicach chodzą mieszkańcy: owce, kangury, jaszczurki, krety, żółwie, ich dzieci i wiewiórki. Mówią, co im leży na sercu,
+i witają bohaterów po imieniu.
 
 ## Gra przez internet (od wersji 0.2; od 0.3 każdy rysuje grę u siebie)
 
 1. Otwórz grę (np. **https://jamnic.github.io/jeleniowo-slasher/** na komputerze albo PS4).
-2. W menu naciśnij **G** na klawiaturze albo **L3** (wciśnięcie lewej gałki) na padzie. Na dole menu pojawi się link z kodem gry,
+2. W Jeleniowie naciśnij **G** na klawiaturze, **SHARE** / **BACK** na padzie albo **G** na ekranie telefonu. Na środku ekranu pojawi się kod i link,
    np. `jamnic.github.io/jeleniowo-slasher/KXRT`. Ten sam link widać też w pauzie.
 3. Kolega otwiera ten link w przeglądarce na komputerze (albo telefonie) i dostaje całą grę jako **gość**: tę samą krainę,
-   tych samych bohaterów i wrogów, z dźwiękiem, płynnie. Dołącza jak przy jednym ekranie: klik / J / X na padzie
+   tych samych bohaterów i wrogów, z dźwiękiem, płynnie. Pojawia się w Twoim Jeleniowie, gdy tylko się ruszy
    (do 4 graczy razem). Grę liczy gospodarz, a gość dostaje od niego stan gry ok. 30 razy na sekundę (paczka 5–25 KB, zależnie od liczby wrogów)
    i rysuje go sam — żaden obraz nie jest wysyłany. Gospodarz i gość muszą mieć tę samą wersję gry (inaczej gość widzi prośbę o odświeżenie).
-4. Kod jest zapamiętany w przeglądarce gospodarza, więc ten sam link działa następnym razem. **G** / **L3** wyłącza grę przez internet.
+4. Kod jest zapamiętany w przeglądarce gospodarza, więc ten sam link działa następnym razem. **G** chowa i znów pokazuje kod, a przy widocznym kodzie **Trójkąt** / **Y** / **Q** wyłącza grę przez internet.
 
 Link działa też w postaci `…/jeleniowo-slasher/#KXRT`. Kto zna kod, może dołączyć, więc wysyłaj go tylko znajomym.
 Połączenie idzie przez mały przekaźnik na Cloudflare (`przekaznik/`, instrukcja wgrania w `ARCHITECTURE.md`); jego adres jest w `config.js`.
@@ -20,13 +39,13 @@ Połączenie idzie przez mały przekaźnik na Cloudflare (`przekaznik/`, instruk
 
 1. Na komputerze kliknij dwa razy `uruchom.bat` (potrzebny [Node.js](https://nodejs.org), wersja LTS).
    Gra sama otworzy się w przeglądarce. Przy pierwszym uruchomieniu Windows zapyta o zaporę: zezwól dla **sieci prywatnej**.
-2. W menu gry (i w czarnym oknie) widać adres pada, np. `http://192.168.0.147:8080/pad`.
+2. W Jeleniowie u góry po prawej (i w czarnym oknie) widać adres pada, np. `http://192.168.0.147:8080/pad`.
 3. Każdy, kto jest w tej samej sieci wifi, otwiera ten adres na **telefonie, tablecie albo drugim komputerze**
    i naciska X (na komputerze: J). Dołącza jako kolejny gracz, do 4 osób razem z padami i klawiaturą.
 
 Na stronie pada:
 
-- **telefon**: gałka pod lewym kciukiem, przyciski pod prawym, u góry pauza / START i trudność „−” / „+”;
+- **telefon**: gałka pod lewym kciukiem, przyciski pod prawym, u góry pauza i trudność „−” / „+”;
   widać imię bohatera, serca i strzały, a telefon wibruje, gdy bohater oberwie;
 - **komputer**: WASD i myszka (lewy klik atak, prawy klik strzał, Shift unik, spacja obrót, Enter pauza) albo podłączony do niego pad.
 
@@ -44,18 +63,21 @@ Albo z własnego komputera:
    Przy pierwszym uruchomieniu Windows zapyta o zaporę: zezwól dla **sieci prywatnej**.
 2. W oknie pojawi się adres, np. `http://192.168.0.147:8080`.
 3. Na PS4 otwórz **Przeglądarkę internetową** i wpisz ten adres.
-4. Każdy gracz naciska **X** na swoim padzie i wybiera postać gałką w lewo/prawo. **OPTIONS** lub **trójkąt** startuje grę.
+4. Każdy gracz naciska **X** na swoim padzie. Postać i broń zmienia się w sklepach, a gra rusza przy bramie (patrz wyżej).
    Telefony mogą dołączyć jako dodatkowe pady (adres `…/pad`, patrz wyżej).
 
 PS4 i komputer muszą być w tej samej sieci domowej.
 
-**Na PS4 nie włączaj pełnego ekranu**: w nim przyciski pada wyrzucają z gry do przeglądarki. Graj w zwykłym widoku strony, gra sama dopasuje się do okna. Jeśli w menu gry napis **Wykryte pady** pokazuje 0, przeglądarka nie przekazuje padów do gry (wtedy pad steruje tylko kursorem).
+**Na PS4 nie włączaj pełnego ekranu**: w nim przyciski pada wyrzucają z gry do przeglądarki. Graj w zwykłym widoku strony, gra sama dopasuje się do okna. Jeśli w pauzie napis **wykryte pady** pokazuje 0, przeglądarka nie przekazuje padów do gry (wtedy pad steruje tylko kursorem).
 
 ## Sterowanie
 
 Gra pokazuje obok siebie ciemny przycisk pada i jasny klawisz komputera (np. L2 i **−**, R2 i **+** przy trudności).
 
-| Pad | Klawiatura (gracz 1 / gracz 2) | Akcja |
+Znaczki na ekranie pasują do ostatnio używanego pada. Na padzie **Xbox**: X → **A**, Kółko → **B**, Kwadrat → **X**, Trójkąt → **Y**,
+L1 / R1 → **LB / RB**, L2 / R2 → **LT / RT**, OPTIONS → **START**, SHARE → **BACK**. Pad Xbox 360 działa na Windows od razu po podłączeniu (Chrome, Edge, Firefox).
+
+| Pad PlayStation | Klawiatura (gracz 1 / gracz 2) | Akcja |
 |---|---|---|
 | Lewa gałka / krzyżak | WASD / strzałki | ruch |
 | X (można trzymać) | lewy klik lub J / numeryczne 1 | atak bronią |
@@ -63,11 +85,11 @@ Gra pokazuje obok siebie ciemny przycisk pada i jasny klawisz komputera (np. L2 
 | Trójkąt lub L1 | prawy klik lub I / numeryczne 5 | strzał albo rzut od razu (można trzymać; zapas 5, patrz niżej) |
 | Kółko lub R1 | Shift lub L / numeryczne 3 | unik (chwilowa nieśmiertelność) |
 | Prawa gałka | kursor myszki | celowanie (myszka celuje, dopóki się nią rusza) |
-| L3 (w menu i pauzie) | G | gra przez internet: włącz / wyłącz |
+| SHARE (w Jeleniowie i w pauzie) | G | gra przez internet: kod dla kolegów |
 | OPTIONS | Enter / Esc | pauza |
-| L1 + R1 (w menu) | T | test pada |
+| L1 + R1 (w pauzie) | T | test pada |
 | Gałka w dowolną stronę, potem X (na mapie wyprawy) | WASD, potem J | chodzenie po mapie i wejście do krainy |
-| **L2 / R2 (w menu i na mapie wyprawy)** | - / = | mniejsza / większa trudność (5 poziomów: Bardzo łatwy, Łatwy, Normalny, Trudny, Bardzo trudny): życie, szybkość i liczba wrogów. W trakcie krainy trudności nie da się zmienić. Wybór zapamiętuje się w przeglądarce. Dopóki `DIFF_KEYS = true`, L2 nie strzela, a R2 nie robi uniku (zostają Trójkąt / L1 i Kółko / R1) |
+| **L2 / R2 (w Jeleniowie i na mapie wyprawy)** | - / = | mniejsza / większa trudność (5 poziomów: Bardzo łatwy, Łatwy, Normalny, Trudny, Bardzo trudny): życie, szybkość i liczba wrogów. W trakcie krainy trudności nie da się zmienić. Wybór zapamiętuje się w przeglądarce. Dopóki `DIFF_KEYS = true`, L2 nie strzela, a R2 nie robi uniku (zostają Trójkąt / L1 i Kółko / R1) |
 
 ### Telefon / tablet
 
@@ -76,13 +98,13 @@ Wystarczy otworzyć stronę na telefonie i dotknąć ekranu: pojawią się przyc
 
 - **lewy kciuk**: gałka pojawia się tam, gdzie dotkniesz lewej połowy ekranu, i jedzie za palcem;
 - **prawy kciuk**: X (atak, dołączenie), Kwadrat (obrót), Trójkąt (strzał), Kółko (unik);
-- **w rogu**: START w menu, pauza w grze; „−” / „+” zmieniają trudność w menu i na mapie wyprawy.
+- **w rogu**: pauza; „−” / „+” zmieniają trudność w Jeleniowie i na mapie wyprawy; „G” pokazuje kod dla kolegów.
 
 Telefon to jeden gracz; inni mogą w tym czasie grać na padach podłączonych do telefonu.
 
 ## Postacie
 
-Postać wybiera się w menu gałką albo krzyżakiem w lewo/prawo. Dwoje dzieci może grać tą samą postacią: kolor gracza (peleryna, tunika, pióropusz) pokazuje, kto jest kim.
+Postać zmienia się u fryzjera w Jeleniowie, a broń u zbrojmistrza i łuczarza; tabela pokazuje, z czym kto przychodzi. Dwoje dzieci może grać tą samą postacią: kolor gracza (peleryna, tunika, pióropusz) pokazuje, kto jest kim.
 
 | Postać | Broń | Strzela / rzuca | Jak walczy |
 |---|---|---|---|
@@ -137,7 +159,7 @@ Postać wybiera się w menu gałką albo krzyżakiem w lewo/prawo. Dwoje dzieci 
 | żółw z katapultą | katapulta na kołach | trzyma się z daleka i kręci korbą; kamień leci łukiem w miejsce bohatera (czerwony krąg na ziemi: uciekajcie z niego!) |
 | Pradawny Wąż (boss, Jaskinia Skarbów) | ogon i jad | ogromny; trafić można w każdą część ciała. **Z bliska** zamiata ogonem dookoła (czerwony krąg: odskoczcie!). **Z daleka** pluje kulami jadu w zaznaczone miejsca, a tam zostają **trujące kałuże** na 8 sekund |
 
-## Wrogowie: bandyci (Jeleniowo)
+## Wrogowie: bandyci (Napad na Jeleniowo)
 
 | Bandyta | Uzbrojenie | Jak walczy |
 |---|---|---|
@@ -181,7 +203,7 @@ Wszystkie drogi są otwarte od początku. Im dalej od Królewskich Łąk, tym wr
 - **z Hienowego Lasu w dół i na prawo (węże)**: **Pustynne Piaski** → **Oaza** → **Jaskinia Skarbów** (Pradawny Wąż),
 - **w górę (pająki i komary)**: **Żabie Bagna** → **Czarne Moczary** → **Ruiny Bazyliszka** (Bazyliszek),
 - **w lewo**: **Rzeczka Jeleniówka** (hieny) → **Mewie Skały** → **Statek** (abordaż: dwa statki połączone wąskimi kładkami) → **Krecie Wybrzeże** (Arcymewa),
-- **w lewo i trochę w górę**: **Jeleniowo** (bandyci w mieście) → **Zamek Jeleniowo** (obrona zamku).
+- **w lewo i trochę w górę**: **Napad na Jeleniowo** (bandyci w mieście) → **Zamek Jeleniowo** (obrona zamku).
 - **z Jeleniowa na północ, za góry**: **Jagódkowo** (na razie puste) → **Śnieżne Szczyty** → **Zimowy Las** → **Zamarznięte Jezioro** → **Lodowe Kolce** (boss: Lodowy Smok).
 
 Przy każdej ukończonej krainie mapa pokazuje najwyższy poziom trudności, na którym ją ukończono (zapisuje się w przeglądarce).
@@ -199,7 +221,7 @@ Po przegranej, po ukończeniu krainy i po przerwaniu jej w pauzie (Trójkąt) wr
 - **Czarne Moczary**: prawie wszędzie grzęzawisko, które spowalnia; normalnie chodzi się tylko po kilku suchych wyspach z drzewami i krzakami (owady latają i nic sobie z błota nie robią),
 - **Ruiny Bazyliszka**: podziemia z kolumnami i porozrzucanymi skarbami. Jest ciemno: widać tylko to, co oświetlają pochodnie bohaterów, a w ciemności świecą oczy bazyliszka. Skrzynie ze skarbem można rozbić (monety i serce albo kołczan).
 - **Białe Drzewo**: jest noc. Na łące płoną **płomienie, które parzą** (zabierają serce i odpychają): trzeba je omijać. Płomienie i płonące domy świecą w ciemności. Wrogów płomienie też parzą.
-- **Jeleniowo**: jedyna kraina większa niż ekran. Jest noc, a ulice oświetlają okna kamieniczek. Dwie ulice krzyżują się na środku, za domami są podwórka (wchodzi się bramami między kamieniczkami), a w prawej dolnej części jest park z fontanną. Trzeba przejść miasto i pokonać 14 band. Obraz idzie za drużyną, więc nikt nie może odejść dalej niż na szerokość ekranu. Plan miasta w rogu pokazuje bandy, a strzałka prowadzi do najbliższej. Domy zatrzymują strzały.
+- **Napad na Jeleniowo**: jedyna kraina większa niż ekran (oprócz miasta, w którym zaczyna się gra). Jest noc, a ulice oświetlają okna kamieniczek. Dwie ulice krzyżują się na środku, za domami są podwórka (wchodzi się bramami między kamieniczkami), a w prawej dolnej części jest park z fontanną. Trzeba przejść miasto i pokonać 14 band. Obraz idzie za drużyną, więc nikt nie może odejść dalej niż na szerokość ekranu. Plan miasta w rogu pokazuje bandy, a strzałka prowadzi do najbliższej. Domy zatrzymują strzały.
 - **Śnieżne Szczyty** i **Zimowy Las**: śnieżyca wieje w lewo. Kto idzie pod wiatr, idzie wolniej, i strzały pod wiatr też lecą wolniej (wrogom tak samo). W Szczytach drogę zagradzają ściany głazów z przejściami, w Lesie stoi dużo świerków. Zaspy spowalniają.
 - **Zamarznięte Jezioro**: na lodzie rozpędza się i hamuje powoli, a unik niesie daleko.
 - **Jagódkowo**: na razie puste; z prawej strony wychodzi się z powrotem na mapę.
@@ -209,7 +231,7 @@ Po przegranej, po ukończeniu krainy i po przerwaniu jej w pauzie (Trójkąt) wr
 
 ## Muzyka
 
-Muzyka gra w tle (osobna w menu, w walce i przy bossie). **Kwadrat** w menu albo w pauzie (klawisz K) włącza/wyłącza muzykę.
+Muzyka gra w tle (osobna w Jeleniowie i na mapie, w walce i przy bossie). **Kwadrat** w pauzie (klawisz K) włącza/wyłącza muzykę.
 
 Powalony gracz może się powoli czołgać. Kolega podnosi go, stojąc obok przez chwilę.
 Po każdej krainie wszyscy wracają do gry. Na końcu każdej drogi czeka boss, do którego co kilkanaście sekund przychodzą posiłki.

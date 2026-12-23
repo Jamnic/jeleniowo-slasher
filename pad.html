@@ -14,7 +14,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<script src="config.js?v=30"></script>
+<script src="config.js?v=31"></script>
 <script>
 /*
  * Pad przez sieć: telefon, tablet albo drugi komputer steruje bohaterem w grze.
@@ -185,7 +185,17 @@
   function anyKey(l) { for (var i = 0; i < l.length; i++) if (keys[l[i]]) return true; return false; }
 
   // ---------------- odczyt sterowania ----------------
-  function padBtn(p, n) { var b = p.buttons[n]; if (!b) return false; return typeof b === 'object' ? !!(b.pressed || b.value > 0.5) : b > 0.5; }
+  // Pad Xbox z układem 'standard' działa od razu; na Linuksie bywa zgłaszany po swojemu i trzeba przetłumaczyć numery (jak w game.js)
+  var XBOX_RAW = { 0: 0, 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 8: 6, 9: 7 };
+  function rawXbox(p) { return p.mapping !== 'standard' && p.axes.length >= 8 && /xbox|xinput|x-box|045e|360 ?(pad|controller)/i.test(String(p.id)); }
+  function padBtn(p, n) {
+    if (rawXbox(p)) {
+      if (n === 6 || n === 7) return p.axes[n === 6 ? 2 : 5] > 0.2;
+      if (n >= 12) return n === 12 ? p.axes[7] < -0.5 : n === 13 ? p.axes[7] > 0.5 : n === 14 ? p.axes[6] < -0.5 : p.axes[6] > 0.5;
+      if (XBOX_RAW[n] === undefined) return false;
+      n = XBOX_RAW[n];
+    }
+    var b = p.buttons[n]; if (!b) return false; return typeof b === 'object' ? !!(b.pressed || b.value > 0.5) : b > 0.5; }
   function readState() {
     var s = { mx: 0, my: 0, ax: 0, ay: 0 }, i, k;
     for (i = 0; i < KEYS.length; i++) s[KEYS[i]] = false;
@@ -221,7 +231,7 @@
       var dx = (padBtn(p, 15) ? 1 : 0) - (padBtn(p, 14) ? 1 : 0), dy = (padBtn(p, 13) ? 1 : 0) - (padBtn(p, 12) ? 1 : 0);
       if (dx || dy) { var dm = Math.sqrt(dx * dx + dy * dy); lx = dx / dm; ly = dy / dm; }
       if (lx * lx + ly * ly > 0.06 && !s.mx && !s.my) { s.mx = lx; s.my = ly; }
-      var rx = p.axes[2] || 0, ry = p.axes[3] || 0;
+      var ra = rawXbox(p) ? 3 : 2, rx = p.axes[ra] || 0, ry = p.axes[ra + 1] || 0;
       if (rx * rx + ry * ry > 0.12) { s.ax = rx; s.ay = ry; }
       if (padBtn(p, 0)) s.atk = true;
       if (padBtn(p, 2)) s.sp = true;
@@ -310,7 +320,7 @@
     for (i = 0; i < BTNS.length; i++) {
       var b = BTNS[i];
       if (!isTouch) continue;
-      if ((b.k === 'l2' || b.k === 'r2') && gstate !== 'lobby' && gstate !== 'map') continue; // trudność tylko w menu i na mapie
+      if ((b.k === 'l2' || b.k === 'r2') && gstate !== 'lobby' && gstate !== 'map') continue; // trudność tylko w Jeleniowie i na mapie
       var on = s[b.k], r = b.rr, q = r * 0.38;
       ctx.globalAlpha = on ? 0.9 : 0.6;
       circle(b.x, b.y, r, on ? 'rgba(255,255,255,0.35)' : 'rgba(20,20,28,0.55)', 'rgba(255,255,255,0.6)', 2.5);
@@ -321,8 +331,7 @@
       else if (b.b === 'sq') { ctx.rect(b.x - q, b.y - q, q * 2, q * 2); ctx.stroke(); }
       else if (b.b === 'tri') { ctx.moveTo(b.x, b.y - q * 1.2); ctx.lineTo(b.x + q * 1.2, b.y + q * 0.9); ctx.lineTo(b.x - q * 1.2, b.y + q * 0.9); ctx.closePath(); ctx.stroke(); }
       else if (b.b === 'II') {
-        if (gstate === 'lobby' || gstate === '') text('START', b.x, b.y, 10 * u, '#ffe066');
-        else { ctx.fillRect(b.x - 7 * u, b.y - 8 * u, 5 * u, 16 * u); ctx.fillRect(b.x + 2 * u, b.y - 8 * u, 5 * u, 16 * u); }
+        { ctx.fillRect(b.x - 7 * u, b.y - 8 * u, 5 * u, 16 * u); ctx.fillRect(b.x + 2 * u, b.y - 8 * u, 5 * u, 16 * u); }
       } else text(b.b, b.x, b.y + 1, 24 * u, '#fff');
       if (b.label) { ctx.globalAlpha = 0.6; text(b.label, b.x, b.y + r + 12 * u, 12 * u, '#fff'); }
     }

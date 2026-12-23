@@ -12,7 +12,7 @@ Zasady gry i sterowanie są w `README.md`; tutaj jest opisane, **jak to jest zbu
     Po każdej zmianie kod (`logika.js`, `game.js`, skrypty w HTML) jest sprawdzany parserem `acorn` z `ecmaVersion: 5`.
   - **Bez bibliotek, bez plików graficznych i dźwiękowych**: wszystko jest rysowane kodem na Canvas 2D,
     a dźwięki i muzyka są generowane przez WebAudio.
-  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=30`, także dla `logika.js`; ten sam numer przy `config.js` w `index.html` i `pad.html`).
+  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=31`, także dla `logika.js`; ten sam numer przy `config.js` w `index.html` i `pad.html`).
 
 ## Pliki
 
@@ -92,10 +92,12 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
    - Klawiatura `kb1` z myszką (`mouse`): lewy klik atak, prawy strzał, kursor ustawia `ax/ay` względem bohatera
      przez 2,5 s od ruchu myszką; `cl/cr` zatrzaskują klik krótszy niż klatka. Telefon po dotyku udaje klik — pomijany.
    - Sieć: dwa łącza w `net.links` — `l` (sieć domowa) i `i` (internet). Źródło pada to `'net' + łącze + cid`.
-     Internet: `netSetInet` (G / L3 w menu i pauzie) łączy się z `JELENIOWO_RELAY/ws?host&room=KOD&key=…`;
+     Internet: `netSetInet` (G / SHARE / BACK w Jeleniowie i pauzie) łączy się z `JELENIOWO_RELAY/ws?host&room=KOD&key=…`;
      kod (`net.room`, 4 litery bez I/O/Q/V) i klucz gospodarza (`net.hkey`) są w `localStorage`. Przekaźnik odpowiada
      `taken` (kod ma inna gra: losujemy nowy) albo `replaced` (ta sama gra w nowym oknie: stare się wyłącza).
-     `renderInetLine` pokazuje link (`inetLink`) w menu i pauzie.
+     Kod na środku ekranu rysuje `renderCode` (gdy `net.panel`), a w pauzie link pokazuje `renderInetLine` (`inetLink`).
+   - Pady Xbox: układ `standard` jest ten sam co PlayStation; `rawXbox` tłumaczy surowy układ z Linuksa (`XBOX_RAW`). `padStyle` (ostatnio używany pad)
+     decyduje, czy `drawBtn` rysuje znaczki PS, czy A/B/X/Y (`XBOX_BTN`, `XBOX_NAME`). W kodzie nazwy przycisków są zawsze z PS (`x`, `o`, `sq`, `tri`).
    - **Stan gry dla gości (v0.3)**: gość (`net.guest`, strona z `#KOD`) łączy się jako pad (`/ws?pad&room=KOD&cid=…`)
      z `{t:'view', on:true}` i wysyła sterowanie wszystkich swoich źródeł naraz: `{t:'in', ss:{kb1:{…}, pad0:{…}}}`
      (gospodarz robi z nich źródła `'neti' + cid + '_' + źródło`; `bye` usuwa wszystkie źródła urządzenia).
@@ -114,7 +116,14 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
      `net<cid>` (z zatrzaskiem krótkich stuknięć). `netTick` co 0,3 s wysyła padom ich bohatera i życie (`info` → `me`).
      Bez serwera (GitHub Pages) ta część nic nie robi.
    - Sztuczka z `history.pushState`, żeby Kółko nie działało w przeglądarce PS4 jak „wstecz”.
-7. **Stan gry**: `state` przyjmuje wartości `lobby | test | play | pause | gameover`. W trakcie gry `waveState`
+7. **Stan gry**: `state` przyjmuje wartości `lobby | test | play | pause | gameover`. `lobby` to Jeleniowo: kraina 0 (`HOME_LAND`, układ w `HOME`),
+   do której wchodzi się przez `goHome()`; `land.home` rozpoznaje ją także w pauzie. `autoPlayer` stawia bohatera (`p.auto`), którego przejmuje pierwsze
+   źródło (`joinHome`). Sklepy: `HOME.shops`, `p.shop`, `updateShop`, okienko `renderShop`. Brama: `readyCount`, `gateT` → `startGame`.
+   Mieszkańcy: `folk`, `updateFolk`, hasła w `FOLK_*`; goście dostają ich w skrócie (`packFolk`), rysuje `drawFolk` i `drawTalk`.
+   **Wyposażenie**: `p.gear` {h, w, s, f, c} (postać, broń, dystansowa, strój, kolor; -1 = własne) → `applyGear` → `p.hero = mixHero(h, w, s)`.
+   Mieszanka ma pola bohatera, `WEAPON_KEYS` od właściciela broni i `shot` od właściciela broni dystansowej; w paczce dla gościa idzie jako `{$h:'h,w,s'}`.
+   Zapis: `gearBook` (`jeleniowo_stroj`). Rysowanie: `HERO_PARTS` (ogon, tułów, głowa) + `drawWeapon` (wg `h.wpn`) + `drawOutfit` (strój inny niż własny).
+   W trakcie gry `waveState`
    to `intro | fight | clear | travel`.
 8. **Gracze**: `updatePlayer` obsługuje ruch (spowolnienie z `terrainAt`, znoszenie przez fale `seaDrift`), cios, obrót (□), unik i strzał.
    Strzał leci od razu po △/L1 (odstęp `p.shotCd` = `shot.cd`) i kosztuje 1 z 5 strzał (`p.ammo`). `p.stoneT`
@@ -165,7 +174,7 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
     **Mapa wyprawy: `STAGES`** — jedyne miejsce, które mówi, gdzie leży kraina (`x`, `y`), skąd prowadzi do niej droga
     (`par`, dodatkowa `also`) i jaki ma boss (`boss`). Numer w tablicy to `wave` i `landNo`; `key` służy do zapisu ukończenia.
     Z odległości liczą się `d` i `lvl` (= 1 + 3·d); `lvl()` skaluje liczbę, życie i szybkość wrogów.
-    `buildWave` mnoży wrogów przez liczbę graczy i trudność. `changeDiff` działa tylko, gdy `canChangeDiff()` (menu i mapa).
+    `buildWave` mnoży wrogów przez liczbę graczy i trudność. `changeDiff` działa tylko, gdy `canChangeDiff()` (Jeleniowo i mapa).
     Przebieg: `startGame` → `goToMap` → `updateMap` (chodzenie, `mapNeighbor`) → `enterStage` → `beginStage` → `markDone` → `goToMap`;
     `leaveStage` wraca na mapę po przegranej albo z pauzy. `done` (klucz krainy → poziom) zapisuje się w `jeleniowo_done`.
     Szkolenie na Królewskich Łąkach: flaga `tutorial`, stan `tut`, kroki `TUT`, `updateTut`; napisy rysuje `renderTut`.
@@ -280,6 +289,8 @@ Starsze skrypty pomocnicze leżały w folderze tymczasowym sesji, poza repozytor
     z Pradawnym Wężem, zapis ukończonych krain z poziomem trudności, trudność zmieniana tylko w menu i na mapie,
     liczba wrogów razy liczba graczy. Daleka północ: Jagódkowo, 4 zimowe krainy i Lodowy Smok. Jeleniowo z kamerą i bandytami. Klawisze komputera obok przycisków pada
     (`hint`: `KEY_OF`, `drawKey`). Każdy ma 3 legionistów, bossom przychodzą posiłki, wóz sam toczy się powoli. Kamienny Wąwóz zajęły świnie, a mewy i hieny już się nie mieszają (poza Zamkiem Jeleniowo).
+23. **v0.5 (w toku)**: zamiast menu miasto Jeleniowo, po którym się chodzi: fryzjer, zbrojmistrz, łuczarz, krawiec, brama na wyprawę, mieszkańcy
+    z hasłami, kod dla kolegów na środku ekranu. Broń i strój niezależne od postaci. Dawna kraina „Jeleniowo” to „Napad na Jeleniowo”. Pady Xbox.
 
 ## Znane problemy i plany
 
@@ -292,7 +303,7 @@ Starsze skrypty pomocnicze leżały w folderze tymczasowym sesji, poza repozytor
   4. postacie i hieny rysowane raz do pamięci w kilku pozach, a potem tylko wklejane;
   5. lżejsze efekty: HUD odświeżany tylko przy zmianie, napisy bez obrysu, mniej cząsteczek, bez poświat
      (`createRadialGradient`). Najcięższa jest ciemność w ruinach (`renderDark`: drugi canvas i gradienty co klatkę).
-  - Szybka diagnoza: wyłączyć muzykę (□ w menu) i sprawdzić, czy przestaje mulić.
+  - Szybka diagnoza: wyłączyć muzykę (□ w pauzie) i sprawdzić, czy przestaje mulić.
 - **Sprawdzone na PS4 (oprogramowanie 14): przeglądarka nie przekazuje padów do strony.** Przyciski obsługują
   samą przeglądarkę (trójkąt: wpisywanie adresu, kwadrat: pełny ekran, kółko: anuluj), a gra widzi tylko menu.
   Na PS4 w przeglądarce nie da się więc grać padami. Rozważane wyjścia: komputer lub laptop podłączony

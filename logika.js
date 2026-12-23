@@ -25,35 +25,41 @@ var COLORS = [
   { main: '#e74c3c', dark: '#8e2a20', light: '#f5a097' },
   { main: '#3498db', dark: '#1c5a85', light: '#9fd0f2' },
   { main: '#2ecc71', dark: '#1a7a43', light: '#a3ecc2' },
-  { main: '#f1c40f', dark: '#9a7c06', light: '#f9e48a' }
+  { main: '#f1c40f', dark: '#9a7c06', light: '#f9e48a' },
+  // te cztery można wybrać u krawca
+  { main: '#9b59b6', dark: '#5b2d70', light: '#d9b3e8' },
+  { main: '#e67e22', dark: '#8f4a0c', light: '#f7c08a' },
+  { main: '#ff7eb6', dark: '#a83e70', light: '#ffc9e0' },
+  { main: '#1fc7c1', dark: '#0f6f6c', light: '#a4f0ec' }
 ];
+var COLOR_NAMES = ['czerwony', 'niebieski', 'zielony', 'żółty', 'fioletowy', 'pomarańczowy', 'różowy', 'turkusowy'];
 
 // Postacie graczy. reach = zasięg broni, arc = szerokość cięcia (w radianach),
 // atkTime/atkCd = czas trwania ciosu i przerwa między ciosami, top = wysokość postaci nad środkiem.
 var HEROES = [
-  { name: 'Kotek Witek', short: 'Witek', desc: 'miecz, tarcza i kusza', kind: 'cat', r: 15, top: 30, speed: 175,
+  { name: 'Kotek Witek', short: 'Witek', desc: 'miecz, tarcza i kusza', kind: 'cat', fit: 0, r: 15, top: 30, speed: 175,
     atkTime: 0.2, atkCd: 0.32, reach: 54, arc: 2.1, dmg: 1, kb: 190, style: 'swing', shield: true, shot: { charge: 1.1, kind: 'bolt', spd: 560, dmg: 2, cd: 0.9, kb: 200 },
     fur: '#f0a04b', dark: '#9a5718', light: '#fde3c0', whisk: 'rgba(60,30,10,0.7)' },
-  { name: 'Myszoskoczek Leon', short: 'Leon', desc: 'dwie szable i łuk', kind: 'gerbil', r: 13, top: 25, speed: 195,
+  { name: 'Myszoskoczek Leon', short: 'Leon', desc: 'dwie szable i łuk', kind: 'gerbil', fit: 0, r: 13, top: 25, speed: 195,
     atkTime: 0.15, atkCd: 0.21, reach: 48, arc: 2.0, dmg: 1, kb: 150, style: 'dual', shot: { charge: 0.75, kind: 'arrow', spd: 480, dmg: 1, cd: 0.45, kb: 90 },
     fur: '#d9a066', dark: '#8a5a2b', light: '#fbecd4', whisk: 'rgba(60,35,15,0.7)' },
-  { name: 'Jeleń', short: 'Jeleń', desc: 'wielki miecz i oszczepy', kind: 'deer', r: 19, top: 46, speed: 160,
+  { name: 'Jeleń', short: 'Jeleń', desc: 'wielki miecz i oszczepy', kind: 'deer', fit: 0, r: 19, top: 46, speed: 160,
     atkTime: 0.3, atkCd: 0.5, reach: 74, arc: 2.5, dmg: 2, kb: 300, style: 'big', shot: { charge: 1.0, kind: 'javelin', spd: 400, dmg: 2, cd: 0.9, kb: 260, pierce: 3 },
     fur: '#a8693a', dark: '#5e3518', light: '#f1dcc0', whisk: '#2b1a10' },
-  { name: 'Żabka Rzekotka', short: 'Rzekotka', desc: 'szpada i shurikeny', kind: 'frog', r: 14, top: 22, speed: 180,
+  { name: 'Żabka Rzekotka', short: 'Rzekotka', desc: 'szpada i shurikeny', kind: 'frog', fit: 0, r: 14, top: 22, speed: 180,
     atkTime: 0.17, atkCd: 0.26, reach: 76, arc: 0.6, dmg: 1, kb: 170, style: 'thrust', shot: { charge: 0.65, kind: 'shuriken', spd: 430, dmg: 1, cd: 0.38, kb: 80 },
     fur: '#5cc84a', dark: '#2e7a24', light: '#c9f29a', whisk: '#1d4d17' },
-  { name: 'Kotka Łatka', short: 'Łatka', desc: 'dwa sztylety i noże', kind: 'cat', rogue: true, r: 14, top: 28, speed: 205,
+  { name: 'Kotka Łatka', short: 'Łatka', desc: 'dwa sztylety i noże', kind: 'cat', rogue: true, fit: 1, r: 14, top: 28, speed: 205,
     atkTime: 0.2, atkCd: 0.24, reach: 54, arc: 1.2, dmg: 1, kb: 120, style: 'dual', shot: { charge: 0.8, kind: 'dagger', spd: 450, dmg: 1, cd: 0.55, kb: 100, n: 2, spread: 0.16 },
     fur: '#2a2a31', dark: '#0b0b0f', light: '#eeeef2', whisk: 'rgba(235,235,240,0.85)', eye: '#ffd23a' },
   // inf = czary nigdy się nie kończą; splash = kula ognia parzy też wrogów obok
-  { name: 'Królik Archibald', short: 'Archibald', desc: 'kostur i czary ognia (bez końca)', kind: 'rabbit', r: 14, top: 40, speed: 178,
+  { name: 'Królik Archibald', short: 'Archibald', desc: 'kostur i czary ognia (bez końca)', kind: 'rabbit', fit: 2, r: 14, top: 40, speed: 178,
     atkTime: 0.22, atkCd: 0.42, reach: 46, arc: 1.6, dmg: 1, kb: 110, style: 'swing', shot: { charge: 0.8, kind: 'fire', spd: 360, dmg: 1, cd: 0.42, kb: 140, inf: true, splash: 34 },
     fur: '#e8e2da', dark: '#8a7e72', light: '#ffffff', whisk: 'rgba(80,60,60,0.7)' },
-  { name: 'Wiewiór Piotrek', short: 'Piotrek', desc: 'toporek i mocny łuk', kind: 'squirrel', r: 13, top: 34, speed: 200,
+  { name: 'Wiewiór Piotrek', short: 'Piotrek', desc: 'toporek i mocny łuk', kind: 'squirrel', fit: 1, r: 13, top: 34, speed: 200,
     atkTime: 0.18, atkCd: 0.36, reach: 44, arc: 1.5, dmg: 1, kb: 100, style: 'swing', shot: { charge: 0.9, kind: 'arrow', spd: 640, dmg: 3, cd: 0.6, kb: 260, pierce: 2 },
     fur: '#c0601e', dark: '#6e3208', light: '#f6dcb8', whisk: '#3a1a08' },
-  { name: 'Maltańczyk Ferbi', short: 'Ferbi', desc: 'długa halabarda i kusza', kind: 'maltese', r: 14, top: 34, speed: 172,
+  { name: 'Maltańczyk Ferbi', short: 'Ferbi', desc: 'długa halabarda i kusza', kind: 'maltese', fit: 0, r: 14, top: 34, speed: 172,
     atkTime: 0.28, atkCd: 0.56, reach: 88, arc: 1.7, dmg: 2, kb: 240, style: 'swing', shot: { charge: 1.0, kind: 'bolt', spd: 520, dmg: 1, cd: 0.7, kb: 160 },
     fur: '#fbf8f2', dark: '#8f8678', light: '#ffffff', whisk: '#2b2622' }
 ];
@@ -175,7 +181,7 @@ function gameStep(dt) {
   if (banner.t > 0) banner.t -= dt;
   if (diffToast > 0) diffToast -= dt;
   eachSource(function (s) { if (pressed(s, 'r2')) changeDiff(1); else if (pressed(s, 'l2')) changeDiff(-1); });
-  if (state === 'lobby') updateLobby();
+  if (state === 'lobby') updateLobby(dt);
   else if (state === 'test') updateTest();
   else if (state === 'play') updatePlay(dt);
   else if (state === 'pause') updatePause();
@@ -188,7 +194,7 @@ function eachSource(fn) { for (var k in sources) if (sources.hasOwnProperty(k) &
 // ---------------------------------------------------------------------------
 // Stan gry
 // ---------------------------------------------------------------------------
-var state = 'lobby'; // lobby | test | play | pause | gameover
+var state = 'lobby'; // lobby (Jeleniowo, kraina 0) | test | play | pause | gameover
 var players = [];
 var enemies = [], projectiles = [], pickups = [], marks = [];
 var nextId = 1; // numery wrogów i legionistów (gość gry przez internet płynnie ich przesuwa)
@@ -202,16 +208,67 @@ function playerBySrc(id) { for (var i = 0; i < players.length; i++) if (players[
 function playerBySlot(slot) { for (var i = 0; i < players.length; i++) if (players[i].slot === slot) return players[i]; return null; }
 function freeSlot() { for (var i = 0; i < 4; i++) if (!playerBySlot(i)) return i; return -1; }
 
+// Wyposażenie: broń i broń dystansowa mają numer bohatera, do którego należą (0 = Witek, 1 = Leon...), a każdy bohater
+// może wziąć dowolną. p.gear = { h: postać, w: broń, s: broń dystansowa, f: strój, c: kolor }; -1 = to, co postać ma sama z siebie.
+var WEAPON_NAMES = ['Miecz i tarcza', 'Dwie szable', 'Wielki miecz', 'Szpada', 'Dwa sztylety', 'Kostur', 'Toporek', 'Halabarda'];
+var RANGED_NAMES = ['Kusza', 'Łuk', 'Oszczepy', 'Shurikeny', 'Noże', 'Czary ognia', 'Długi łuk', 'Lekka kusza'];
+var FIT_NAMES = ['Zbroja', 'Skórzany pancerz', 'Szata'];
+var WEAPON_KEYS = ['atkTime', 'atkCd', 'reach', 'arc', 'dmg', 'kb', 'style', 'shield'];
+var HERO_MIX = {}; // gotowe mieszanki "postać,broń,dystansowa"; goście dostają samą nazwę mieszanki (encodeState)
+function mixHero(h, w, s) {
+  var key = h + ',' + w + ',' + s, m = HERO_MIX[key], k, i;
+  if (m) return m;
+  m = {};
+  for (k in HEROES[h]) if (HEROES[h].hasOwnProperty(k)) m[k] = HEROES[h][k];
+  for (i = 0; i < WEAPON_KEYS.length; i++) m[WEAPON_KEYS[i]] = HEROES[w][WEAPON_KEYS[i]];
+  m.shot = HEROES[s].shot; m.wpn = w; m.rng = s; m.mix = key;
+  HERO_MIX[key] = m;
+  return m;
+}
+var gearBook = {}; // zapamiętane wyposażenie: 'm0'..'m3' = miejsca na tym komputerze, 'neti...' = goście (tylko u gospodarza)
+function gearKey(p) { return /^net/.test(String(p.src)) ? String(p.src) : 'm' + p.slot; }
+function goodGear(g) { // null, gdy zapis jest zepsuty
+  var lim = { h: [0, HEROES.length], w: [-1, HEROES.length], s: [-1, HEROES.length], f: [-1, FIT_NAMES.length], c: [0, COLORS.length] }, o = {}, k;
+  if (!g || typeof g !== 'object') return null;
+  for (k in lim) { if (typeof g[k] !== 'number' || g[k] % 1 !== 0 || g[k] < lim[k][0] || g[k] >= lim[k][1]) return null; o[k] = g[k]; }
+  return o;
+}
+function loadGear(str) { // z localStorage
+  var o = null, i, g;
+  try { o = JSON.parse(str); } catch (e) {}
+  for (i = 0; o && i < 4; i++) { g = goodGear(o['m' + i]); if (g) gearBook['m' + i] = g; }
+}
+function saveGear(p) {
+  var o = {}, i;
+  gearBook[gearKey(p)] = goodGear(p.gear);
+  for (i = 0; i < 4; i++) if (gearBook['m' + i]) o['m' + i] = gearBook['m' + i];
+  saveSetting('jeleniowo_stroj', JSON.stringify(o));
+}
+function colorTaken(c, me) { for (var i = 0; i < players.length; i++) if (players[i] !== me && players[i].gear.c === c) return true; return false; }
+function nextColor(c, d, me) { // dwoje graczy nie może mieć tego samego koloru
+  for (var i = 0; i < COLORS.length; i++) { c = (c + d + COLORS.length) % COLORS.length; if (!colorTaken(c, me)) break; }
+  return c;
+}
+function applyGear(p) {
+  var g = p.gear;
+  p.heroIdx = g.h;
+  p.hero = mixHero(g.h, g.w < 0 ? g.h : g.w, g.s < 0 ? g.h : g.s);
+  p.fit = g.f < 0 ? HEROES[g.h].fit : g.f;
+  p.col = COLORS[g.c];
+  p.r = p.hero.r;
+}
+
 function newPlayer(srcId, slot) {
-  var p = { src: srcId, slot: slot, col: COLORS[slot], swingSide: 1 };
-  setHero(p, slot);
+  var p = { src: srcId, slot: slot, swingSide: 1, shop: '' };
+  p.gear = goodGear(gearBook[gearKey(p)]) || { h: slot, w: -1, s: -1, f: -1, c: slot };
+  if (colorTaken(p.gear.c, p)) p.gear.c = nextColor(p.gear.c, 1, p);
+  applyGear(p);
   resetPlayer(p);
   return p;
 }
 function setHero(p, idx) {
-  p.heroIdx = (idx + HEROES.length) % HEROES.length;
-  p.hero = HEROES[p.heroIdx];
-  p.r = p.hero.r;
+  p.gear.h = (idx + HEROES.length) % HEROES.length;
+  applyGear(p);
 }
 function resetPlayer(p) {
   placeAtEntry(p);
@@ -228,6 +285,7 @@ function addPlayer(srcId) {
   players.push(p);
   players.sort(function (a, b) { return a.slot - b.slot; });
   if (state === 'play' && waveState !== 'travel' && spawnQueue.length && players.length > 1) spawnQueue = scaleQueue(spawnQueue, players.length / (players.length - 1)); // więcej graczy = więcej wrogów
+  if (state === 'lobby' && players.length > 1) { p.x = clamp(p.x, cam.x + 60, cam.x + W - 60); p.y = clamp(p.y, cam.y + 120, cam.y + H - 60); pushOut(p); } // koledzy mogli już odejść od rynku
   if (state === 'play' && land.town && players.length > 1) { // w mieście dochodzi do kolegi, a nie na skraj mapy
     var pal = players[0] === p ? players[1] : players[0];
     p.x = pal.x + 20; p.y = pal.y + 20; pushOut(p); clampToView(p);
@@ -262,7 +320,7 @@ function scaleQueue(q, k) { // mniej / więcej wrogów w kolejce (bossowie zosta
   for (i = 0; i < na; i++) out.splice(1 + Math.floor(Math.random() * out.length), 0, q[rest[Math.floor(Math.random() * rest.length)]]);
   return out;
 }
-// Trudność zmienia się tylko w menu i na mapie wyprawy, nigdy w trakcie krainy
+// Trudność zmienia się tylko w Jeleniowie (lobby) i na mapie wyprawy, nigdy w trakcie krainy
 function canChangeDiff() { return state === 'lobby' || (state === 'play' && waveState === 'travel' && !travelGo); }
 function changeDiff(d) {
   if (!canChangeDiff()) return;
@@ -279,7 +337,9 @@ function clearField() {
   enemies = []; projectiles = []; pickups = []; marks = []; heroShots = []; hazards = []; spawnQueue = []; FX.clear();
   castleLost = false; kingLost = false; king = null; cartLost = ''; villageLost = false; tut = null;
 }
-function startGame() { // z menu: drużyna staje na mapie wyprawy przy Królewskich Łąkach
+function startGame() { // z bramy Jeleniowa: drużyna staje na mapie wyprawy przy Królewskich Łąkach
+  for (var a = players.length - 1; a >= 0; a--) { if (players[a].auto) players.splice(a, 1); else players[a].shop = ''; }
+  folk = []; gateT = 0;
   clearField();
   wave = 1;
   setLand(1);
@@ -1381,7 +1441,7 @@ function updateAllies(dt) {
 function squadUp(slot) { var n = 0; for (var i = 0; i < allies.length; i++) if (allies[i].owner === slot && !allies[i].down) n++; return n; }
 
 // ---------------------------------------------------------------------------
-// Jeleniowo: miasto większe niż ekran. Dwie ulice krzyżują się na środku, wzdłuż nich stoją kamieniczki,
+// Napad na Jeleniowo: miasto większe niż ekran. Dwie ulice krzyżują się na środku, wzdłuż nich stoją kamieniczki,
 // za nimi są podwórka (wchodzi się bramami między domami), a prawa dolna ćwiartka to park otoczony domami.
 // ---------------------------------------------------------------------------
 var TOWN = {
@@ -1420,6 +1480,27 @@ var TOWN = {
   for (i = 0; i < B0.length; i++) TOWN.props.push({ kind: 'barrel', x: B0[i][0], y: B0[i][1], r: 12, v: (i * 0.29) % 1 });
   TOWN.props.push({ kind: 'fountain', x: 1505, y: 1115, r: 36 }, { kind: 'well', x: 620, y: 420, r: 20 }, { kind: 'well', x: 1420, y: 260, r: 20 }, { kind: 'well', x: 560, y: 1200, r: 20 });
 })();
+// Jeleniowo w dzień: lobby. Cztery sklepy przy rynku, domy mieszkańców, ogródki, staw i brama na wyprawę po prawej.
+var HOME = {
+  w: 1500, h: 1060, cy: 540, hw: 80, plaza: { x: 680, y: 665, r: 150 }, spawn: { x: 680, y: 520 }, gate: { x: 1466, y: 540 },
+  shops: [ // x, y = próg; id: co się tam zmienia
+    { id: 'hero', name: 'FRYZJER', x: 300, y: 440 }, { id: 'wpn', name: 'ZBROJMISTRZ', x: 540, y: 440 },
+    { id: 'rng', name: 'ŁUCZARZ', x: 800, y: 440 }, { id: 'fit', name: 'KRAWIEC', x: 1060, y: 440 }],
+  pond: { x: 1170, y: 745, rx: 118, ry: 52 }, garden: { x0: 90, y0: 665, x1: 400, y1: 800 },
+  houses: [], props: []
+};
+(function () {
+  var i, h, S = HOME.shops, H0 = [[60, 84, 200, 184], [240, 84, 380, 184], [440, 84, 600, 184], [680, 84, 820, 184], [880, 84, 1040, 184], [1100, 84, 1240, 184], [1290, 84, 1430, 184],
+    [44, 306, 170, 440], [70, 850, 220, 955], [280, 850, 430, 955], [900, 850, 1060, 955], [1110, 850, 1250, 955], [1300, 850, 1440, 955]];
+  for (i = 0; i < S.length; i++) HOME.houses.push({ kind: 'townhouse', shop: S[i].id, x: S[i].x, y: S[i].y - 70, w: 172, h: 140, v: (i * 0.29 + 0.1) % 1 });
+  for (i = 0; i < H0.length; i++) { h = H0[i]; HOME.houses.push({ kind: 'townhouse', x: (h[0] + h[2]) / 2, y: (h[1] + h[3]) / 2, w: h[2] - h[0], h: h[3] - h[1], v: (i * 0.618 + 0.2) % 1 }); }
+  var T0 = [[420, 330], [670, 330], [930, 330], [1190, 330], [1290, 390], [1390, 350], [420, 235], [1000, 240], [60, 250], [1440, 260], [480, 830], [860, 800], [560, 985], [780, 985], [1010, 690], [1330, 700], [1400, 790], [1060, 820], [50, 830], [470, 690], [1290, 810]];
+  for (i = 0; i < T0.length; i++) HOME.props.push({ kind: 'tree', x: T0[i][0], y: T0[i][1], r: 13, v: (i * 0.37) % 1 });
+  HOME.props.push({ kind: 'fountain', x: HOME.plaza.x, y: HOME.plaza.y, r: 36 }, { kind: 'well', x: 250, y: 245, r: 20 },
+    { kind: 'barrel', x: 646, y: 428, r: 12, v: 0.2 }, { kind: 'barrel', x: 910, y: 430, r: 12, v: 0.6 },
+    { kind: 'pond', x: HOME.pond.x, y: HOME.pond.y, w: 200, h: 78 });
+})();
+function townMap(L) { return L.home ? HOME : TOWN; }
 var town = null; // { left, gangs: [{ x, y, q: [typy], out, live }] }: q = kto czeka, out = już stoją na ulicy, live = jeszcze nie pokonani
 var cam = { x: 0, y: 0 }; // lewy górny róg ekranu na mapie; tylko w Jeleniowie coś innego niż 0
 var NAV = { cell: 20, cols: 0, rows: 0, block: [], dist: [], t: 0 }; // siatka do szukania drogi (tylko u gospodarza)
@@ -1468,8 +1549,8 @@ function updateTown(dt) {
 }
 function camTarget() { // środek drużyny; górę ekranu zasłania pasek z sercami, więc patrzymy trochę wyżej
   var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, i, p;
-  for (i = 0; i < players.length; i++) { p = players[i]; x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
-  return { x: clamp((x0 + x1) / 2 - W / 2, 0, TOWN.w - W), y: clamp((y0 + y1) / 2 - (H + 56) / 2, 0, TOWN.h - H) };
+  for (i = 0; i < players.length; i++) { p = players[i]; if (p.auto && players.length > 1) continue; x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+  return { x: clamp((x0 + x1) / 2 - W / 2, 0, townMap(land).w - W), y: clamp((y0 + y1) / 2 - (H + 56) / 2, 0, townMap(land).h - H) };
 }
 function moveCam(k) { // k: jaką część drogi do celu przejechać
   if (!land.town || !players.length) return;
@@ -2337,34 +2418,216 @@ function separateEnemies() {
 // ---------------------------------------------------------------------------
 // Aktualizacja stanów
 // ---------------------------------------------------------------------------
-function updateLobby() {
-  // Gracz, którego pad się rozłączył, zwalnia miejsce
-  for (var i = players.length - 1; i >= 0; i--) {
-    var ps = sources[players[i].src];
-    if (!ps || !ps.connected) players.splice(i, 1);
+// ---------------------------------------------------------------------------
+// Jeleniowo = lobby. Kto otwiera grę, od razu stoi na rynku. W sklepach zmienia się postać, broń i strój,
+// a gdy wszyscy gracze staną przy bramie po prawej, drużyna rusza na mapę wyprawy.
+// ---------------------------------------------------------------------------
+var gateT = 0, folk = [], folkT = 0; // gateT: jak długo wszyscy stoją przy bramie; folk: mieszkańcy
+var GATE_WAIT = 1.6;
+function goHome() {
+  clearField();
+  waveState = ''; gateT = 0; banner.t = 0;
+  state = 'lobby';
+  setLand(0);
+  for (var i = 0; i < players.length; i++) { resetPlayer(players[i]); players[i].shop = ''; }
+  makeFolk();
+  autoPlayer();
+  moveCam(1);
+}
+function autoPlayer() { // pusty rynek: czeka bohater, którego przejmie pierwszy pad, klawiatura albo telefon
+  if (players.length) return;
+  var p = addPlayer('auto');
+  p.auto = true;
+}
+function dropPlayer(p) { var i = players.indexOf(p); if (i >= 0) players.splice(i, 1); }
+function readyCount() { // ilu graczy stoi przy bramie i ilu jest wszystkich
+  var o = { n: 0, all: 0 }, i, p;
+  for (i = 0; i < players.length; i++) { p = players[i]; if (p.auto) continue; o.all++; if (atGate(p)) o.n++; }
+  return o;
+}
+function atGate(p) { return !p.shop && p.x > HOME.gate.x - 150 && Math.abs(p.y - HOME.gate.y) < 105; }
+function shopNear(p) { // numer sklepu, przed którego drzwiami stoi gracz, albo -1
+  for (var i = 0; i < HOME.shops.length; i++) if (dist2(p.x, p.y, HOME.shops[i].x, HOME.shops[i].y + 24) < 44 * 44) return i;
+  return -1;
+}
+function joinHome(s) { // przejęcie czekającego bohatera albo nowy gracz
+  var id = String(s.id), guest = id.indexOf('neti') === 0, act = s.mx * s.mx + s.my * s.my > 0.2 || s.atk || s.sp || s.dash || s.shot, i, p;
+  if (playerBySrc(s.id) || !act) return;
+  if (!guest) for (i = 0; i < players.length; i++) if (players[i].auto) { p = players[i]; p.src = s.id; p.auto = false; return; }
+  var want = pressed(s, 'atk');
+  if (guest && !want) { // gość pojawia się już przy pierwszym ruchu; drugi gracz z tego samego komputera naciska atak
+    want = true;
+    for (i = 0; i < players.length; i++) if (String(players[i].src).split('_')[0] === id.split('_')[0]) want = false;
   }
-  eachSource(function (s) {
+  if (!want) return;
+  if (players.length >= 4) { for (i = 0; i < players.length; i++) if (players[i].auto) { dropPlayer(players[i]); break; } }
+  p = addPlayer(s.id);
+  if (p) addText(p.x, p.y - 50, p.hero.short + ' dołącza!', p.col.light);
+}
+function enterShop(p, i) {
+  p.shop = HOME.shops[i].id; p.x = HOME.shops[i].x; p.y = HOME.shops[i].y + 24; p.shopV = true;
+  p.atkT = 0; p.spT = 0; p.dashT = 0; p.kx = 0; p.ky = 0; p.moving = false;
+  SND.creak();
+}
+function updateShop(p) { // lewo / prawo: następna rzecz; u krawca lewo / prawo kolor, góra / dół strój; atak albo unik: wyjście
+  var s = sources[p.src], g = p.gear, n = HEROES.length, d, v;
+  if (!s || !s.connected) return;
+  if (pressed(s, 'atk') || pressed(s, 'dash') || pressed(s, 'opt')) { p.shop = ''; p.face = Math.PI / 2; p.atkCd = 0.4; p.dashCd = 0.4; saveGear(p); SND.join(); return; }
+  d = (pressed(s, 'right') ? 1 : 0) - (pressed(s, 'left') ? 1 : 0);
+  v = s.my < -0.6 ? -1 : (s.my > 0.6 ? 1 : 0);
+  if (p.shopV) { if (!v) p.shopV = false; v = 0; } else if (v) p.shopV = true;
+  if (!d && !(v && p.shop === 'fit')) return;
+  if (p.shop === 'hero') g.h = (g.h + d + n) % n;
+  else if (p.shop === 'wpn') g.w = (p.hero.wpn + d + n) % n;
+  else if (p.shop === 'rng') g.s = (p.hero.rng + d + n) % n;
+  else if (d) g.c = nextColor(g.c, d, p);
+  else g.f = (p.fit + v + FIT_NAMES.length) % FIT_NAMES.length;
+  applyGear(p);
+  SND.select();
+}
+function updateLobby(dt) {
+  var i, p, s, r;
+  FX.tick(dt);
+  for (i = players.length - 1; i >= 0; i--) { // gracz, którego pad się rozłączył, zwalnia miejsce
+    s = sources[players[i].src];
+    if (!players[i].auto && (!s || !s.connected)) players.splice(i, 1);
+  }
+  eachSource(function (q) {
     if (state !== 'lobby') return;
-    if (pressed(s, 'test')) { state = 'test'; return; }
-    if (pressed(s, 'atk') && !playerBySrc(s.id) && players.length < 4) addPlayer(s.id);
-    var lp = playerBySrc(s.id);
-    if (lp && pressed(s, 'left')) { setHero(lp, lp.heroIdx - 1); SND.select(); }
-    if (lp && pressed(s, 'right')) { setHero(lp, lp.heroIdx + 1); SND.select(); }
-    if ((pressed(s, 'opt') || pressed(s, 'tri')) && players.length > 0) startGame();
+    var me = playerBySrc(q.id);
+    if (pressed(q, 'opt') && !(me && me.shop)) { state = 'pause'; return; }
+    joinHome(q);
   });
+  if (state !== 'lobby') return;
+  autoPlayer();
+  for (i = 0; i < players.length; i++) {
+    p = players[i];
+    if (p.auto) continue;
+    if (p.shop) { updateShop(p); continue; }
+    s = sources[p.src]; r = shopNear(p);
+    if (r >= 0 && pressed(s, 'atk')) { enterShop(p, r); continue; }
+    updatePlayer(p, dt);
+    p.ammo = MAXAMMO; // w domu strzał nie brakuje
+  }
+  updateHeroShots(dt);
+  moveCam(Math.min(1, dt * 7));
+  updateFolk(dt);
+  r = readyCount();
+  if (r.all && r.n === r.all) { gateT += dt; if (gateT >= GATE_WAIT) startGame(); }
+  else gateT = 0;
+}
+
+// --- mieszkańcy
+var FOLK_KINDS = ['sheep', 'kangaroo', 'lizard', 'mole', 'turtle', 'squirrel'];
+var FOLK_SPEED = [44, 78, 62, 36, 22, 96];
+var FOLK_SAY = ['Chwała Królowi!', 'Dobrze się tu mieszka.', 'Piękny dziś dzień!', 'Niech żyje Jeleniowo!', 'Świeże bułeczki pachną aż tutaj!', 'Król dba o nas wszystkich.', 'Słyszeliście? Bandyci uciekli!', 'Nie ma to jak w domu.', 'Dobrego dnia, sąsiedzie!'];
+var FOLK_OWN = [ // to mówi tylko ten gatunek
+  ['Beee! Znaczy: dzień dobry!', 'Zima niestraszna, mam wełnę.'], ['Hop, hop, na targ!', 'W kieszeni mam zakupy.'], ['Ach, słoneczko…', 'Ten kamień jest taki ciepły.'],
+  ['Kto zgasił światło?', 'Wykopałem nową piwnicę!'], ['Powoli, powoli…', 'Po co się spieszyć?'], ['Kto widział moje orzeszki?', 'Jeden orzech, dwa orzechy…']];
+var FOLK_KID = ['Goń mnie!', 'Berek!', 'Mamo, kupisz bułeczkę?', 'Też będę bohaterem!', 'Daleko jeszcze?'];
+var FOLK_HERO = ['O! #!', 'Patrzcie, to #!', 'Dzień dobry! # we własnej osobie!', 'Hurra! # wrócił do miasta!', 'Z taką drużyną śpię spokojnie.', 'Powodzenia na wyprawie!'];
+var FOLK_HERO_KID = ['O! #!', 'Mamo, mamo! To #!', 'Jak urosnę, będę jak #!', 'Pokażesz mi swoją broń?'];
+var HERO_SHE = [3, 4]; // Rzekotka i Łatka
+function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
+function folkSpot(x, y, d0, d1, r) { // wolne miejsce, do którego da się dojść w linii prostej (d0 = 0: gdziekolwiek w mieście)
+  for (var tr = 0; tr < 14; tr++) {
+    var a = Math.random() * Math.PI * 2, d = rand(d0, d1), tx = d0 ? x + Math.cos(a) * d : rand(60, HOME.w - 60), ty = d0 ? y + Math.sin(a) * d * 0.7 : rand(120, HOME.h - 50), ok = true;
+    if (tx < 60 || tx > HOME.w - 60 || ty < ARENA.y0 + 24 || ty > ARENA.y1 - 20 || blockedAt(tx, ty, r)) continue;
+    for (var q = 14; d0 && ok && q < d; q += 14) if (blockedAt(x + (tx - x) * q / d, y + (ty - y) * q / d, r - 3)) ok = false;
+    if (ok) return { x: tx, y: ty };
+  }
+  return null;
+}
+function makeFolk() {
+  var COUNT = [4, 3, 3, 3, 3, 5], KIDS = [3, 2, 2, 2, 2, 0], k, i, n = 0, f, mums;
+  folk = []; folkT = 1.5;
+  function add(k, kid, x, y, mum) {
+    var q = folkSpot(x, y, kid ? 20 : 0, 60, 11) || (kid ? { x: x + 16, y: y + 10 } : HOME.spawn);
+    f = { id: n++, k: k, kid: kid, v: Math.floor(Math.random() * 10), r: kid ? 8 : 12, x: q.x, y: q.y, face: Math.random() * 6, walk: 0, mum: mum, tx: q.x, ty: q.y, wait: rand(0, 3), say: '', sayT: 0, coolT: 0 };
+    folk.push(f);
+    return f;
+  }
+  for (k = 0; k < FOLK_KINDS.length; k++) {
+    mums = [];
+    for (i = 0; i < COUNT[k]; i++) mums.push(add(k, 0, 0, 0, -1));
+    for (i = 0; i < KIDS[k]; i++) add(k, 1, mums[i % mums.length].x, mums[i % mums.length].y, mums[i % mums.length].id);
+  }
+}
+function folkSay(f, t) { f.say = t; f.sayT = 2.2 + t.length * 0.05; f.coolT = f.sayT + rand(6, 11); }
+function updateFolk(dt) {
+  var i, j, f, p, near, best, d, q, sp, talk = 0, free = [];
+  for (i = 0; i < folk.length; i++) {
+    f = folk[i];
+    if (f.sayT > 0) { f.sayT -= dt; if (f.sayT <= 0) f.say = ''; else talk++; }
+    if (f.coolT > 0) f.coolT -= dt;
+    near = null; best = 66 * 66;
+    for (j = 0; j < players.length; j++) { p = players[j]; if (p.auto || p.shop) continue; d = dist2(p.x, p.y, f.x, f.y); if (d < best) { best = d; near = p; } }
+    if (near && f.coolT <= 0 && talk < 5) { // bohater obok: zatrzymuje się, odwraca i wita
+      var t = pick(f.kid ? FOLK_HERO_KID : FOLK_HERO).replace('#', near.hero.short);
+      if (HERO_SHE.indexOf(near.heroIdx) >= 0) t = t.replace('wrócił ', 'wróciła ');
+      folkSay(f, t); talk++;
+      f.wait = Math.max(f.wait, 1.8); f.tx = f.x; f.ty = f.y;
+    }
+    if (near && f.sayT > 0) f.face = Math.atan2(near.y - f.y, near.x - f.x);
+    if (f.wait > 0) { f.wait -= dt; if (f.wait <= 0) folkGoal(f); continue; }
+    d = Math.sqrt(dist2(f.x, f.y, f.tx, f.ty)); sp = FOLK_SPEED[f.k] * (f.kid ? 1.25 : 1) * dt;
+    if (d <= sp + 1) { f.wait = f.kid ? rand(0.2, 1.4) : rand(1, 4.5); continue; }
+    f.face = Math.atan2(f.ty - f.y, f.tx - f.x);
+    f.x += (f.tx - f.x) / d * sp; f.y += (f.ty - f.y) / d * sp; f.walk = (f.walk + dt * (4 + FOLK_SPEED[f.k] * 0.09)) % (Math.PI * 2);
+    q = pushOut(f); clampToArena(f);
+    if (q) f.wait = rand(0.3, 1);
+  }
+  folkT -= dt;
+  if (folkT <= 0) { // co chwilę ktoś na ekranie coś mówi
+    folkT = rand(1.3, 2.8);
+    for (i = 0; i < folk.length; i++) { f = folk[i]; if (f.coolT <= 0 && !f.say && f.x > cam.x + 60 && f.x < cam.x + W - 60 && f.y > cam.y + 110 && f.y < cam.y + H - 30) free.push(f); }
+    if (free.length && talk < 4) { f = pick(free); folkSay(f, f.kid ? pick(FOLK_KID) : (Math.random() < 0.35 ? pick(FOLK_OWN[f.k]) : pick(FOLK_SAY))); }
+  }
+}
+function folkGoal(f) {
+  var m = f.mum >= 0 ? folk[f.mum] : null, q;
+  if (m && dist2(m.x, m.y, f.x, f.y) > 110 * 110) q = folkSpot(m.x, m.y, 18, 60, 9); // dziecko dogania rodzica
+  q = q && lineFree(f, q) ? q : folkSpot(f.x, f.y, f.kid ? 30 : 60, f.kid ? 100 : 260, f.r);
+  if (q) { f.tx = q.x; f.ty = q.y; } else f.wait = 0.8;
+}
+function lineFree(a, b) {
+  var d = Math.sqrt(dist2(a.x, a.y, b.x, b.y));
+  for (var q = 14; q < d; q += 14) if (blockedAt(a.x + (b.x - a.x) * q / d, a.y + (b.y - a.y) * q / d, 5)) return false;
+  return true;
+}
+// Goście dostają mieszkańców w skrócie: same liczby i to, co mówią, i tylko tych z ekranu
+function packFolk() {
+  var o = [], i, f, x, y;
+  for (i = 0; i < folk.length; i++) {
+    f = folk[i]; x = Math.round(f.x * 10) / 10; y = Math.round(f.y * 10) / 10;
+    if (x < cam.x - 60 || x > cam.x + W + 60 || y < cam.y - 40 || y > cam.y + H + 60) continue;
+    o.push([f.id, f.k, f.kid, f.v, x, y, Math.round(f.face * 10) / 10, Math.round(f.walk * 10) / 10, f.wait > 0 ? 1 : 0, f.say]);
+  }
+  return o;
+}
+function unpackFolk(l) {
+  var o = [], i, a;
+  for (i = 0; l && i < l.length; i++) { a = l[i]; o.push({ id: a[0], k: a[1], kid: a[2], v: a[3], x: a[4], y: a[5], face: a[6], walk: a[7], wait: a[8], say: a[9], r: a[2] ? 8 : 12, mum: -1 }); }
+  return o;
 }
 
 function updateTest() {
   eachSource(function (s) {
-    if (state === 'test' && (pressed(s, 'test') || (!s.isPad && pressed(s, 'opt')))) state = 'lobby';
+    if (state === 'test' && (pressed(s, 'test') || (!s.isPad && pressed(s, 'opt')))) state = 'pause';
   });
 }
 
 function updatePause() {
   eachSource(function (s) {
     if (state !== 'pause') return;
-    if (pressed(s, 'opt') || pressed(s, 'atk')) state = 'play';
-    else if (pressed(s, 'tri')) { if (waveState === 'travel') state = 'lobby'; else leaveStage(); } // z krainy na mapę, z mapy do menu
+    if (pressed(s, 'test')) state = 'test';
+    else if (pressed(s, 'opt') || pressed(s, 'atk')) state = land.home ? 'lobby' : 'play';
+    else if (pressed(s, 'tri')) {
+      if (land.home) { // gracz, który to nacisnął, odchodzi z gry (ostatni zostaje)
+        var me = playerBySrc(s.id);
+        if (me && players.length > 1) { dropPlayer(me); state = 'lobby'; }
+      } else if (waveState === 'travel') goHome(); else leaveStage(); // z krainy na mapę, z mapy do Jeleniowa
+    }
   });
 }
 
@@ -2375,7 +2638,7 @@ function updateGameOver(dt) {
   eachSource(function (s) {
     if (state !== 'gameover') return;
     if (pressed(s, 'atk')) leaveStage();
-    else if (pressed(s, 'opt') || pressed(s, 'tri')) state = 'lobby';
+    else if (pressed(s, 'opt') || pressed(s, 'tri')) goHome();
   });
 }
 
@@ -2690,7 +2953,8 @@ var RUINS_LAND = { name: 'Ruiny Bazyliszka', ground: [62, 58, 52], ruins: true, 
 var DESERT_LAND = { name: 'Pustynne Piaski', ground: [222, 190, 124], desert: true, dunes: 9, catapults: 1, rocks: 2, deco: 'desert', border: 'desert', icon: 'desert', tip: 'Wydmy spowalniają! Uważajcie na siatki gekonów i kamienie z katapult.' };
 var OASIS_LAND = { name: 'Oaza', ground: [214, 186, 122], desert: true, oasis: true, palms: 11, catapults: 1, dunes: 3, deco: 'desert', border: 'desert', icon: 'oasis', tip: 'Jeziorko spowalnia — walczcie na piasku między palmami!' };
 var CANYON_LAND = { name: 'Kamienny Wąwóz', ground: [176, 128, 90], pigs: true, canyon: true, shooters: true, stonewalls: 6, rubble: 3, deco: 'canyon', border: 'canyon', icon: 'canyon', tip: 'Świnie i knury w wąwozie! Strzelcy chowają się za murkami — rozbijcie je!' };
-var TOWN_LAND = { name: 'Jeleniowo', ground: [104, 100, 104], town: true, dark: true, icon: 'town', tip: 'Noc w mieście. Trzymajcie się razem i przepędźcie bandytów z uliczek!' };
+var HOME_LAND = { name: 'Jeleniowo', ground: [96, 158, 70], town: true, home: true, tip: '' }; // kraina 0: lobby
+var TOWN_LAND = { name: 'Napad na Jeleniowo', ground: [104, 100, 104], town: true, dark: true, icon: 'town', tip: 'Noc w mieście. Trzymajcie się razem i przepędźcie bandytów z uliczek!' };
 // Pradawny Wąż pilnuje złota w jaskini za pustynią
 var CAVE_LAND = { name: 'Jaskinia Skarbów', ground: [96, 78, 62], cave: true, rocks: 5, chests: 5, deco: 'cave', border: 'ruins', icon: 'cave', tip: 'Omijajcie kałuże jadu i uciekajcie przed ogonem!' };
 // Daleka północ. wind: kierunek, w którym wieje śnieżyca (pod wiatr idzie się i strzela wolniej); ice: zimowi wrogowie i śnieg na wszystkim
@@ -2746,7 +3010,7 @@ function stageLinks(n) { // sąsiednie krainy
   for (var i = 1; i < STAGES.length; i++) if (STAGES[i].par === n || STAGES[i].also === n || STAGES[n].par === i || STAGES[n].also === i) out.push(i);
   return out;
 }
-function landDef(n) { return STAGES[n].L; }
+function landDef(n) { return n ? STAGES[n].L : HOME_LAND; } // 0 = Jeleniowo (lobby), poza mapą wyprawy
 function lvl() { return STAGES[wave] ? STAGES[wave].lvl : 1; } // siła wrogów w obecnej krainie
 function isBoss(n) { return !!(STAGES[n] && STAGES[n].boss); }
 function bossTypeFor(n) { return STAGES[n].boss; }
@@ -2896,7 +3160,8 @@ function projectileBlocked(pr) {
 function buildLand(n) {
   var L = landDef(n), seed = 1000 + n * 7919;
   // zwykła kraina mieści się na ekranie, Jeleniowo jest większe (kamera: cam)
-  ARENA.x1 = (L.town ? TOWN.w : W) - 34; ARENA.y1 = (L.town ? TOWN.h : H) - 22;
+  ARENA.x1 = (L.town ? townMap(L).w : W) - 34; ARENA.y1 = (L.town ? townMap(L).h : H) - 22;
+  if (L.home) return { obstacles: HOME.houses.concat(HOME.props), stream: null, land: L, slows: [], castle: null, pools: [], islands: [], seed: seed };
   if (L.town) return buildTown(L, seed);
   function sr() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
   var obs = [], sl = [], st = null, i, k, x, y, tries;
@@ -3126,13 +3391,19 @@ function setLand(n) {
   allies = []; // legion ustawia enterStage
   village = land.village ? makeVillage() : null;
   town = null;
-  if (land.town) buildNav(); else { cam.x = 0; cam.y = 0; }
+  if (!land.home) folk = []; // mieszkańcy są tylko w Jeleniowie (lobby)
+  if (land.home) cam = { x: 0, y: 0 }; else if (land.town) buildNav(); else { cam.x = 0; cam.y = 0; }
   for (var sp = 0; sp < players.length; sp++) { players[sp].onCart = false; players[sp].carry = false; players[sp].rescueT = 0; }
   seaT = SEA_PERIOD * 0.7; // pierwsza fala przychodzi po chwili
 }
 
 // Gracze wchodzą do krainy z lewej strony
 function placeAtEntry(p) {
+  if (land.home) { // na rynku, naprzeciw sklepów
+    p.x = HOME.spawn.x + [0, 1, -1, 2][p.slot] * 52; p.y = HOME.spawn.y; pushOut(p);
+    p.face = Math.PI / 2; p.kx = 0; p.ky = 0; p.atkT = 0; p.spT = 0; p.dashT = 0;
+    return;
+  }
   if (cart) { // drużyna stoi przy wozie
     p.x = cart.x - 50 + (p.slot % 2) * 70; p.y = cart.y + (p.slot < 2 ? -66 : 66);
     p.face = 0; p.kx = 0; p.ky = 0; p.atkT = 0; p.spT = 0; p.dashT = 0;
@@ -3178,7 +3449,7 @@ var SYNC_VARS = [
   'waveTimer', 'spawnQueue', 'spawnTimer', 'bossT', 'banner', 'swingCounter', 'overTimer', 'done', 'tut', 'diff', 'diffToast',
   'heroShots', 'castleLost', 'king', 'kingLost', 'cart', 'cartLost', 'allies', 'village', 'villageLost', 'town', 'cam', 'landNo',
   'obstacles', 'stream', 'land', 'slows', 'sea', 'seaT', 'castle', 'pools', 'islands', 'travelT', 'travelBuilt',
-  'travelSel', 'travelFrom', 'travelPos', 'travelHold', 'travelGo', 'travelWant', 'travelOutT', 'travelDir'
+  'travelSel', 'travelFrom', 'travelPos', 'travelHold', 'travelGo', 'travelWant', 'travelOutT', 'travelDir', 'folk', 'gateT'
 ];
 function syncEnemies() { // w mieście goście dostają tylko wrogów z ekranu i okolicy (resztę pokazuje plan: town.gangs)
   if (!land || !land.town) return enemies;
@@ -3239,7 +3510,9 @@ function getSyncState() {
     travelGo: travelGo,
     travelWant: travelWant,
     travelOutT: travelOutT,
-    travelDir: travelDir
+    travelDir: travelDir,
+    folk: packFolk(),
+    gateT: gateT
   };
 }
 function setSyncState(o) {
@@ -3295,11 +3568,13 @@ function setSyncState(o) {
   travelWant = o.travelWant;
   travelOutT = o.travelOutT;
   travelDir = o.travelDir;
+  folk = unpackFolk(o.folk);
+  gateT = o.gateT;
 }
 var CONST_ROOTS = [
   ARENA, COLORS, HEROES, ETYPES, BOSS_NAMES, DIFF, GULL_OF, INSECT_OF, CASTLE_STORM, LANDS, ROAD_LAND,
   BATTLE_LAND, VILLAGE_LAND, RUINCASTLE_LAND, RUINS_LAND, CASTLE_LAND, TERRAIN_SLOW,
-  DESERT_OF, DESERT_LAND, OASIS_LAND, CANYON_LAND, CAVE_LAND, TOWN_LAND, TOWN,
+  DESERT_OF, DESERT_LAND, OASIS_LAND, CANYON_LAND, CAVE_LAND, TOWN_LAND, TOWN, HOME_LAND, HOME,
   BERRY_LAND, PEAKS_LAND, WINTER_LAND, LAKE_LAND, SPIKES_LAND
 ];
 var constList = null;
@@ -3322,6 +3597,7 @@ function encodeState() {
   function enc(v) {
     if (typeof v === 'number') return v % 1 === 0 ? v : Math.round(v * 100) / 100;
     if (v === null || typeof v !== 'object') return typeof v === 'function' ? undefined : v;
+    if (v.mix) return { $h: v.mix }; // bohater z wybraną bronią: sama nazwa mieszanki
     var i = consts.indexOf(v);
     if (i >= 0) return { $c: i };
     i = seen.indexOf(v);
@@ -3339,6 +3615,7 @@ function decodeState(d) {
   var consts = constObjs(), seen = [], st = {}, k;
   function dec(v) {
     if (v === null || typeof v !== 'object') return v;
+    if (v.$h) { var hm = String(v.$h).split(','); return mixHero(+hm[0], +hm[1], +hm[2]); }
     if (v.$c !== undefined) return consts[v.$c];
     if (v.$r !== undefined) return seen[v.$r];
     var r, i;
