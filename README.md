@@ -10,10 +10,10 @@ kolejni gracze naciskają atak (X / A / J, na strzałkach num. 1). Po mieście s
 | Sklep | Co zmienia |
 |---|---|
 | **Fryzjer** | postać (gałka w lewo / w prawo) |
-| **Kowal** | broń główną: 11 broni białych, długi łuk albo kuszę |
+| **Kowal** | broń główną: miecz i tarczę, dwa sztylety albo kuszę (inne bronie są w miasteczkach) |
 | **Łuczarz** | broń na odległość dla wojownika z bronią białą, dowolną z ośmiu |
-| **Krawiec** | w lewo / w prawo kolor (8, każdy gracz ma inny), w górę / w dół strój: zbroja, skórzany pancerz, szata |
-| **Wieża Maga** | magiczną różdżkę: ognia, wody, powietrza albo ziemi |
+| **Krawiec** | w lewo / w prawo kolor (8, każdy gracz ma inny), w górę / w dół strój: zbroja albo szata czarodzieja |
+| **Wieża Maga** | różdżkę ziemi |
 
 Ze sklepu wychodzi się atakiem albo unikiem. Strój zmienia tylko wygląd. Dopóki nie wybierzesz broni albo stroju, postać ma swoje własne.
 Wybór zapamiętuje się w przeglądarce. **Gotowi?** Gdy wszyscy gracze staną przy **bramie po prawej stronie miasta**, drużyna rusza na mapę wyprawy.
@@ -22,13 +22,32 @@ Kto nie gra, niech naciśnie w pauzie Trójkąt / Y: wtedy zwalnia miejsce i bra
 Po ulicach chodzą mieszkańcy: owce, kangury, jaszczurki, krety, żółwie, ich dzieci i wiewiórki. Mówią, co im leży na sercu,
 i witają bohaterów po imieniu.
 
+## Miasteczka na szlaku
+
+Na mapie wyprawy są jeszcze cztery miasteczka bez wrogów. W każdym jest kowal, czarodziej i krawiec, a **część broni i strojów można dostać tylko tam**.
+Wybrana broń zostaje, aż weźmiesz inną. Swoją własną broń i strój bohater odzyska u każdego kowala i krawca. Fryzjer i łuczarz są tylko w Podgrodziu.
+Z miasteczka wychodzi się bramą po prawej i wraca na mapę w to samo miejsce.
+
+| Miasteczko | Gdzie | Bronie | Różdżka | Stroje |
+|---|---|---|---|---|
+| **Podgrodzie** | środek mapy | miecz i tarcza, dwa sztylety, kusza | ziemi | zbroja, szata czarodzieja |
+| **Castelvetrano** (domy z pustynnej cegły, piramida, obelisk) | pod Oazą | halabarda, włócznia, dwie szable, szpada | ognia | pustynne szaty, złota zbroja łuskowa |
+| **Lisia Huta** (mieszkają tu lisy; wielki piec) | nad Drogą na Zagórzu | toporek, młot bojowy, maczuga, długi łuk | powietrza | skórzany pancerz, fartuch hutnika |
+| **Wioska Barbarzyńców** (zwierzęta w zimowych ubraniach, ognisko) | na prawo od Zamarzniętego Jeziora | **topór wahadłowy**, wielki miecz, kostur | wody | skóra barbarzyńcy, futro z yeti |
+| **Kretowisko** (pod ziemią, domki w kopcach) | między Portem w Cezarei a Statkiem | **kilof**, **świder**, **latarnia na łańcuchu** | ziemi | ozdobna szata, kolczuga |
+
+- **Topór wahadłowy**: tnie dwa razy, tam i z powrotem; szeroko, ale wolno.
+- **Kilof**: potrójna siła w głazaki, Magicznego Golema, skrzynie i barykady.
+- **Świder**: bardzo szybkie pchnięcia prosto przed siebie.
+- **Latarnia na łańcuchu**: każdy cios trafia wszystkich dookoła.
+
 ## Bronie i różdżki (od wersji 0.6)
 
 Każdy bohater może wziąć dowolną broń. Od niej zależy, co robią przyciski:
 
 | Broń główna | X | Kwadrat | Trójkąt |
 |---|---|---|---|
-| **Broń biała** (miecz i tarcza, szable, miecz dwuręczny, szpada, sztylety, kostur, toporek, halabarda, maczuga, włócznia, młot bojowy) | cios | obrót z bronią | strzał albo rzut: **najwyżej 5**, potem trzeba zbierać kołczany |
+| **Broń biała** (miecz i tarcza, szable, miecz dwuręczny, szpada, sztylety, kostur, toporek, halabarda, maczuga, włócznia, młot bojowy, topór wahadłowy, kilof, świder, latarnia na łańcuchu) | cios | obrót z bronią | strzał albo rzut: **najwyżej 5**, potem trzeba zbierać kołczany |
 | **Długi łuk, kusza** | strzał **bez końca** | obrót | słaby sztylet |
 | **Różdżka ognia** (czerwona) | ognisty pocisk | wielka kula ognia: leci kawałek i wybucha, rani wielu | płomienie dookoła bohatera |
 | **Różdżka wody** (niebieska) | kula wody | leczy najbliższą ranną postać (2 serca, powalonego stawia na nogi) | krótka fala: odpycha i zmywa pociski |
@@ -225,6 +244,7 @@ Od wersji 0.4 po krainach chodzi się na **mapie wyprawy**: gałka prowadzi dru�
 Wszystkie drogi są otwarte od początku. Im dalej od Podgrodzia, tym wrogowie są silniejsi i jest ich więcej („Siła wrogów” pod mapą).
 
 - **środek**: **Podgrodzie** — wasze miasto ze sklepami; X wraca do niego z mapy,
+- **miasteczka ze sklepami** (niebieskie kropki na małej mapie): **Castelvetrano**, **Lisia Huta**, **Wioska Barbarzyńców** i **Kretowisko**,
 - **w prawo (świnie i knury)**: **Królewskie Łąki** (szkolenie: ruch, cios, strzał, unik, obrót i kilka słabych hien) → **Kamienny Wąwóz** → **Droga na Zagórzu** → **Pole Bitwy** → **Białe Drzewo** → **Ruiny Zamku** (Guziec Dwa Kły),
 - **z Królewskich Łąk w górę**: **Chomiczówka** (hieny porywają chomiki),
 - **w dół**: **Hienowy Las** (hieny, obrona króla) → **Sawanny Burz** (hieny i tornado), a stamtąd na lewo w dół **Pościg** (Wiwerna goni króla),

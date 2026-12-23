@@ -12,7 +12,7 @@ Zasady gry i sterowanie są w `README.md`; tutaj jest opisane, **jak to jest zbu
     Po każdej zmianie kod (`logika.js`, `game.js`, skrypty w HTML) jest sprawdzany parserem `acorn` z `ecmaVersion: 5`.
   - **Bez bibliotek, bez plików graficznych i dźwiękowych**: wszystko jest rysowane kodem na Canvas 2D,
     a dźwięki i muzyka są generowane przez WebAudio.
-  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=34`, także dla `logika.js`; ten sam numer przy `config.js` w `index.html` i `pad.html`).
+  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=35`, także dla `logika.js`; ten sam numer przy `config.js` w `index.html` i `pad.html`).
 
 ## Pliki
 
@@ -122,7 +122,7 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
    źródło (`joinHome`). Sklepy: `HOME.shops`, `p.shop`, `updateShop`, okienko `renderShop`. Brama: `readyCount`, `gateT` → `startGame`.
    Mieszkańcy: `folk`, `updateFolk`, hasła w `FOLK_*`; goście dostają ich w skrócie (`packFolk`), rysuje `drawFolk` i `drawTalk`.
    **Wyposażenie**: `p.gear` {h, w, s, f, c} (postać, broń, dystansowa, strój, kolor; -1 = własne) → `applyGear` → `p.hero = mixHero(h, w, s)`.
-   Bronie są w `WEAPONS` (0–7 z `HEROES`, 8–10 z kuźni, 11 łuk, 12 kusza, 13–16 różdżki; `SMITH`/`MAGE` = co jest w sklepie, numerów nie zmieniać, bo są w zapisie).
+   Bronie są w `WEAPONS` (0–7 z `HEROES`, 8–10 z kuźni, 11 łuk, 12 kusza, 13–16 różdżki, 17–20 z miasteczek; `back` = drugi cios w połowie, `crush` = mnożnik na kamień i skrzynie; numerów nie zmieniać, bo są w zapisie).
    Pole `main` ('bow' | 'xbow' | 'wand') przenosi strzał pod atak; `elem` wybiera czary: `castA` (□, `p.spCd`), `castB` (△, `p.magT`), opis i czasy w `SPELLS`.
    Trwające czary: `spells` (`addSpell`, `updateSpells`, rysuje `drawSpell`), ściana ziemi to przeszkoda `spellwall` z polem `life`.
    Mieszanka ma pola bohatera, `WEAPON_KEYS` od broni i `shot` od broni albo od właściciela broni dystansowej; w paczce dla gościa idzie jako `{$h:'h,w,s'}`.
@@ -187,6 +187,10 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
       `iceHit`: `frozenT` (zamrożony), `frostImm` (chwila odporności), `chillT` (spowolniony). Boss: `updateIceDragon`, w locie `e.air`.
       Rysowanie: `drawIceFoe`, `drawIceDragon`, `drawIceSpike`, `paintSnowDeco`, `paintIceLake`.
     - Podgrodzie jest też na mapie: `STAGES[HOME_NO]` (środek, `x`, `y` = 0). Wejście = `goHome()`. Królewskie Łąki mają `d: 0`, żeby szkolenie zostało najłatwiejsze.
+    - Miasteczka: krainy z `home: true` i polem `map` (`HOME`, `SANDS`, `FOXTOWN`, `BARBAR`, `MOLETOWN`; nowe składa `makeCity`). `CITY` = miasto, w którym stoi drużyna
+      (ustawia je `setLand`, u gościa `setSyncState`); cały kod lobby czyta `CITY`, nie `HOME`. Towar: `wpns`, `mags`, `fits` → `shopList` (dokłada własną broń i strój bohatera).
+      Wejście z mapy `goHome(numer)`, brama `startGame` wraca na mapę do tego samego miasta. Mieszkańcy: `folk` [gatunek, dorośli, dzieci], hasła `say`.
+      Rysowanie: `paintHome` (Podgrodzie), `paintCity` (`theme`, kolory w `CITY_LOOK`), ozdoby `drawCityProp`, ubrania mieszkańców wg `theme` w `drawFolk`, stroje `outfitFromTown`.
     - Podziemia Uldahar (`UNDER_LAND`, flaga `under`): boss `titan` (`TITAN_*`, `roofRocks`: `hazards` `boulder` z `roof`), rysuje go `drawTitan`; kryształy ze światłem w `land.crystals`.
     - Skały: `crag` (wielościan z palety `ROCK_PAL`, kształt zależy od `v`), używają go przeszkody, brzegi krain i lecące kamienie.
     - Chomiczówka (`HAMLET_LAND`, w zapisach nadal klucz `wioska`, flaga `hamlet`): stan `hamlet` = { `folk`, `total`, `lost`, `max` }. `updateHamlet`: chomiki chodzą, uciekają, `by` = id hieny,
@@ -313,6 +317,7 @@ Starsze skrypty pomocnicze leżały w folderze tymczasowym sesji, poza repozytor
 24. **v0.6**: Kopalnie Złotoryi, Port w Cezarei, Na Morzu (`ship`), Głębina z Krakenem, Ruiny Uldahar (`town.gems`), podzielony ekran na dużych planszach.
     Nowy Zamek Jeleniowo z murem dookoła i żołnierzami do rozstawiania. Kowal zamiast zbrojmistrza, łuk i kusza jako broń główna, Wieża Maga z czterema różdżkami.
 25. **Po v0.6**: Skunks Dawid (`skunk`, `broccoli`, pocisk `stink`), Jagódkowo z gaszeniem pożaru wiadrami, nowy układ południa mapy, Podziemia Uldahar z Magicznym Golemem, skały z płaskimi ściankami.
+    Cztery miasteczka ze sklepami (Castelvetrano, Lisia Huta, Wioska Barbarzyńców, Kretowisko), bronie i stroje podzielone między miasta, 4 nowe bronie i 7 strojów.
 
 ## Znane problemy i plany
 
