@@ -119,13 +119,13 @@ var ETYPES = {
   dragonfly: { hp: 3,  speed: 100, r: 13, mass: 0.8, dmg: 1, score: 25,  col: '#ff7a1a', contact: false, fly: true }, // ognista ważka: kule ognia
   spider:    { hp: 5,  speed: 88,  r: 15, mass: 1.2, dmg: 1, score: 30,  col: '#3d2a4f', contact: false },             // pająk: seria ciosów
   basilisk:  { hp: 40, speed: 48,  r: 38, mass: 14,  dmg: 2, score: 700, col: '#4f8f3a', contact: true, name: 'BAZYLISZEK' }, // boss: wzrok-kamień
-  // Świnie i dziki (Droga na Zagórzu, Bitwa, Białe Drzewo); ai = zachowanie której hieny przejmują
+  // Świnie i dziki (Zagórski Las, Bitwa, Białe Drzewo); ai = zachowanie której hieny przejmują
   pig:      { hp: 1,  speed: 132, r: 11, mass: 0.7, dmg: 1, score: 10,  col: '#f2a7b3', contact: true, ai: 'grey' },  // świnia z włóczniami: stado, rzuca
   spearpig: { hp: 3,  speed: 80,  r: 14, mass: 1,   dmg: 1, score: 20,  col: '#eb9aa8', contact: false, ai: 'blue' }, // świnia z dzidą: długie pchnięcie
   boar:     { hp: 4,  speed: 76,  r: 15, mass: 1.3, dmg: 1, score: 25,  col: '#6e5040', contact: false, ai: 'blue' }, // knur z pałą
   tusker:   { hp: 14, speed: 52,  r: 21, mass: 3.2, dmg: 2, score: 80,  col: '#4b3b31', contact: false, ai: 'red' },  // odyniec z morgenszternem
   warthog:  { hp: 40, speed: 50,  r: 40, mass: 16,  dmg: 2, score: 800, col: '#8c7c6a', contact: true, name: 'GUZIEC DWA KŁY' }, // boss: maczuga i kamienie
-  // Pustynia (Pustynne Piaski, Oaza, Kamienny Wąwóz)
+  // Pustynia (Czerwone Piaski, Oaza, Orla Przełęcz)
   gecko:    { hp: 1,  speed: 135, r: 10, mass: 0.6, dmg: 1, score: 12,  col: '#8ccf4a', contact: true, ai: 'grey' },     // gekon: stado, rzuca siatką, potem gryzie
   snake:    { hp: 4,  speed: 72,  r: 14, mass: 1.1, dmg: 1, score: 25,  col: '#d9a520', contact: false, ai: 'blue' },    // wąż w złotej zbroi: szabla i tarcza
   snakebow: { hp: 3,  speed: 70,  r: 13, mass: 1,   dmg: 1, score: 25,  col: '#c99a1e', contact: false, ai: 'yellow' },  // wąż-łucznik: strzela zza murków
@@ -162,14 +162,19 @@ var ETYPES = {
   ratblade:  { hp: 3,  speed: 82,  r: 13, mass: 1,   dmg: 1, score: 22, col: '#7a6a60', contact: false, ai: 'blue' },  // zbój z szablą
   ratarcher: { hp: 3,  speed: 74,  r: 13, mass: 0.9, dmg: 1, score: 27, col: '#8a7866', contact: true, ai: 'yellow' }, // łucznik w zielonym kapturze
   ratbrute:  { hp: 13, speed: 54,  r: 20, mass: 3,   dmg: 2, score: 78, col: '#64564e', contact: false, ai: 'red' },   // herszt z wielkim młotem
+  // Dolina Kurhanów: szkielety i zombie
+  skeleton:   { hp: 3,  speed: 80, r: 13, mass: 0.8, dmg: 1, score: 25,  col: '#e8e2cc', contact: false, ai: 'blue' },   // szkielet z zardzewiałym mieczem
+  bonebow:    { hp: 2,  speed: 70, r: 12, mass: 0.7, dmg: 1, score: 27,  col: '#d8d0b4', contact: false, ai: 'yellow' }, // szkielet-łucznik
+  zombie:     { hp: 7,  speed: 40, r: 16, mass: 1.9, dmg: 1, score: 35,  col: '#7f9a68', contact: true },                // zombie: powolny, wyciąga ręce i idzie prosto na bohatera
+  bonedragon: { hp: 40, speed: 52, r: 40, mass: 15,  dmg: 2, score: 1000, col: '#e6dfc6', contact: true, name: 'KOŚCIANY SMOK' }, // boss Krypty Smoka: kości, ogon, zielony ogień
   // Głębina
   kraken:    { hp: 40, speed: 0,  r: 46, mass: 99,  dmg: 1, score: 1200, col: '#8a3a6a', contact: false, name: 'KRAKEN' }, // boss: pod wodą, bije mackami, czasem wystawia głowę
   tentacle:  { hp: 7,  speed: 0,  r: 19, mass: 99,  dmg: 1, score: 40,  col: '#a04a7a', contact: false },                // macka Krakena
   dummy:    { hp: 3,  speed: 0,   r: 14, mass: 50,  dmg: 0, score: 5,   col: '#d9b45a', contact: false }               // strach na wróble (szkolenie)
 };
-function isBossType(t) { return t === 'boss' || t === 'archgull' || t === 'basilisk' || t === 'warthog' || t === 'serpent' || t === 'icedragon' || t === 'wyvern' || t === 'kraken' || t === 'titan'; }
+function isBossType(t) { return t === 'boss' || t === 'archgull' || t === 'basilisk' || t === 'warthog' || t === 'serpent' || t === 'icedragon' || t === 'wyvern' || t === 'kraken' || t === 'titan' || t === 'bonedragon'; }
 function aiOf(e) { var d = ETYPES[e.type]; return (d && d.ai) || e.type; } // świnie walczą jak hieny
-var BOSS_NAMES = { boss: 'Sęp Czarnoksiężnik', archgull: 'Arcymewa', castle: 'Obrona Zamku', basilisk: 'Bazyliszek', warthog: 'Guziec Dwa Kły', serpent: 'Pradawny Wąż', icedragon: 'Lodowy Smok', wyvern: 'Wiwerna', kraken: 'Kraken', titan: 'Magiczny Golem' };
+var BOSS_NAMES = { boss: 'Sęp Czarnoksiężnik', archgull: 'Arcymewa', castle: 'Obrona Zamku', basilisk: 'Bazyliszek', warthog: 'Guziec Dwa Kły', serpent: 'Pradawny Wąż', icedragon: 'Lodowy Smok', wyvern: 'Wiwerna', kraken: 'Kraken', titan: 'Magiczny Golem', bonedragon: 'Kościany Smok' };
 var RATS_OF = { grey: 'ratthief', blue: 'ratblade', yellow: 'ratarcher', red: 'ratbrute' }; // Szczurzy Bandyci zamiast hien
 var WATER_SLOW = 0.35, BUSH_SLOW = 0.55, RUBBLE_SLOW = 0.6; // spowolnienie w rzece, krzakach i na kamieniach
 var WIND_SLOW = 0.42, WIND_SHOT = 0.5; // śnieżyca: o ile zwalnia ten, kto idzie prosto pod wiatr, i strzała lecąca pod wiatr
@@ -282,11 +287,12 @@ var FIRE_RNG = 5; // ogniste pociski to magia: tylko z różdżki, łuczarz ich 
 var RANGED_SHOP = 9; // tyle pierwszych broni ma łuczarz; późniejsi bohaterowie wyjmują swoją ze skrzyni
 var FIT_NAMES = ['Zbroja', 'Skórzany pancerz', 'Szata czarodzieja', 'Pustynne szaty', 'Złota zbroja łuskowa', 'Skóra barbarzyńcy', 'Futro z yeti', 'Ozdobna szata', 'Kolczuga', 'Fartuch hutnika',
   'Dworski kaftan', 'Strój muszkietera', 'Strój ogrodnika', 'Szata faraona', 'Strój dżinna', 'Płaszcz Żmii', 'Lisi płaszcz', 'Żeliwna zbroja z żarem', 'Jesienny sweter',
-  'Ciepły kożuch', 'Sweter w renifery', 'Lodowa zbroja', 'Strój górnika', 'Kryształowa zbroja', 'Płaszcz Feniksa', 'Aztecka szata z lilii', 'Strój jaguara', 'Płaszcz z piór kecala', 'Szata Kapłana Słońca']; // 10-24: po trzy na miasto, 25-28: Kumaki
+  'Ciepły kożuch', 'Sweter w renifery', 'Lodowa zbroja', 'Strój górnika', 'Kryształowa zbroja', 'Płaszcz Feniksa', 'Aztecka szata z lilii', 'Strój jaguara', 'Płaszcz z piór kecala', 'Szata Kapłana Słońca',
+  'Płaszcz kapitana', 'Strój księcia', 'Sztormiak', 'Sweter rybaka']; // 10-24: po trzy na miasto, 25-28: Kumaki
 var WEAPON_KEYS = ['atkTime', 'atkCd', 'reach', 'arc', 'dmg', 'kb', 'style', 'shield', 'back', 'crush', 'iai'];
 // ---------------------------------------------------------------------------
 // Bronie. Numery 0–7 to bronie, z którymi bohaterowie zaczynają; dalej bronie z kuźni i różdżki ze świątyń. Co gdzie
-// można dostać, mówią pola wpns, mags i fits miasteczek (HOME, SANDS, FOXTOWN, BARBAR, MOLETOWN, KUMAKI).
+// można dostać, mówią pola wpns, mags i fits miasteczek (HOME, SANDS, FOXTOWN, BARBAR, MOLETOWN, KUMAKI, CEZAREA, GOLCOWKA).
 // back: topór wraca i tnie drugi raz; crush: tyle razy mocniej w kamiennych wrogów, skrzynie i barykady.
 // main: 'bow' / 'xbow' = X strzela bez końca, a trójkąt to słaby sztylet; 'wand' = X pocisk, kwadrat i trójkąt to czary żywiołu elem.
 // Kto walczy bronią białą, strzela trójkątem i ma na to tylko kilka strzał.
@@ -603,7 +609,8 @@ function startGame() { // z bramy miasta: drużyna staje na mapie wyprawy przy t
 function goToMap(n, center) { // center: na środku krainy, przy zabudowaniach
   if (STAGES[n].talk) { backToTavern(); return; }
   waveState = 'travel'; travelT = 0; travelBuilt = false; travelHold = 0; travelWalk = false;
-  if (center || travelLand() !== n) { travelSel = travelFrom = n; travelPos = 0; } // po walce drużyna stoi tam, gdzie weszła do krainy
+  if (STAGES[n].wide) { if (travelLand() !== n) { var ws = wideSpot(n); travelFrom = ws[0]; travelSel = ws[1]; travelPos = ws[2]; } }
+  else if (center || travelLand() !== n) { travelSel = travelFrom = n; travelPos = 0; } // po walce drużyna stoi tam, gdzie weszła do krainy
   travelGo = false; travelWant = false; travelOutT = 0; travelDir = Math.PI / 2;
 }
 function leaveStage() { // przerwanie krainy albo przegrana: z powrotem na mapę
@@ -622,13 +629,13 @@ function enterStage(n) { // buduje krainę n i ustawia w niej drużynę
   if (castle) makeGuards();
 }
 function beginStage() { // wrogowie ruszają
-  tut = land.tutorial ? makeTut() : null;
+  tut = land.tutorial && done[STAGES[wave].key] === undefined ? makeTut() : null; // po szkoleniu na Łąkach są zwykłe walki
   spawnQueue = tut ? [] : buildWave(wave);
-  waveState = 'intro';
+  waveState = visiting() ? 'fight' : 'intro';
   waveTimer = 2.0;
   spawnTimer = 0;
   bossT = rand(8, 11);
-  king = (land.king && !isBoss(wave)) || chase ? makeKing() : null;
+  king = (land.king && !isBoss(wave)) || chase ? makeKing() : land.siege ? makeNest() : null;
   if (chase) { king.x = ARENA.x1 - 190; king.y = (ARENA.y0 + ARENA.y1) / 2; } // król jedzie na czele
   ship = land.ship ? makeShip() : null;
   town = land.town && !castle ? makeTown(spawnQueue) : null;
@@ -638,6 +645,8 @@ function beginStage() { // wrogowie ruszają
   else if (town) showBanner(land.mine ? 'KOBOLDY W KOPALNI!' : land.port ? 'BANDYCI W PORCIE!' : 'BANDYCI W MIEŚCIE!', land.name, land.mine ? 'Przeszukajcie korytarze i pokonajcie wszystkie bandy!' : 'Chodźcie po uliczkach i pokonajcie wszystkie bandy!');
   else if (ship && !ship.deep) showBanner('MORSKIE SZCZURY!', land.name, 'Brońcie masztu! Do łodzi strzelajcie albo bijcie przez burtę.');
   else if (chase) showBanner('POŚCIG!', 'Wiwerna goni króla!', 'Omijajcie przeszkody i atakujcie, gdy wyląduje!');
+  else if (visiting()) showBanner('WITAJCIE!', land.name, 'Dziś jest tu spokojnie. Na mapę wychodzi się drogą po lewej.');
+  else if (land.siege) showBanner('OBLĘŻENIE!', land.name, 'Hieny i knury szturmują zamek na skale! Brońcie go razem z orlimi strażnikami.');
   else if (king) showBanner('OBRONA KRÓLA!', land.name, 'Król nie ma broni — chrońcie go przed potworami!');
   else if (cart) showBanner('W DROGĘ!', land.name, 'Wsiadajcie na wóz — wtedy jedzie szybciej!');
   else if (land.battle) showBanner('BITWA!', land.name, 'Każdy prowadzi 3 legionistów. Swoich rannych podnosicie sami!');
@@ -645,6 +654,7 @@ function beginStage() { // wrogowie ruszają
   else if (village) showBanner('POŻAR!', land.name, 'Wejdźcie do płonących domów i wynieście myszki na łąkę!');
   else if (isCastle(wave)) showBanner('OBRONA ZAMKU!', land.name, 'Zbierzcie żołnierzy z dziedzińca (kwadrat) i ustawcie ich na murach!');
   else if (quest) showBanner(QK().start[0], land.name, QK().start[1]);
+  else if (hamlet && land.settle) showBanner('NAJAZD!', land.name, SETTLERS[land.settle].by + ' porywają mieszkańców! Uderzcie porywacza, a wypuści jeńca.');
   else if (hamlet) showBanner('PORYWACZE!', land.name, 'Hieny chcą wywlec chomiki z wioski! Uderzcie porywacza, a wypuści chomika.');
   else if (isBoss(wave)) showBanner('BOSS!', land.name, BOSS_NAMES[bossTypeFor(wave)] + ' nadchodzi!');
   else showBanner(land.name.toUpperCase(), DIFF[diff].name, land.tip);
@@ -723,7 +733,7 @@ function updateTut(dt) {
 }
 // Mapa wyprawy: miejscowości i krainy łączą drogi. Drużyna stoi albo przy miejscu travelFrom (wtedy travelSel === travelFrom),
 // albo na drodze z travelFrom do travelSel, travelPos jednostek mapy od początku. Idzie tylko, gdy ktoś trzyma kierunek.
-var MAP_SPEED = 95, TOWN_R = 40; // TOWN_R: tak blisko miasteczka X otwiera jego bramę, dalej jest już sąsiednia kraina
+var MAP_SPEED = 95, TOWN_R = 40; // TOWN_R: tak blisko lokacji X zaczyna jej misję (albo otwiera bramę miasta), dalej jest już kraina dookoła
 function mapNeighbor(n, mx, my) { // numer miejsca połączonego drogą z n, najbliżej kierunku (mx, my), albo 0
   var bestN = 0, bd = 0.55, m = Math.sqrt(mx * mx + my * my) || 1, L = stageLinks(n);
   for (var i = 0; i < L.length; i++) {
@@ -743,26 +753,32 @@ function roadPoint(a, b, d) { // miejsce d jednostek od a na krętej drodze do b
   return { x: A.x + (B.x - A.x) * t - (B.y - A.y) / len * off, y: A.y + (B.y - A.y) * t + (B.x - A.x) / len * off };
 }
 function travelPoint() { return roadPoint(travelFrom, travelSel, travelPos); }
-// Podział mapy na krainy: do której należy punkt. Miasteczko zajmuje tylko małe koło, resztę dzielą krainy z walką (każdy bierze to, co ma najbliżej).
+// Podział mapy: przy zabudowaniach lokacji (koło TOWN_R) jest ta lokacja, wszędzie indziej kraina. Każdy punkt należy do krainy najbliższego miejsca.
 function regionAt(x, y) {
-  var i, s, d, best = 0, bd = 1e9;
-  for (i = 1; i < STAGES.length; i++) if (STAGES[i].L.home && dist2(x, y, STAGES[i].x, STAGES[i].y) < TOWN_R * TOWN_R) return i;
+  var i, s, d, best = 0, bd = TOWN_R * TOWN_R;
+  for (i = 1; i < STAGES.length; i++) if (STAGES[i].in) { d = dist2(x, y, STAGES[i].x, STAGES[i].y); if (d < bd) { bd = d; best = i; } }
+  if (best) return best;
   var wx = x + Math.sin(y * 0.045) * 9 + Math.sin(y * 0.11 + 2) * 4, wy = y + Math.sin(x * 0.05 + 1) * 9 + Math.sin(x * 0.12) * 4; // faliste granice
-  for (i = 1; i < STAGES.length; i++) {
+  for (i = 1, bd = 1e9; i < STAGES.length; i++) {
     s = STAGES[i];
-    if (s.L.home || s.talk) continue;
+    if (s.talk) continue;
     d = dist2(wx, wy, s.x, s.y);
+    if (s.area) for (var a = 0; a < s.area.length; a++) d = Math.min(d, dist2(wx, wy, s.area[a][0], s.area[a][1]));
     if (d < bd) { bd = d; best = i; }
   }
-  return best;
+  return rootOf(best);
 }
 function travelLand() { var p = travelPoint(); return regionAt(p.x, p.y); } // kraina, w której stoi drużyna
 var CROSS_R = 45; // tak daleko od skrzyżowania można już skręcić (albo jeszcze, gdy się je minęło)
 function crossTurn(len, c, mx, my) { // drużyna sama dochodzi do bliskiego skrzyżowania, jeśli inna droga pasuje do kierunku lepiej: 1 = do przodu, -1 = z powrotem, 0 = nie ma po co
-  var ahead = travelPos > len / 2, at = ahead ? travelSel : travelFrom, nb;
-  if ((ahead ? len - travelPos : travelPos) > CROSS_R) return 0;
-  nb = mapNeighbor(at, mx, my);
-  return nb && nb !== (ahead ? travelFrom : travelSel) && roadDot(at, nb, mx, my) > c ? (ahead ? 1 : -1) : 0;
+  var near = travelPos > len / 2 ? 1 : -1, k, e, at, nb;
+  for (k = 0; k < 2; k++) { // najpierw bliższy koniec drogi; na krótkiej drodze w zasięgu są oba
+    e = k ? -near : near; at = e > 0 ? travelSel : travelFrom;
+    if ((e > 0 ? len - travelPos : travelPos) > CROSS_R) continue;
+    nb = mapNeighbor(at, mx, my);
+    if (nb && nb !== (e > 0 ? travelFrom : travelSel) && roadDot(at, nb, mx, my) > c) return e;
+  }
+  return 0;
 }
 function walkMap(d, mx, my) { // przejście o d jednostek w stronę (mx, my); false = nie ma tam drogi
   if (travelFrom === travelSel) {
@@ -821,7 +837,7 @@ var ICE_POOL = [['penguin', 4.2], ['lemming', 2], ['reindeer', 1.4], ['polarbear
 // Wrogów jest tyle razy więcej, ilu jest graczy (boss zawsze jeden)
 function buildWave(n) { return scaleQueue(buildWaveBase(n), DIFF[diff].n * Math.max(1, players.length)); }
 // Żołnierze bossów: kilku na początku walki, a potem co jakiś czas przychodzą posiłki
-var BOSS_SOLDIERS = { boss: ['grey', 'blue', 'yellow'], archgull: ['gull', 'xbow', 'flamingo'], basilisk: ['mosquito', 'spider', 'dragonfly'], warthog: ['pig', 'boar', 'spearpig'], serpent: ['gecko', 'snake', 'snakebow'], icedragon: ['penguin', 'lemming', 'reindeer'], wyvern: ['grey', 'blue'], titan: ['kobold', 'golem', 'kobold'], kraken: [] }; // żołnierzami Krakena są jego macki
+var BOSS_SOLDIERS = { boss: ['grey', 'blue', 'yellow'], archgull: ['gull', 'xbow', 'flamingo'], basilisk: ['mosquito', 'spider', 'dragonfly'], warthog: ['pig', 'boar', 'spearpig'], serpent: ['gecko', 'snake', 'snakebow'], icedragon: ['penguin', 'lemming', 'reindeer'], wyvern: ['grey', 'blue'], titan: ['kobold', 'golem', 'kobold'], bonedragon: ['skeleton', 'bonebow', 'zombie'], kraken: [] }; // żołnierzami Krakena są jego macki
 var bossT = 0; // za ile sekund następne posiłki
 function updateBossSoldiers(dt) {
   var b = null, n = 0, i;
@@ -882,6 +898,23 @@ function buildWaveBase(n) {
     for (i = 0; i < 18 + pw * 3; i++) q.push(pickWeighted([['wolf', 3], ['opossum', 2.6], ['toad', 2]]));
     return q;
   }
+  if (L.undead) { // Dolina Kurhanów i Cmentarzysko
+    for (i = 0; i < (L.horde ? 14 : 6) + pw * 1.5; i++) q.push(pickWeighted(L.horde ? [['zombie', 4], ['skeleton', 3], ['bonebow', 1]] : [['skeleton', 4], ['bonebow', 1.6], ['zombie', 1.8]]));
+    return q;
+  }
+  if (L.besiegers) { // Egalia: hieny i knury razem
+    for (i = 0; i < (L.siege ? 24 : 5) + pw * 1.6; i++) { k = pickWeighted([['grey', 2.2], ['blue', 2.6], ['yellow', 1], ['red', 0.5], ['boar', 3], ['spearpig', 1.2], ['tusker', 0.5]]); q.push(k); if (k === 'grey') q.push(k); }
+    return q;
+  }
+  if (L.settle && !raidOn(n)) return q; // spokojna wioska
+  if (L.raiders) { // bandyci na Książęcym Wybrzeżu
+    for (i = 0; i < 5 + pw * 1.2; i++) q.push(pickWeighted([['wolf', 2], ['opossum', 3], ['toad', 2]]));
+    return q;
+  }
+  if (L.kobolds) { // Kretonia: koboldy i głazaki
+    for (i = 0; i < 6 + pw * 1.6; i++) q.push(pickWeighted([['kobold', 5], ['golem', 1]]));
+    return q;
+  }
   var count = 2 + pw * 2;
   if (L.battle) count = (20 + pw) * 2; // bitwa: bardzo dużo wrogów
   if (L.calm) count = Math.ceil(count * 0.7); // Złota Dolina: spokojniej
@@ -890,6 +923,7 @@ function buildWaveBase(n) {
     if (pw >= 2) pool.push(['yellow', 1.5]);
     if (pw >= 5) pool.push(['red', 0.6 + pw * 0.05]);
     var t = pickWeighted(pool);
+    if (L.settle && SETTLERS[L.settle].foes) { for (k = 0; k < (t === 'grey' ? 2 : 1); k++) q.push(SETTLERS[L.settle].foes[t]); continue; }
     if (L.ice) { q.push(pickWeighted(ICE_POOL)); continue; }
     if (L.ratband) { for (k = 0; k < (t === 'grey' ? 3 : 1); k++) q.push(RATS_OF[t]); continue; } // złodziejaszki w stadach
     if (L.shooters && Math.random() < 0.15) { q.push('snakebow'); continue; } // w wąwozie: kilku strzelców za murkami
@@ -904,7 +938,7 @@ function buildWaveBase(n) {
   return q;
 }
 
-// Bandyci w miastach (Napad na Jeleniowo i Port w Cezarei) są groźniejsi niż ci z pociągu: wilk bije za 2 serca, opos biega i rzuca nożami, ropucha z bliska walczy szpadą
+// Bandyci w miastach (Jeleniowo i Port w Cezarei) są groźniejsi niż ci z pociągu: wilk bije za 2 serca, opos biega i rzuca nożami, ropucha z bliska walczy szpadą
 var TOUGH = { wolf: { hp: 8, dmg: 2, speed: 94 }, opossum: { hp: 3, dmg: 1, speed: 165 }, toad: { hp: 5, dmg: 1, speed: 78 } };
 function banditStep(e, tgt, d, ux, uy, ta, dt) { // noże oposa i szpada ropuchy; null: zwykłe zachowanie
   var opos = e.type === 'opossum';
@@ -949,8 +983,8 @@ function makeEnemy(type, x, y) {
     hits: {}, spawnT: 0.3, atkN: 0, dead: false, contact: d.contact, face: rand(0, Math.PI * 2),
     hasSpear: (d.ai || type) === 'grey', cover: null, blockT: 0, slideDir: 1, fly: !!d.fly, diveHit: [], orbit: Math.random() < 0.5 ? -1 : 1, awake: true
   };
-  if (type === 'yellow' || type === 'xbow' || type === 'snakebow' || type === 'ratarcher') en.cover = pickCover();
-  en.huntKing = !!king && !chase && Math.random() < 0.3; // część potworów poluje na króla
+  if (type === 'yellow' || type === 'xbow' || type === 'snakebow' || type === 'bonebow' || type === 'ratarcher') en.cover = pickCover();
+  en.huntKing = !!king && !chase && Math.random() < (king.nest ? 0.5 : 0.3); // część potworów poluje na króla
   en.huntCart = !!cart && Math.random() < 0.35; // część napada na wóz i konie
   return en;
 }
@@ -964,7 +998,7 @@ function spawnPoint() {
     var side = Math.floor(Math.random() * 4);
     if (side === 1 && sea) side = 0; // na wybrzeżu nie wychodzą z morza
     if (chase) { x = ARENA.x0 + 18; y = rand(ARENA.y0 + 30, ARENA.y1 - 30); } // w pościgu dobiegają z tyłu
-    else if (cart || land.battle || village) { // z przodu (z prawej), z góry i z dołu; na drodze rzadko z tyłu
+    else if (cart || (land.battle && !land.siege) || village) { // z przodu (z prawej), z góry i z dołu; na drodze rzadko z tyłu
       var cr = Math.random();
       if (cr < 0.5) { x = ARENA.x1 - 18; y = rand(ARENA.y0 + 30, ARENA.y1 - 30); }
       else if (cr < (cart ? 0.85 : 1)) { x = rand(W / 2, ARENA.x1 - 30); y = Math.random() < 0.5 ? ARENA.y0 + 18 : ARENA.y1 - 18; }
@@ -977,6 +1011,7 @@ function spawnPoint() {
       if (side < 2) { x = rand(CASTLE.x0 - 100, CASTLE.x1 + 100); y = side ? ARENA.y1 - 24 : ARENA.y0 + 24; }
       else { x = side === 2 ? ARENA.x0 + 24 : ARENA.x1 - 24; y = rand(CASTLE.y0, CASTLE.y1); }
     }
+    else if (land.graves && tries < 18) { var gr = pick(obstacles.filter(function (o) { return o.kind === 'grave'; })); x = gr.x; y = gr.y + 40; } // spod nagrobka
     else if (side === 0) { x = rand(ARENA.x0 + 20, ARENA.x1 - 20); y = ARENA.y0 + 18; }
     else if (side === 1) { x = rand(ARENA.x0 + 20, ARENA.x1 - 20); y = ARENA.y1 - 18; }
     else if (side === 2) { x = ARENA.x0 + 18; y = rand(ARENA.y0 + 20, ARENA.y1 - 20); }
@@ -1387,6 +1422,7 @@ function damageEnemy(e, dmg, fx, fy, kb, p) {
     e.blockFx = 0.25; burst((e.x + fx) / 2, (e.y + fy) / 2, 6, '#ffe58a', 130); addText(e.x, e.y - e.r - 14, 'BLOK', '#ffe066', 13); SND.block();
     return;
   }
+  if (e.mode === 'heap') { burst((e.x + fx) / 2, (e.y + fy) / 2, 5, '#efe8d0', 130); SND.block(); return; } // rozsypany Kościany Smok
   if (p && p.gear) dmg *= heroPower(); // doświadczenie drużyny
   e.hp -= dmg; if (e.hp < 0.001) e.hp = Math.min(0, e.hp);
   e.flash = 0.12;
@@ -1757,6 +1793,10 @@ function makeKing() {
     kx: 0, ky: 0, face: Math.PI / 2, walk: 0, hurtT: 0, panic: 0, cryT: 0, ammo: 99, score: 0, kills: 0, revive: 0,
     col: { main: '#c0392b', light: '#ffd34d' }, hero: { shield: false, top: 30 } };
 }
+var NEST_HP = 40;
+function makeNest() { // zamek Skalne Gniazdo: stoi w miejscu; reszta jak u króla (wrogowie na nie polują, a gdy padnie, koniec gry)
+  var k = makeKing(); k.nest = true; k.x = (ARENA.x0 + ARENA.x1) / 2; k.y = (ARENA.y0 + ARENA.y1) / 2 + 20; k.r = 46; k.hp = k.maxhp = NEST_HP; return k;
+}
 function hurtKing(k, dmg, fx, fy) {
   if (k.down || k.inv > 0) return;
   k.hp -= 1; // król traci najwyżej jedno serce na raz
@@ -1764,12 +1804,13 @@ function hurtKing(k, dmg, fx, fy) {
   var a = Math.atan2(k.y - fy, k.x - fx);
   k.kx = Math.cos(a) * 240; k.ky = Math.sin(a) * 240;
   burst(k.x, k.y, 10, '#f7c948', 160);
-  addText(k.x, k.y - 44, 'AUĆ!', '#ffd34d', 16);
+  if (k.nest) { k.kx = k.ky = 0; k.inv = 1; }
+  addText(k.x, k.y - 44, k.nest ? 'MUR PĘKA!' : 'AUĆ!', '#ffd34d', 16);
   fxShake(5);
   SND.hurt();
   if (k.hp <= 0) {
     k.hp = 0; k.down = true; kingLost = true;
-    addText(k.x, k.y - 44, 'KRÓL POKONANY!', '#ff6b6b', 22);
+    addText(k.x, k.y - 44, k.nest ? 'ZAMEK ZDOBYTY!' : 'KRÓL POKONANY!', '#ff6b6b', 22);
     for (var i = 0; i < players.length; i++) { players[i].down = true; players[i].hp = 0; }
   }
 }
@@ -1777,6 +1818,10 @@ function updateKing(dt) {
   var k = king, i;
   k.inv = Math.max(0, k.inv - dt); k.hurtT = Math.max(0, k.hurtT - dt);
   if (k.down) return;
+  if (k.nest) { // przez mury zamku nikt nie przejdzie
+    for (i = 0; i < players.length + allies.length; i++) { var np = i < players.length ? players[i] : allies[i - players.length], nx = np.x - k.x, ny = np.y - k.y, nd = Math.sqrt(nx * nx + ny * ny) || 1; if (nd < k.r + np.r - 4) { np.x = k.x + nx / nd * (k.r + np.r - 4); np.y = k.y + ny / nd * (k.r + np.r - 4); } }
+    k.walk += dt; return;
+  }
   var vx = 0, vy = 0, danger = 0;
   for (i = 0; i < enemies.length; i++) { // ucieka od potworów (najmocniej od najbliższych)
     var e = enemies[i];
@@ -1816,7 +1861,7 @@ function updateKing(dt) {
   k.cryT -= dt;
   if (k.panic > 0.6 && k.cryT <= 0) { k.cryT = rand(2.5, 4); addText(k.x, k.y - 50, Math.random() < 0.5 ? 'RATUNKU!' : 'STRAŻ!', '#ffe9a0', 15); }
 }
-// --- Droga na Zagórzu: wóz zaprzężony w dwa konie. Jedzie, gdy ktoś na nim stoi.
+// --- Zagórski Las: wóz zaprzężony w dwa konie. Jedzie, gdy ktoś na nim stoi.
 // Wóz zostaje na środku ekranu, a las, wrogowie i wszystko na ziemi przesuwa się w lewo.
 var cart = null, cartLost = '';
 var ROAD_Y = 300, ROAD_HW = 52, CART_SPEED = 72, CART_SLOW = 24, CART_GOAL = 4300;
@@ -1831,8 +1876,31 @@ function hamsterSpot() { // wolne miejsce w środku wioski
   for (var t = 0; t < 30; t++) { x = rand(ARENA.x0 + 200, ARENA.x1 - 190); y = rand(ARENA.y0 + 130, ARENA.y1 - 115); if (!blockedAt(x, y, 14)) break; }
   return [x, y];
 }
+// Małe wioski: k = gatunek w drawFolk, who/whom = napisy, foes = kto napada (bez foes: hieny), by = nazwa napastników
+var SETTLERS = {
+  pigs: { k: 21, who: 'ŚWINKI', whom: 'świnek', by: 'Hieny', say: ['Chrum! Witajcie!', 'My jesteśmy te dobre świnki!', 'Upiekłam szarlotkę!', 'Błoto dziś pierwsza klasa!', 'Rzeczka szumi, chrum.'] },
+  starlings: { k: 14, who: 'SZPAKI', whom: 'szpaków', by: 'Szczurzy Bandyci', foes: RATS_OF, say: ['Fiu, fiu, fiu!', 'Posłuchajcie, jak śpiewam!', 'Kto zjadł moje czereśnie?', 'Witajcie w Szpakowie!', 'Próba chóru o ósmej!'] },
+  goodrats: { k: 22, who: 'DOBRE SZCZURY', whom: 'szczurów', by: 'Świnie i knury', foes: { grey: 'pig', blue: 'spearpig', yellow: 'boar', red: 'tusker' }, say: ['Ser dla gości!', 'Nie każdy szczur to bandyta!', 'Zbieramy tylko grzyby.', 'Witajcie w Leśnowie!', 'Cicho tu i spokojnie.'] },
+  goldies: { k: 23, who: 'ZŁOTE PSY', whom: 'psów', by: 'Pustynna banda', foes: DESERT_OF, say: ['Hau! Dzień dobry!', 'Rzucisz patyk?', 'Tu wszystko jest złote!', 'Jabłka już dojrzały!', 'Pilnuję sadu. Hau!'] }
+};
+// Najazdy: co jakiś czas na małą wioskę ktoś napada. Trwa to kilka minut i widać to na mapie (pinezka). raids: [{ n: numer wioski, t: ile jeszcze trwa, max }]
+var raids = [], raidT = 12, RAID_TIME = 260, RAID_MAX = 2;
+function raidOn(n) { for (var i = 0; i < raids.length; i++) if (raids[i].n === n) return raids[i]; return null; }
+function raidNews() { for (var i = 0; i < raids.length; i++) if (raids[i].max - raids[i].t < 7) return raids[i]; return null; } // świeży najazd: napis na mapie
+function startRaid(n) { if (!raidOn(n)) raids.push({ n: n, t: RAID_TIME, max: RAID_TIME }); }
+function updateRaids(dt) {
+  var i, busy = waveState !== 'travel' ? wave : 0, free = [];
+  for (i = raids.length - 1; i >= 0; i--) if (raids[i].n !== busy) { raids[i].t -= dt; if (raids[i].t <= 0) raids.splice(i, 1); } // broniona wioska poczeka
+  raidT -= dt;
+  if (raidT > 0 || waveState !== 'travel' || travelGo) return; // nowy najazd ogłasza się na mapie
+  raidT = rand(70, 130);
+  if (raids.length >= RAID_MAX) return;
+  for (i = 1; i < STAGES.length; i++) if (STAGES[i].L.settle && !raidOn(i)) free.push(i);
+  startRaid(pick(free)); SND.screech();
+}
+function visiting() { return !!hamlet && hamlet.calm; } // wioska bez najazdu: same rozmowy
 function makeHamlet() {
-  var v = { folk: [], total: HAMSTERS, lost: 0, max: HAMSTERS / 2 };
+  var v = { folk: [], total: HAMSTERS, lost: 0, max: HAMSTERS / 2, calm: !!land.settle && !raidOn(landNo), outT: 0 };
   for (var i = 0; i < HAMSTERS; i++) {
     var s = hamsterSpot();
     v.folk.push({ id: i + 1, x: s[0], y: s[1], r: i % 4 === 3 ? 7 : 9, kid: i % 4 === 3, v: i, face: 1, walk: 0, tx: s[0], ty: s[1], wait: rand(0, 2), by: 0, byHp: 0, safeT: 0, say: '', sayT: 0 });
@@ -1899,6 +1967,11 @@ function freeHamster(h, e) {
 }
 function updateHamlet(dt) {
   var v = hamlet, i, j, h, e, dx, dy, d;
+  if (v.calm && waveState === 'fight') { // odwiedziny: wyjście drogą po lewej
+    for (i = 0, j = false; i < players.length; i++) if (players[i].x < ARENA.x0 + players[i].r + 8) j = true;
+    v.outT = j ? v.outT + dt : 0;
+    if (v.outT > 0.35) { goToMap(wave); return; }
+  }
   for (i = v.folk.length - 1; i >= 0; i--) {
     h = v.folk[i];
     h.safeT = Math.max(0, h.safeT - dt); h.sayT = Math.max(0, h.sayT - dt);
@@ -1931,7 +2004,7 @@ function updateHamlet(dt) {
     if (scare) { // ucieka przed hieną, ale wolniej od niej
       dx = h.x - scare.x; dy = h.y - scare.y; d = Math.sqrt(dx * dx + dy * dy) || 1;
       dx = dx / d + ((ARENA.x0 + ARENA.x1) / 2 - h.x) / 600; dy = dy / d + ((ARENA.y0 + ARENA.y1) / 2 - h.y) / 300; h.wait = 0; h.tx = h.x; h.ty = h.y;
-    } else if (h.wait > 0) { h.wait -= dt; if (!h.say && Math.random() < dt * 0.09) { h.say = HAMSTER_SAY[Math.floor(Math.random() * HAMSTER_SAY.length)]; h.sayT = 2.2; } continue; }
+    } else if (h.wait > 0) { h.wait -= dt; if (!h.say && Math.random() < dt * 0.09) { h.say = pick(land.settle ? SETTLERS[land.settle].say : HAMSTER_SAY); h.sayT = 2.2; } continue; }
     else {
       dx = h.tx - h.x; dy = h.ty - h.y; h.goT = (h.goT || 0) - dt;
       if (dx * dx + dy * dy < 100 || h.goT <= 0) { var sp = hamsterSpot(); h.tx = sp[0]; h.ty = sp[1]; h.goT = 6; h.wait = rand(0.5, 2.5); continue; }
@@ -2508,7 +2581,7 @@ function randomPig() {
 // Każdy bohater ma swoich trzech (owner = slot gracza): idą za nim i tylko on może ich podnieść.
 var allies = [], ALLY_HP = 10, SQUAD = [{ x: -40, y: -34 }, { x: -40, y: 34 }, { x: 44, y: 0 }], SQUAD_GUARD = 210, SQUAD_LEASH = 260;
 function makeLegionary(x, y, p, k) {
-  return { id: nextId++, owner: p.slot, k: k, ally: true, npc: true, x: x, y: y, hx: x, hy: y, r: 14, hp: ALLY_HP, maxhp: ALLY_HP, inv: 0.5, dashT: 0, spT: 0, down: false,
+  return { id: nextId++, eagle: !!land.siege, owner: p.slot, k: k, ally: true, npc: true, x: x, y: y, hx: x, hy: y, r: 14, hp: ALLY_HP, maxhp: ALLY_HP, inv: 0.5, dashT: 0, spT: 0, down: false,
     kx: 0, ky: 0, face: 0, walk: 0, atkT: 0, cd: rand(0.3, 1.2), hurtT: 0, revive: 0, ammo: 99, score: 0, kills: 0, stoneT: 0, t: rand(0, 5),
     col: { main: '#c0392b', light: '#ffb36b' }, hero: { shield: true, top: 30 } };
 }
@@ -2582,7 +2655,7 @@ function updateAllies(dt) {
 function squadUp(slot) { var n = 0; for (var i = 0; i < allies.length; i++) if (allies[i].owner === slot && !allies[i].down) n++; return n; }
 
 // ---------------------------------------------------------------------------
-// Napad na Jeleniowo: miasto większe niż ekran. Dwie ulice krzyżują się na środku, wzdłuż nich stoją kamieniczki,
+// Jeleniowo: miasto większe niż ekran. Dwie ulice krzyżują się na środku, wzdłuż nich stoją kamieniczki,
 // za nimi są podwórka (wchodzi się bramami między domami), a prawa dolna ćwiartka to park otoczony domami.
 // ---------------------------------------------------------------------------
 var TOWN = {
@@ -2704,6 +2777,26 @@ var KUMAKI = makeCity({ // Kumaki: azteckie miasteczko żab, traszek, aksolotli 
   boxes: [[60, 90, 200, 185], [260, 90, 410, 185], [470, 90, 620, 185], [700, 90, 840, 185], [910, 90, 1060, 185], [1110, 90, 1250, 185], [60, 650, 220, 750], [300, 660, 450, 760], [80, 800, 230, 890], [350, 805, 500, 890], [600, 805, 760, 890], [1060, 800, 1220, 890]],
   trees: [[440, 330], [455, 410], [800, 330], [1255, 250], [80, 340], [560, 840], [840, 850], [960, 850], [1230, 700], [1260, 780], [255, 690]],
   props: [{ kind: 'fountain', x: 700, y: 640, r: 36 }, { kind: 'mushroom', x: 440, y: 240, r: 14, v: 0.3 }, { kind: 'mushroom', x: 860, y: 260, r: 16, v: 0.7 }, { kind: 'mushroom', x: 500, y: 700, r: 14, v: 0.5 }, { kind: 'lamp', x: 440, y: 590, r: 7 }, { kind: 'lamp', x: 880, y: 590, r: 7 }, { kind: 'lamp', x: 110, y: 590, r: 7 }, { kind: 'barrel', x: 376, y: 414, r: 12, v: 0.4 }]
+});
+var CEZAREA = makeCity({ // Cezarea: książęce miasto nad zimnym morzem, białe kamienice pod łupkowymi dachami, sosny i książęcy staw
+  theme: 'coast', w: 1400, h: 960, cy: 500, hw: 78, plaza: { x: 640, y: 650, r: 138 }, spawn: { x: 640, y: 480 },
+  shops: [{ id: 'wpn', name: 'KUŹNIA', x: 260, y: 402 }, { id: 'mag', name: 'LATARNIA', x: 600, y: 402 }, { id: 'fit', name: 'KRAWIEC', x: 930, y: 402 }, { id: 'hero', name: 'KARCZMA', x: 1190, y: 402 }],
+  heroes: [2, 7], wpns: [1, 2, 9, 21], mags: [14, 15], fits: [10, 29, 30], folk: [[19, 8, 6], [0, 2, 1], [8, 2, 1]],
+  say: ['Witajcie w Cezarei!', 'Zimne morze, gorąca zupa rybna!', 'Książę płynie dziś na połów.', 'Czuć sosny i sól, prawda?', 'Wydra pływa szybciej niż łódka.', 'Latarnia świeci nawet w burzę.', 'Uwaga na oposy z portu!'],
+  pond: { x: 1090, y: 745, rx: 180, ry: 72 }, tree: 'pine',
+  boxes: [[60, 90, 200, 185], [260, 90, 410, 185], [470, 90, 620, 185], [700, 90, 850, 185], [920, 90, 1070, 185], [1150, 90, 1300, 185], [60, 640, 210, 740], [280, 660, 430, 760], [70, 800, 220, 895], [300, 815, 450, 905], [540, 830, 700, 920]],
+  trees: [[430, 320], [445, 405], [770, 320], [1065, 330], [1320, 260], [90, 330], [100, 405], [480, 690], [500, 790], [790, 850], [1330, 610], [1340, 880], [250, 700]],
+  props: [{ kind: 'fountain', x: 640, y: 650, r: 36 }, { kind: 'lamp', x: 420, y: 592, r: 7 }, { kind: 'lamp', x: 840, y: 592, r: 7 }, { kind: 'lamp', x: 110, y: 592, r: 7 }, { kind: 'barrel', x: 1290, y: 415, r: 12, v: 0.4 }, { kind: 'barrel', x: 830, y: 660, r: 12, v: 0.7 }]
+});
+var GOLCOWKA = makeCity({ // Golcówka: port golców w Kretonii, kolorowe domki z desek na palach, sieci i kutry
+  theme: 'golc', w: 1360, h: 940, cy: 500, hw: 76, plaza: { x: 580, y: 645, r: 132 }, spawn: { x: 600, y: 480 },
+  shops: [{ id: 'wpn', name: 'KUŹNIA', x: 260, y: 402 }, { id: 'mag', name: 'KAPLICA', x: 590, y: 402 }, { id: 'fit', name: 'KRAWIEC', x: 910, y: 402 }, { id: 'hero', name: 'KARCZMA', x: 1150, y: 402 }],
+  heroes: [6, 13], wpns: [24, 20, 6, 5], mags: [16, 13], fits: [1, 31, 32], folk: [[20, 9, 7], [3, 2, 1]],
+  say: ['Golce górą!', 'Futro? A po co mi futro?', 'Dziś same śledzie. Pycha!', 'Uważaj na sieci, bo się zaplączesz.', 'Zimno? Zakładam drugi szalik.', 'Mój kuter nazywa się Ząbek.', 'Kret książę, a morze nasze!'],
+  pond: { x: 1040, y: 740, rx: 240, ry: 92 }, tree: 'pine', harbor: true,
+  boxes: [[60, 90, 200, 185], [260, 90, 400, 185], [460, 90, 600, 185], [670, 90, 810, 185], [880, 90, 1020, 185], [1100, 90, 1240, 185], [60, 640, 200, 740], [260, 655, 400, 755], [70, 800, 210, 890], [290, 810, 430, 895], [500, 815, 650, 900]],
+  trees: [[425, 320], [435, 405], [750, 320], [760, 405], [1290, 260], [90, 330], [720, 850], [1300, 620], [1310, 860]],
+  props: [{ kind: 'nets', x: 580, y: 645, r: 26 }, { kind: 'lamp', x: 390, y: 588, r: 7 }, { kind: 'lamp', x: 780, y: 588, r: 7 }, { kind: 'lamp', x: 110, y: 588, r: 7 }, { kind: 'barrel', x: 770, y: 660, r: 12, v: 0.2 }, { kind: 'barrel', x: 1255, y: 415, r: 12, v: 0.7 }, { kind: 'nets', x: 470, y: 760, r: 20 }]
 });
 var CITY = HOME; // miasto, w którym stoi drużyna: ustawia je setLand (u gościa setSyncState)
 // ---------------------------------------------------------------------------
@@ -3179,6 +3272,57 @@ function dragonLanding(e) { // miejsce lądowania: drugi koniec planszy, nie na 
   } while (++tr < 30 && blockedAt(x, y, 26));
   e.lx = x; e.ly = y; e.sx = e.x; e.sy = e.y;
 }
+// Kościany Smok: wachlarz kości, ogon dookoła, zielony ogień spod nóg; w połowie życia rozsypuje się i składa na nowo
+var BONE_TAIL = 92;
+function updateBoneDragon(e, tgt, d, ux, uy, ta, dt) { // zwraca prędkość chodzenia
+  var out = [0, 0], i, n, a;
+  if (e.mode === 'heap') { // sterta kości: nie bije i nie można jej zranić
+    e.kx = e.ky = 0; e.modeT -= dt;
+    if (e.modeT <= 0) { e.mode = 'rest'; e.modeT = 0.6; e.cd = 0.8; SND.roar(); fxShake(8); burst(e.x, e.y, 30, '#efe8d0', 260, 5); }
+    return out;
+  }
+  if (!e.broke && e.hp < e.maxhp / 2) {
+    e.broke = true; e.mode = 'heap'; e.modeT = 3.2; SND.slam(); fxShake(12); burst(e.x, e.y, 40, '#efe8d0', 320, 6); shout(e, 1);
+    for (i = 0; i < 2 + players.length; i++) { a = i / (2 + players.length) * Math.PI * 2; questSpawn('skeleton', e.x + Math.cos(a) * 95, e.y + Math.sin(a) * 75); }
+    return out;
+  }
+  if (e.mode === 'walk') {
+    turnTo(e, ta, dt, 3.5);
+    if (d > 110) out = [ux * e.speed, uy * e.speed];
+    e.cd -= dt;
+    if (e.cd <= 0) {
+      e.atkN++; e.atk = d < BONE_TAIL + 45 ? 'tail' : e.atkN % 2 ? 'bones' : 'fire';
+      e.mode = 'wind'; e.modeT = e.atk === 'tail' ? 0.75 : 0.65; SND.roar();
+    }
+  } else if (e.mode === 'wind') {
+    if (e.modeT > 0.2) turnTo(e, ta, dt, 5);
+    e.modeT -= dt;
+    if (e.modeT <= 0) {
+      if (e.atk === 'tail') { // obrót: ogon trafia wszystkich dookoła
+        e.tailT = 0.35; SND.slam(); fxShake(6);
+        for (i = 0; i < players.length; i++) if (!players[i].down && dist2(e.x, e.y, players[i].x, players[i].y) < (e.r + BONE_TAIL) * (e.r + BONE_TAIL)) hurtPlayer(players[i], 1, e.x, e.y);
+      } else if (e.atk === 'bones') { // wachlarz kości
+        n = diff >= 3 ? 9 : 7;
+        for (i = 0; i < n; i++) { a = e.face + (i - (n - 1) / 2) * 0.2; shoot(e.x + Math.cos(a) * e.r, e.y - 10 + Math.sin(a) * e.r, Math.cos(a), Math.sin(a), 215, 'bone', 1); }
+        SND.shoot();
+      } else { // zielony ogień: pod każdym bohaterem i kilka obok
+        n = 2 + players.length + (diff >= 3 ? 2 : 0);
+        for (i = 0; i < n; i++) {
+          var hp = i < players.length ? players[i] : null;
+          if (hp && hp.down) continue;
+          hazards.push({ kind: 'soul', x: hp ? hp.x : clamp(tgt.x + rand(-180, 180), ARENA.x0 + 30, ARENA.x1 - 30), y: hp ? hp.y : clamp(tgt.y + rand(-120, 120), ARENA.y0 + 30, ARENA.y1 - 20), r: 32, t: 0.95 + i * 0.1, max: 0.95 + i * 0.1, done: false });
+        }
+        SND.spell();
+      }
+      e.mode = 'rest'; e.modeT = 0.5; e.cd = rand(1.2, 2);
+    }
+  } else {
+    e.modeT -= dt;
+    if (e.modeT <= 0) e.mode = 'walk';
+  }
+  if (e.tailT > 0) e.tailT -= dt;
+  return out;
+}
 function updateIceDragon(e, tgt, d, ux, uy, ta, dt) { // zwraca prędkość chodzenia
   var out = [0, 0], i, n;
   if (e.mode !== 'fly') { e.iceT = (e.iceT || 0) - dt; if (e.iceT <= 0) { e.iceT = 0.7; iceFloor(e.x, e.y + e.r * 0.5, 50); } }
@@ -3543,6 +3687,15 @@ function updateEnemy(e, dt) {
         }
         if (e.gazeT > 0) e.gazeT -= dt;
         if (e.tailT > 0) e.tailT -= dt;
+        break;
+
+      case 'bonedragon':
+        var bdm = updateBoneDragon(e, tgt, d, ux, uy, ta, dt); mvx = bdm[0]; mvy = bdm[1];
+        break;
+
+      case 'zombie': // powoli, prosto na bohatera; co chwilę przystaje i chwiejnie skręca
+        turnTo(e, ta, dt, 4);
+        if (d > e.r + tgt.r - 4) { var zs = 0.55 + 0.45 * Math.max(0, Math.sin(e.t * 2.2)); mvx = (ux - uy * Math.sin(e.t * 1.3) * 0.3) * e.speed * zs * 1.4; mvy = (uy + ux * Math.sin(e.t * 1.3) * 0.3) * e.speed * zs * 1.4; }
         break;
 
       case 'icedragon':
@@ -3923,9 +4076,10 @@ var SHOUTS = {
   boss: ['Zamienię was w żaby!', 'Moja magia jest potężna!', 'Kto śmie mi przeszkadzać?', 'Ha, ha, ha!'], archgull: ['Morze słucha tylko mnie!', 'Zmyję was z plaży!', 'KRAAA!'],
   basilisk: ['Spójrz mi w oczy…', 'Ładny będzie z ciebie posąg!', 'Sssss!'], warthog: ['CHRUM! Zgniotę was!', 'Dwa kły, dwa guzy!', 'To moje góry!'],
   serpent: ['Śpię tu od tysiąca lat!', 'Kto mnie obudził?', 'Sssmaczne maluchy!'], icedragon: ['Zamarznijcie!', 'Zima nigdy się nie skończy!', 'ROAAAR!'],
-  wyvern: ['Nie uciekniesz, królu!', 'Szybciej, bo was złapię!', 'SKRIII!'], kraken: ['BLUB! Mój statek!', 'Osiem macek, osiem guzów!', 'Na dno z wami!'], titan: ['KTO… BUDZI… KAMIEŃ?', 'ZGNIOTĘ!', 'JESTEM… GÓRĄ!']
+  wyvern: ['Nie uciekniesz, królu!', 'Szybciej, bo was złapię!', 'SKRIII!'], kraken: ['BLUB! Mój statek!', 'Osiem macek, osiem guzów!', 'Na dno z wami!'], titan: ['KTO… BUDZI… KAMIEŃ?', 'ZGNIOTĘ!', 'JESTEM… GÓRĄ!'],
+  bones: ['Klap, klap, klap!', 'Kto mnie obudził?', 'Gdzie moja druga ręka?', 'Zimno mi w kości!', 'Uuuuu…'], bonedragon: ['KTO WCHODZI DO MOJEJ KRYPTY?', 'Pozbieram się i wrócę!', 'KLEKOT, KLEKOT!']
 };
-var SHOUT_OF = { grey: 'hyena', blue: 'hyena', yellow: 'hyena', red: 'hyena', gull: 'gull', xbow: 'gull', flamingo: 'gull', pelican: 'gull', mosquito: 'bug', dragonfly: 'bug', spider: 'bug',
+var SHOUT_OF = { skeleton: 'bones', bonebow: 'bones', zombie: 'bones', grey: 'hyena', blue: 'hyena', yellow: 'hyena', red: 'hyena', gull: 'gull', xbow: 'gull', flamingo: 'gull', pelican: 'gull', mosquito: 'bug', dragonfly: 'bug', spider: 'bug',
   pig: 'pig', spearpig: 'pig', boar: 'pig', tusker: 'pig', gecko: 'sand', snake: 'sand', snakebow: 'sand', croc: 'sand', catapult: 'sand', wolf: 'bandit', opossum: 'bandit', toad: 'bandit',
   penguin: 'ice', lemming: 'ice', reindeer: 'ice', polarbear: 'ice', kobold: 'mine', golem: 'mine', ironbadger: 'iron', ironpriest: 'iron', ironratel: 'iron', ratsword: 'rat', ratgun: 'rat', ratcannon: 'rat', ratcaptain: 'captain', ratthief: 'ratband', ratblade: 'ratband', ratarcher: 'ratband', ratbrute: 'ratband' };
 var shoutT = 5;
@@ -4299,6 +4453,7 @@ function updatePlay(dt) {
   });
   if (state !== 'play') return;
 
+  updateRaids(dt);
   // Wyprawa: mapa, na której drużyna chodzi drogami, a X w każdej chwili zaczyna walkę w krainie, w której stoi
   if (waveState === 'travel') {
     travelT += dt;
@@ -4430,6 +4585,7 @@ function updatePlay(dt) {
       else if (hz.kind === 'hex') burst(hz.x, hz.y, 14, '#c66bff', 150, 4);
       else if (hz.kind === 'ink') { burst(hz.x, hz.y, 16, '#2a2038', 190, 5); SND.splash(); pools.push({ x: hz.x, y: hz.y, rx: 42, ry: 26, ink: true, life: 6, max: 6 }); if (pools.length > 24) pools.shift(); }
       else if (hz.kind === 'icicle') { burst(hz.x, hz.y, 18, '#d8f4ff', 220, 5); fxShake(3); SND.block(); }
+      else if (hz.kind === 'soul') { burst(hz.x, hz.y, 20, '#7dff9a', 210, 5); burst(hz.x, hz.y, 6, '#efe8d0', 150, 4); fxShake(3); SND.fireShot(); }
       else if (hz.kind === 'flame') { burst(hz.x, hz.y, 18, '#ff8a1a', 220, 5); burst(hz.x, hz.y, 8, '#ffe066', 150, 4); fxShake(3); SND.fireShot(); }
       else if (hz.kind === 'boulder') { burst(hz.x, hz.y, 24, '#b9a07a', 240, 5); burst(hz.x, hz.y, 8, '#6e6a62', 160, 6); fxShake(6); SND.slam(); if (ship && ship.mast && dist2(hz.x, hz.y, ship.mast.x, ship.mast.y) < (hz.r + 16) * (hz.r + 16)) hurtMast(3, hz.x, hz.y); }
       else if (drop) { burst(hz.x, hz.y, 10, '#d8f2ff', 160, 4); if (Math.random() < 0.4) SND.drip(); }
@@ -4494,7 +4650,7 @@ function updatePlay(dt) {
       spawnFromQueue();
       spawnTimer = (endless ? Math.max(0.8, 1.7 - lvl() * 0.03) / DIFF[diff].n : (land.battle ? 0.28 : castle ? 1.05 : hamlet ? 1.7 : Math.max(0.3, 1.0 - lvl() * 0.04))) / Math.max(1, players.length);
     }
-    var finished = quest ? quest.done : cart ? cart.done : (village ? village.done : ((!tut || TUT[tut.step] === 'fight') && !spawnQueue.length && !marks.length && !enemies.length && !gangsLeft()));
+    var finished = visiting() ? false : quest ? quest.done : cart ? cart.done : (village ? village.done : ((!tut || TUT[tut.step] === 'fight') && !spawnQueue.length && !marks.length && !enemies.length && !gangsLeft()));
     if (town && town.gems) finished = !gemsLeft(); // liczą się tylko kryształy
     if (finished) {
       waveState = 'clear'; waveTimer = 2.5;
@@ -4514,6 +4670,11 @@ function updatePlay(dt) {
         for (i = 0; i < players.length; i++) players[i].score += 50;
       } else if (village) {
         showBanner('MYSZKI URATOWANE!', 'Uratowaliście ' + village.saved + ' z ' + village.total + ' myszek', 'Białe Drzewo dziękuje!');
+      } else if (hamlet && land.settle) {
+        var rd = raidOn(wave); if (rd) raids.splice(raids.indexOf(rd), 1);
+        showBanner('WIOSKA URATOWANA!', land.name + ' dziękuje! Zostało ' + SETTLERS[land.settle].whom + ': ' + hamlet.folk.length + ' z ' + hamlet.total, '+10 za każdego mieszkańca');
+        for (i = 0; i < players.length; i++) players[i].score += hamlet.folk.length * 10;
+        for (i = 0; i < hamlet.folk.length; i++) { hamlet.folk[i].by = 0; hamlet.folk[i].say = 'HURRA!'; hamlet.folk[i].sayT = 2.4; }
       } else if (hamlet) {
         showBanner('CHOMICZÓWKA URATOWANA!', 'Zostało chomików: ' + hamlet.folk.length + ' z ' + hamlet.total, '+10 za każdego chomika');
         for (i = 0; i < players.length; i++) players[i].score += hamlet.folk.length * 10;
@@ -4527,6 +4688,9 @@ function updatePlay(dt) {
       } else if (town) {
         showBanner(land.mine ? 'KOPALNIA WOLNA!' : land.port ? 'PORT URATOWANY!' : 'JELENIOWO URATOWANE!', land.mine ? 'Koboldy oddają złoto!' : 'Bandyci przepędzeni!', '+100 dla każdego bohatera');
         for (i = 0; i < players.length; i++) players[i].score += 100;
+      } else if (land.siege) {
+        showBanner('ZAMEK OCALONY!', 'Księstwo Orła dziękuje!', '+50 dla każdego bohatera i +20 za każdego strażnika na nogach');
+        for (i = 0; i < players.length; i++) players[i].score += 50 + squadUp(players[i].slot) * 20;
       } else if (land.battle) {
         showBanner('ZWYCIĘSTWO!', 'Lisi Legion dziękuje!', '+20 za każdego swojego legionistę na nogach');
         for (i = 0; i < players.length; i++) players[i].score += squadUp(players[i].slot) * 20;
@@ -5121,9 +5285,9 @@ var QUESTS = {
 var LANDS = [
   { name: 'Królewskie Łąki', ground: [96, 165, 70], tutorial: true, rocks: 2, trees: 2, bushes: 2, icon: 'flower', tip: 'Poćwiczcie ruch, ciosy, strzały i uniki.' },
   { name: 'Rzeczka Jeleniówka', ground: [92, 160, 72], stream: true, trees: 3, bushes: 2, icon: 'water', tip: 'Rzeka mocno spowalnia — szukajcie mostu!' },
-  { name: 'Hienowy Las', king: true, ground: [80, 145, 58], trees: 10, rocks: 1, bushes: 5, icon: 'tree', tip: 'Drzewa zatrzymują strzały — chowajcie się za nimi!' },
+  { name: 'Hienowy Las', king: true, maples: true, ground: [80, 145, 58], trees: 10, rocks: 1, bushes: 5, icon: 'tree', tip: 'Drzewa zatrzymują strzały — chowajcie się za nimi!' },
   { name: 'Obóz Hien', ground: [138, 150, 82], barricades: 4, camp: true, icon: 'camp', tip: 'Hieny strzelają zza barykad — rozwalcie je!' },
-  { name: 'Mewie Skały', ground: [128, 125, 116], cliffs: true, rubble: 6, bushes: 1, gulls: true, deco: 'stone', border: 'rocks', icon: 'rocks', tip: 'Wąskie ścieżki między skałami. Kamyki spowalniają!' },
+  { name: 'Góry Borsucze', ground: [128, 125, 116], cliffs: true, rubble: 6, bushes: 1, gulls: true, deco: 'stone', border: 'rocks', icon: 'rocks', tip: 'Wąskie ścieżki między skałami. Kamyki spowalniają!' },
   { name: 'Statek', ground: [158, 112, 66], crates: 8, barrels: 4, boarding: true, gulls: true, deco: 'deck', border: 'sea', icon: 'ship', tip: 'Abordaż! Wrogowie idą po wąskich kładkach — brońcie przejść!' },
   { name: 'Złota Dolina', king: true, ground: [168, 166, 70], fruitTrees: 7, bushes: 5, calm: true, deco: 'golden', icon: 'fruit', tip: 'Spokojna dolina. Uderzcie w drzewo, a spadnie owoc!' },
   { name: 'Krecie Wybrzeże', ground: [218, 196, 140], coast: true, molehills: 5, rocks: 2, bushes: 2, gulls: true, deco: 'sand', border: 'coast', icon: 'wave', tip: 'Uwaga na fale — woda spowalnia i spycha!' },
@@ -5159,7 +5323,7 @@ function boardTarget(e, tgt) {
   }
   return navPoint(px, start);
 }
-var ROAD_LAND = { name: 'Droga na Zagórzu', ground: [70, 116, 50], road: true, pigs: true, icon: 'road', tip: 'Brońcie wozu! Sam jedzie powoli, a z bohaterem na pokładzie szybciej.' };
+var ROAD_LAND = { name: 'Zagórski Las', ground: [70, 116, 50], road: true, pigs: true, icon: 'road', tip: 'Brońcie wozu! Sam jedzie powoli, a z bohaterem na pokładzie szybciej.' };
 var BATTLE_LAND = { name: 'Pole Bitwy', ground: [112, 150, 72], battle: true, pigs: true, bushes: 2, rocks: 2, deco: 'battle', icon: 'battle', tip: 'Każdy bohater prowadzi 3 lisich legionistów. Podnosić można tylko swoich.' };
 // Białe Drzewo: noc, płonące domy i płomienie na łące (parzą — trzeba je omijać, świecą w ciemności)
 var VILLAGE_LAND = { name: 'Białe Drzewo', ground: [100, 158, 72], village: true, pigs: true, bushes: 2, dark: true, flames: 8, icon: 'village', tip: 'Noc i pożar! Omijajcie płomienie i wynoście myszki na łąkę!' };
@@ -5168,15 +5332,17 @@ var RUINCASTLE_LAND = { name: 'Ruiny Zamku', ground: [104, 132, 78], ruinCastle:
 // Bazyliszek czeka w podziemnych ruinach, gdzie jest ciemno (światło dają tylko pochodnie bohaterów)
 var RUINS_LAND = { name: 'Ruiny Bazyliszka', ground: [62, 58, 52], ruins: true, dark: true, deco: 'ruins', border: 'ruins', icon: 'ruins', tip: 'Ciemno! Światło dają tylko wasze pochodnie.' };
 // Pustynia: wydmy spowalniają, a wrogami są gekony, węże, krokodyle i żółwie z katapultami
-var DESERT_LAND = { name: 'Pustynne Piaski', ground: [222, 190, 124], desert: true, dunes: 9, catapults: 1, rocks: 2, deco: 'desert', border: 'desert', icon: 'desert', tip: 'Wydmy spowalniają! Uważajcie na siatki gekonów i kamienie z katapult.' };
-var OASIS_LAND = { name: 'Oaza', ground: [214, 186, 122], desert: true, oasis: true, palms: 11, catapults: 1, dunes: 3, deco: 'desert', border: 'desert', icon: 'oasis', tip: 'Jeziorko spowalnia — walczcie na piasku między palmami!' };
-var CANYON_LAND = { name: 'Kamienny Wąwóz', ground: [176, 128, 90], pigs: true, canyon: true, shooters: true, stonewalls: 6, rubble: 3, deco: 'canyon', border: 'canyon', icon: 'canyon', tip: 'Świnie i knury w wąwozie! Strzelcy chowają się za murkami — rozbijcie je!' };
+var DESERT_LAND = { name: 'Czerwone Piaski', ground: [206, 132, 88], desert: true, red: true, dunes: 9, catapults: 1, rocks: 2, deco: 'desert', border: 'desert', icon: 'desert', tip: 'Wydmy spowalniają! Uważajcie na siatki gekonów i kamienie z katapult.' };
+var OASIS_LAND = { name: 'Oaza', ground: [210, 146, 98], desert: true, red: true, oasis: true, palms: 11, catapults: 1, dunes: 3, deco: 'desert', border: 'desert', icon: 'oasis', tip: 'Jeziorko spowalnia — walczcie na piasku między palmami!' };
+var CANYON_LAND = { name: 'Orla Przełęcz', ground: [176, 128, 90], pigs: true, canyon: true, shooters: true, stonewalls: 6, rubble: 3, deco: 'canyon', border: 'canyon', icon: 'canyon', tip: 'Świnie i knury na przełęczy! Strzelcy chowają się za murkami — rozbijcie je!' };
 var HOME_LAND = { name: 'Podgrodzie', ground: [96, 158, 70], town: true, home: true, map: HOME, icon: 'home', tip: 'Łuczarz jest tylko tu. Miecz i tarcza, sztylety, kusza, magia ziemi, zbroja, szata czarodzieja.' }; // kraina 0: lobby, a na mapie STAGES[HOME_NO]
 var SANDS_LAND = { name: 'Castelvetrano', ground: [226, 196, 134], town: true, home: true, map: SANDS, icon: 'sands', tip: 'Halabardy, włócznie, szable i szpady, magia ognia, pustynne szaty i złote zbroje łuskowe.' };
 var FOXTOWN_LAND = { name: 'Lisia Huta', ground: [150, 140, 80], town: true, home: true, map: FOXTOWN, icon: 'foxtown', tip: 'Topory, młoty, maczugi i długi łuk, magia powietrza, skórzany pancerz i fartuch hutnika.' };
 var BARBAR_LAND = { name: 'Wioska Barbarzyńców', ground: [224, 232, 238], town: true, home: true, ice: true, map: BARBAR, icon: 'barbar', tip: 'Topory wahadłowe, miecze oburęczne i kostury, magia wody, skóra barbarzyńcy i futro z yeti.' };
 var MOLETOWN_LAND = { name: 'Kretowisko', ground: [168, 160, 158], town: true, home: true, map: MOLETOWN, icon: 'moletown', tip: 'Kilof, świder i latarnia na łańcuchu, magia ziemi, ozdobna szata i kolczuga.' };
 var KUMAKI_LAND = { name: 'Kumaki', ground: [62, 84, 66], town: true, home: true, map: KUMAKI, icon: 'kumaki', tip: 'Trójząb, szpada, włócznia i szabla, magia wody, azteckie stroje z piór i złota.' };
+var CEZAREA_LAND = { name: 'Cezarea', ground: [128, 150, 110], town: true, home: true, map: CEZAREA, icon: 'cezarea', tip: 'Książęce miasto. Miecze i szpady, magia wody i powietrza, płaszcz kapitana i strój księcia.' };
+var GOLC_LAND = { name: 'Golcówka', ground: [150, 150, 112], town: true, home: true, map: GOLCOWKA, icon: 'golcowka', tip: 'Port golców. Trójząb, topór i latarnia, magia ziemi i ognia, sztormiak i sweter rybaka.' };
 // Ruiny Roju: w ulewie i burzy, na małej wyspie, stoją resztki ogromnego gniazda owadów
 var ROJ_LAND = { name: 'Ruiny Roju', bugs: true, dragons: true, ground: [58, 66, 62], marsh: true, hive: true, rain: true, deco: 'hive', border: 'marsh', icon: 'hive', tip: 'Ulewa i pioruny! Trzymajcie się wyspy, bo woda spowalnia.' };
 // Grzybowy Las: bagno pod wielkimi grzybami, z których sypią się świecące zarodniki
@@ -5186,14 +5352,33 @@ var BIRCH_LAND = { name: 'Brzozowy Las', iron: true, ground: [142, 168, 96], bir
 // Jagódkowy Las: Szczurzy Bandyci w leśnych kapturach walczą jak hieny
 var BERRYWOOD_LAND = { name: 'Jagódkowy Las', ratband: true, ground: [92, 142, 82], trees: 5, pines: 4, bushes: 9, rocks: 1, berries: true, deco: 'berrywood', icon: 'berrywood', tip: 'Szczurzy Bandyci! Kryjcie się w krzakach jagód, ale one spowalniają.' };
 // Wioska chomików: hieny łapią mieszkańców i wynoszą ich poza planszę
+// Jeleniowy Las: tuż za miastem, zwykłe bandy hien
+var DEERWOOD_LAND = { name: 'Jeleniowy Las', ground: [90, 152, 72], trees: 8, pines: 3, bushes: 5, rocks: 1, icon: 'tree', tip: 'Las króla pełen hien. Drzewa zatrzymują strzały!' };
+// Książęce Wybrzeże: sosny nad zimnym morzem, bandyci z portu
+var DUKE_LAND = { name: 'Książęce Wybrzeże', raiders: true, ground: [128, 150, 104], pines: 9, rocks: 4, bushes: 3, icon: 'pine', tip: 'Wilki, ropuchy i oposy napadają na podróżnych w sosnowym lesie!' };
+// Kretonia, Księstwo Kreta: pagórki, kopce i koboldy
+var KRET_LAND = { name: 'Kretonia', kobolds: true, ground: [138, 140, 84], molehills: 6, rocks: 4, trees: 3, bushes: 2, icon: 'hill', tip: 'Księstwo Kreta. Koboldy i głazaki wyszły z kopalni!' };
 var HAMLET_LAND = { name: 'Chomiczówka', ground: [112, 170, 82], hamlet: true, trees: 2, bushes: 3, icon: 'hamlet', tip: 'Hieny porywają chomiki! Uderzcie porywacza, a wypuści chomika.' };
-var TOWN_LAND = { name: 'Napad na Jeleniowo', ground: [104, 100, 104], town: true, dark: true, icon: 'town', tip: 'Noc w mieście. Trzymajcie się razem i przepędźcie bandytów z uliczek!' };
+// Małe wioski (settle: kto w nich mieszka, patrz SETTLERS). Bez najazdu można je spokojnie odwiedzić, a w czasie najazdu broni się mieszkańców
+var SWINIARY_LAND = { name: 'Świniary', ground: [118, 168, 84], hamlet: true, settle: 'pigs', trees: 2, bushes: 3, icon: 'hamlet', tip: 'Wioska dobrych świnek nad Rzeczką Jeleniówką.' };
+var SZPAKOWO_LAND = { name: 'Szpakowo', ground: [104, 160, 88], hamlet: true, settle: 'starlings', trees: 3, bushes: 2, icon: 'hamlet', tip: 'Wioska szpaków, które śpiewają od rana do nocy.' };
+var LESNOWO_LAND = { name: 'Leśnowo', ground: [90, 142, 80], hamlet: true, settle: 'goodrats', trees: 3, pines: 2, bushes: 2, icon: 'hamlet', tip: 'Mieszkają tu dobre szczury. Z bandytami z lasu nie chcą mieć nic wspólnego!' };
+var ZLOTKOWO_LAND = { name: 'Złotkowo', ground: [174, 170, 78], hamlet: true, settle: 'goldies', fruitTrees: 2, bushes: 2, icon: 'hamlet', tip: 'Wioska złotych psów wśród sadów Złotej Doliny.' };
+// Dolina Kurhanów: szkielety i zombie; graves: nagrobki, spod których wychodzą
+var KURHAN_LAND = { name: 'Dolina Kurhanów', undead: true, ground: [122, 128, 98], graves: 7, barrows: 3, rocks: 3, bushes: 3, icon: 'hill', tip: 'Szkielety i zombie wychodzą spod nagrobków. Nie stójcie zbyt blisko!' };
+var CEMETERY_LAND = { name: 'Cmentarzysko', undead: true, horde: true, dark: true, ground: [76, 86, 78], graves: 18, bushes: 2, icon: 'ruins', tip: 'Noc na cmentarzysku! Zombie są powolne, ale jest ich mnóstwo.' };
+var CRYPT_LAND = { name: 'Krypta Smoka', ruins: true, dark: true, ground: [66, 64, 74], deco: 'ruins', border: 'ruins', icon: 'ruins', tip: 'Smok rozsypie się w stertę kości i złoży na nowo. Uważajcie na zielony ogień!' };
+// Egalia, Księstwo Orła: góry, a w nich zamek Skalne Gniazdo oblegany przez hieny i knury
+var EGALIA_LAND = { name: 'Egalia', besiegers: true, ground: [138, 142, 122], rubble: 4, rocks: 6, pines: 5, bushes: 1, deco: 'stone', border: 'rocks', icon: 'rocks', tip: 'Księstwo Orła. Hieny i knury razem ruszyły na górskie szlaki!' };
+var EYRIE_LAND = { name: 'Skalne Gniazdo', siege: true, battle: true, besiegers: true, ground: [142, 140, 130], rubble: 3, rocks: 3, pines: 3, deco: 'stone', border: 'rocks', icon: 'battle', tip: 'Oblężenie! Razem z orlimi strażnikami brońcie zamku na skale.' };
+var TOWN_LAND = { name: 'Jeleniowo', ground: [104, 100, 104], town: true, dark: true, icon: 'town', tip: 'Nocny napad na miasto! Trzymajcie się razem i przepędźcie bandytów z uliczek!' };
 // Pradawny Wąż pilnuje złota w jaskini za pustynią
 var CAVE_LAND = { name: 'Jaskinia Skarbów', ground: [96, 78, 62], cave: true, rocks: 5, chests: 5, deco: 'cave', border: 'ruins', icon: 'cave', tip: 'Omijajcie kałuże jadu i uciekajcie przed ogonem!' };
 // Daleka północ. wind: kierunek, w którym wieje śnieżyca (pod wiatr idzie się i strzela wolniej); ice: zimowi wrogowie i śnieg na wszystkim
 var BERRY_LAND = { name: 'Jagódkowo', ground: [104, 166, 82], village: true, bucket: true, trees: 3, bushes: 4, flames: 7, berries: true, icon: 'berry', tip: 'Pożar! Nabierzcie wody z jeziorka i gaście płomienie. Uratujcie owce!' };
 var PEAKS_LAND = { name: 'Śnieżne Szczyty', ground: [214, 224, 234], ice: true, wind: [-0.95, 0.31], peaks: true, dunes: 3, deco: 'snow', border: 'snowrocks', icon: 'peaks', tip: 'Szukajcie przejść między skałami. Pod wiatr idzie się i strzela wolniej!' };
 var WINTER_LAND = { name: 'Zimowy Las', ground: [220, 230, 236], ice: true, wind: [-0.95, 0.31], pines: 17, rocks: 1, dunes: 4, deco: 'snow', border: 'snowtrees', icon: 'snowtree', tip: 'Drzewa zatrzymują strzały, a śnieżyca spowalnia. Najłatwiej walczyć z wiatrem w plecy!' };
+var NORTH_LAND = { name: 'Kraina Północy', ground: [222, 231, 238], ice: true, wind: [-0.95, 0.31], pines: 8, rocks: 4, dunes: 5, deco: 'snow', border: 'snowtrees', icon: 'snowtree', tip: 'Śnieżyca na szlaku! Pod wiatr idzie się i strzela wolniej, a zaspy spowalniają.' };
 var LAKE_LAND = { name: 'Zamarznięte Jezioro', ground: [216, 227, 235], ice: true, iceLake: true, deco: 'snow', border: 'snowtrees', icon: 'icelake', tip: 'Na lodzie trudno się zatrzymać. Unik niesie daleko!' };
 var SPIKES_LAND = { name: 'Lodowe Kolce', ground: [172, 200, 222], ice: true, spikes: 11, deco: 'icefield', border: 'snowrocks', icon: 'icicles', tip: 'Za lodowym kolcem schowacie się przed oddechem smoka. Zamrożeni? Wciskajcie przyciski!' };
 // Z Hienowego Lasu w dół i na lewo. storm: co jakiś czas przechodzi tornado; chase: plansza sama się przesuwa, wszyscy jadą na koniach
@@ -5215,72 +5400,93 @@ var GIANT_LAND = { name: 'Śpiący Olbrzym', ground: [104, 160, 74], quest: 'gia
 var FAIR_LAND = { name: 'Turniej', ground: [112, 172, 80], quest: 'fair', icon: 'fair', tip: 'Tarcze, wyścig z lisem, przeciąganie liny i bitwa na śnieżki.' };
 var KITCHEN_LAND = { name: 'Kuchnia Szopa', ground: [176, 128, 84], quest: 'kitchen', icon: 'kitchen', tip: 'Porozmawiajcie z Grubym Szopem w karczmie w Podgrodziu!' };
 var EGG_LAND = { name: 'Smocze Jajo', ground: [138, 146, 128], quest: 'egg', deco: 'stone', border: 'rocks', icon: 'egg', tip: 'Zanieście jajo do gniazda. Podawajcie je sobie, bo niosący nie walczy!' };
-var CASTLE_LAND = { name: 'Zamek Jeleniowo', ground: [96, 158, 70], town: true, castle: true, icon: 'castle', tip: 'Kwadrat przy żołnierzach: idą z wami. Drugi raz: zostają na straży. Zrzucajcie drabiny!' };
+var CASTLE_LAND = { name: 'Królewski Zamek', ground: [96, 158, 70], town: true, castle: true, icon: 'castle', tip: 'Kwadrat przy żołnierzach: idą z wami. Drugi raz: zostają na straży. Zrzucajcie drabiny!' };
 // Mapa wyprawy. x, y: miejsce na mapie; par: z której krainy prowadzi droga; boss: kto czeka na końcu ścieżki.
 // d (odległość od Podgrodzia; własne d w wierszu = początek liczenia od nowa) i lvl (siła wrogów) liczą się same z par. Numer krainy (wave, landNo) = miejsce w tablicy.
 // key: pod tą nazwą zapisuje się ukończenie — nie zmieniać.
+// Kraina to cały obszar: X w dowolnym miejscu zaczyna w niej walkę. in: numer krainy, w której leży to miejsce; takie miejsce to LOKACJA
+// (miasto, przygoda, boss albo misja), którą zaczyna się tylko przy jej zabudowaniach. Teren dookoła lokacji należy do krainy.
+// wide: kraina bez własnego skrzyżowania: walczy się w niej przy drogach między jej lokacjami, a x, y to miejsce nazwy; area: dalsze punkty, wokół których leży jej teren.
 var STAGES = [null,
   // w prawo, do Zagórza: szkolenie (d: 0, zawsze najłatwiejsze), potem świnie i knury
   { key: 'laki', L: LANDS[0], x: 165, y: 18, par: 29, d: 0 },
-  { key: 'wawoz', L: CANYON_LAND, x: 325, y: -12, par: 1 },
+  { key: 'wawoz', L: CANYON_LAND, x: 325, y: -12, par: 1, in: 64 },
   { key: 'droga', L: ROAD_LAND, x: 485, y: 18, par: 2 },
-  { key: 'bitwa', L: BATTLE_LAND, x: 645, y: -12, par: 3 },
+  { key: 'bitwa', L: BATTLE_LAND, x: 645, y: -12, par: 3, in: 3 },
   { key: 'drzewo', L: VILLAGE_LAND, x: 805, y: 18, par: 4 },
   { key: 'ruinyzamku', L: RUINCASTLE_LAND, x: 965, y: 0, par: 5, boss: 'warthog' },
   // w dół: hieny
   { key: 'las', L: LANDS[2], x: 0, y: 135, par: 29 },
-  { key: 'dolina', L: LANDS[6], x: -165, y: 152, par: 7, also: 16 }, // na lewo od Hienowego Lasu, na południe od Rzeczki
-  { key: 'oboz', L: LANDS[3], x: -315, y: 250, par: 8, boss: 'boss' },
+  { key: 'dolina', L: LANDS[6], x: -165, y: 152, par: 7, also: 16 },
+  { key: 'oboz', L: LANDS[3], x: -315, y: 250, par: 8, in: 8, boss: 'boss' },
   // z Sawann Burz na prawo i w dół: pustynia
-  { key: 'piaski', L: DESERT_LAND, x: 130, y: 290, par: 27 },
-  { key: 'oaza', L: OASIS_LAND, x: 232, y: 395, par: 10 },
-  { key: 'jaskinia', L: CAVE_LAND, x: 450, y: 410, par: 11, boss: 'serpent' },
+  { key: 'piaski', L: DESERT_LAND, x: 0, y: 440, par: 27 },
+  { key: 'oaza', L: OASIS_LAND, x: 150, y: 492, par: 10, in: 10 },
+  { key: 'jaskinia', L: CAVE_LAND, x: 330, y: 500, par: 11, in: 10, boss: 'serpent' },
   // w górę: owady
-  { key: 'bagna', L: LANDS[8], x: 0, y: -135, par: 29 },
-  { key: 'moczary', L: LANDS[9], x: 100, y: -268, par: 13 },
-  { key: 'bazyliszek', L: RUINS_LAND, x: 312, y: -256, par: 48, d: 3, boss: 'basilisk' },
+  { key: 'bagna', L: LANDS[8], x: 10, y: -228, par: 52, d: 1 },
+  { key: 'moczary', L: LANDS[9], x: 95, y: -320, par: 13 },
+  { key: 'bazyliszek', L: RUINS_LAND, x: 312, y: -300, par: 48, d: 3, in: 14, boss: 'basilisk' },
   // w lewo: rzeka, a za nią mewy
-  { key: 'rzeczka', L: LANDS[1], x: -165, y: 18, par: 29 },
-  { key: 'skaly', L: LANDS[4], x: -310, y: 98, par: 16 },
-  { key: 'statek', L: LANDS[5], x: -470, y: 125, par: 17 },
-  { key: 'wybrzeze', L: LANDS[7], x: -630, y: 90, par: 18, boss: 'archgull' },
-  { key: 'zamek', L: CASTLE_LAND, x: -180, y: -135, par: 21, also: 16, boss: 'castle' },
-  { key: 'jeleniowo', L: TOWN_LAND, x: -95, y: -76, par: 29 }, // miasto: tuż na lewo od Podgrodzia, obok zamku
+  { key: 'rzeczka', L: LANDS[1], x: -285, y: -40, par: 52, d: 1 },
+  { key: 'skaly', L: LANDS[4], x: -500, y: 78, par: 58, d: 2 },
+  { key: 'statek', L: LANDS[5], x: -900, y: -85, par: 56, d: 3, in: 33 },
+  { key: 'wybrzeze', L: LANDS[7], x: -860, y: 92, par: 56, d: 4, in: 55, boss: 'archgull' },
+  { key: 'zamek', L: CASTLE_LAND, x: -158, y: -8, par: 21, in: 1, boss: 'castle' },
+  { key: 'jeleniowo', L: TOWN_LAND, x: -78, y: -4, par: 29, in: 1 },
   // z Jeleniowa na północ, za góry: zima
-  { key: 'jagodkowo', L: BERRY_LAND, x: -95, y: -225, par: 21, also: 13 }, // stąd też na Żabie Bagna
-  { key: 'szczyty', L: PEAKS_LAND, x: -95, y: -480, par: 51, d: 3 },
-  { key: 'zimowylas', L: WINTER_LAND, x: -165, y: -605, par: 23 },
-  { key: 'jezioro', L: LAKE_LAND, x: -75, y: -730, par: 24 },
-  { key: 'kolce', L: SPIKES_LAND, x: -150, y: -855, par: 25, boss: 'icedragon' },
+  { key: 'jagodkowo', L: BERRY_LAND, x: -130, y: -225, par: 52, also: 13, in: 51 },
+  { key: 'szczyty', L: PEAKS_LAND, x: -110, y: -562, par: 51, d: 3 },
+  { key: 'zimowylas', L: WINTER_LAND, x: -165, y: -685, par: 23, in: 66 },
+  { key: 'jezioro', L: LAKE_LAND, x: -75, y: -810, par: 24, in: 66 },
+  { key: 'kolce', L: SPIKES_LAND, x: -150, y: -935, par: 25, in: 66, boss: 'icedragon' },
   // z Hienowego Lasu w dół: sawanna, a z niej na lewo w dół Pościg
-  { key: 'sawanny', L: SAVANNA_LAND, x: 0, y: 270, par: 7 },
-  { key: 'poscig', L: CHASE_LAND, x: -145, y: 395, par: 27, boss: 'wyvern' },
-  { key: 'podgrodzie', L: HOME_LAND, x: 0, y: 0 }, // środek mapy: miasto, z którego wychodzi się bramą (HOME_NO)
-  { key: 'wioska', L: HAMLET_LAND, x: 172, y: -118, par: 1 }, // na północ od Królewskich Łąk
+  { key: 'sawanny', L: SAVANNA_LAND, x: 0, y: 285, par: 7 },
+  { key: 'poscig', L: CHASE_LAND, x: -140, y: 385, par: 27, in: 27, boss: 'wyvern' },
+  { key: 'podgrodzie', L: HOME_LAND, x: 0, y: 0, in: 1 },
+  { key: 'wioska', L: HAMLET_LAND, x: 172, y: -118, par: 1, in: 1 },
   // od Rzeczki w lewo i do góry: kopalnie, port i morze
-  { key: 'kopalnie', L: MINE_LAND, x: -325, y: -22, par: 16 },
-  { key: 'port', L: PORT_LAND, x: -485, y: -132, par: 31, also: 22 }, // droga także prosto z Jagódkowa
-  { key: 'morze', L: VOYAGE_LAND, x: -648, y: -205, par: 32 },
-  { key: 'glebina', L: DEEP_LAND, x: -808, y: -278, par: 33, boss: 'kraken' },
-  { key: 'uldahar', L: ULDAHAR_LAND, x: 110, y: -575, par: 50, d: 3 }, // za Brzozowym Lasem
-  { key: 'podziemia', L: UNDER_LAND, x: 278, y: -575, par: 35, boss: 'titan' },
+  { key: 'kopalnie', L: MINE_LAND, x: -525, y: -42, par: 16, also: 54, d: 2, in: 55 },
+  { key: 'port', L: PORT_LAND, x: -768, y: -215, par: 54, d: 3, in: 53 },
+  { key: 'morze', L: VOYAGE_LAND, x: -900, y: -255, par: 32 },
+  { key: 'glebina', L: DEEP_LAND, x: -1035, y: -315, par: 33, in: 33, boss: 'kraken' },
+  { key: 'uldahar', L: ULDAHAR_LAND, x: 110, y: -655, par: 50, d: 3 },
+  { key: 'podziemia', L: UNDER_LAND, x: 278, y: -655, par: 35, boss: 'titan' },
   // miasteczka ze sklepami; need: co trzeba ukończyć, żeby brama się otworzyła
-  { key: 'castelvetrano', L: SANDS_LAND, x: 225, y: 535, par: 11, need: ['piaski', 'oaza', 'jaskinia'] }, // pod Oazą
-  { key: 'lisiahuta', L: FOXTOWN_LAND, x: 485, y: -128, par: 3, need: ['wawoz', 'droga', 'drzewo', 'ruinyzamku'] }, // nad Drogą na Zagórzu
-  { key: 'barbarzyncy', L: BARBAR_LAND, x: 95, y: -730, par: 25, need: ['szczyty', 'zimowylas', 'jezioro', 'kolce'] }, // na prawo od Zamarzniętego Jeziora
-  { key: 'kretowisko', L: MOLETOWN_LAND, x: -480, y: -3, par: 32, also: 18, need: ['skaly', 'statek', 'wybrzeze', 'dolina', 'oboz'] }, // między Portem w Cezarei a Statkiem
+  { key: 'castelvetrano', L: SANDS_LAND, x: 150, y: 605, par: 11, in: 10, need: ['piaski', 'oaza', 'jaskinia'] },
+  { key: 'lisiahuta', L: FOXTOWN_LAND, x: 485, y: -128, par: 3, in: 3, need: ['wawoz', 'droga', 'drzewo', 'ruinyzamku'] },
+  { key: 'barbarzyncy', L: BARBAR_LAND, x: 95, y: -810, par: 25, in: 66, need: ['szczyty', 'zimowylas', 'jezioro', 'kolce'] },
+  { key: 'kretowisko', L: MOLETOWN_LAND, x: -630, y: 12, par: 31, also: 17, in: 55, need: ['skaly', 'statek', 'wybrzeze', 'dolina', 'oboz'] },
   // przygody
-  { key: 'pociag', L: TRAIN_LAND, x: -325, y: -115, par: 31 }, // nad Kopalniami, pod drogą z Jagódkowa do Portu
-  { key: 'bal', L: BALL_LAND, x: -165, y: 268, par: 8 }, // Złoty Zamek Księżniczki Wioletki, na południe od Złotej Doliny
-  { key: 'olbrzym', L: GIANT_LAND, x: 485, y: 172, par: 3 },
-  { key: 'turniej', L: FAIR_LAND, x: 165, y: 150, par: 1 },
+  { key: 'pociag', L: TRAIN_LAND, x: -640, y: -80, par: 31, d: 3, in: 55 },
+  { key: 'bal', L: BALL_LAND, x: -165, y: 268, par: 8, in: 8 },
+  { key: 'olbrzym', L: GIANT_LAND, x: 485, y: 172, par: 3, in: 3 },
+  { key: 'turniej', L: FAIR_LAND, x: 165, y: 150, par: 1, in: 1 },
   { key: 'kuchnia', L: KITCHEN_LAND, x: 0, y: 0, d: 4, talk: true }, // talk: nie ma jej na mapie, zaczyna się rozmową z Grubym Szopem w Podgrodziu
-  { key: 'jajo', L: EGG_LAND, x: 965, y: -158, par: 6 },
-  { key: 'kumaki', L: KUMAKI_LAND, x: 95, y: -178, par: 14, also: [13, 30], need: ['bagna', 'moczary', 'wioska'] }, // między Żabimi Bagnami, Chomiczówką i Czarnymi Moczarami
-  { key: 'roj', L: ROJ_LAND, x: 202, y: -306, par: 14 }, // przed Ruinami Bazyliszka
-  { key: 'grzybowylas', L: SHROOM_LAND, x: -8, y: -282, par: 14, also: 13 }, // na lewo od Czarnych Moczarów
-  { key: 'brzozowylas', L: BIRCH_LAND, x: 100, y: -432, par: 14 }, // przed Ruinami Uldahar
-  { key: 'jagodkowylas', L: BERRYWOOD_LAND, x: -110, y: -322, par: 22 } // na północ od Jagódkowa
+  { key: 'jajo', L: EGG_LAND, x: 965, y: -158, par: 6, in: 6 },
+  { key: 'kumaki', L: KUMAKI_LAND, x: 98, y: -212, par: 13, also: [14, 30], in: 13, need: ['bagna', 'moczary', 'wioska'] },
+  { key: 'roj', L: ROJ_LAND, x: 208, y: -350, par: 14, in: 14 },
+  { key: 'grzybowylas', L: SHROOM_LAND, x: -20, y: -335, par: 14, also: 13 },
+  { key: 'brzozowylas', L: BIRCH_LAND, x: 100, y: -512, par: 14 },
+  { key: 'jagodkowylas', L: BERRYWOOD_LAND, x: -135, y: -345, par: 22 },
+  { key: 'jeleniowylas', L: DEERWOOD_LAND, x: -50, y: -118, par: 29, d: 1 }, // na północ od Podgrodzia i Jeleniowa
+  { key: 'ksiazece', L: DUKE_LAND, x: -555, y: -262, par: 22, d: 2 },
+  { key: 'cezarea', L: CEZAREA_LAND, x: -668, y: -228, par: 53, in: 53, need: ['ksiazece', 'port'] },
+  { key: 'kretonia', L: KRET_LAND, x: -745, y: -95, d: 2, wide: true },
+  { key: 'golcowka', L: GOLC_LAND, x: -748, y: 0, par: 40, in: 55, need: ['kretonia', 'wybrzeze'] },
+  // małe wioski: spokojne, dopóki nie trwa w nich najazd (raids)
+  { key: 'swiniary', L: SWINIARY_LAND, x: -385, y: -150, par: 16, in: 16 },
+  { key: 'szpakowo', L: SZPAKOWO_LAND, x: -372, y: 78, par: 16, in: 16 },
+  { key: 'lesnowo', L: LESNOWO_LAND, x: -240, y: -345, par: 51, d: 3, in: 51 },
+  { key: 'zlotkowo', L: ZLOTKOWO_LAND, x: -262, y: 158, par: 8, in: 8 },
+  // na prawo od Sawann Burz: szkielety i zombie
+  { key: 'kurhany', L: KURHAN_LAND, x: 165, y: 300, par: 27 },
+  { key: 'cmentarzysko', L: CEMETERY_LAND, x: 292, y: 262, par: 61, in: 61 },
+  { key: 'krypta', L: CRYPT_LAND, x: 415, y: 345, par: 61, in: 61, boss: 'bonedragon' },
+  // Księstwo Orła: długie pasmo gór na północ od Orlej Przełęczy
+  { key: 'egalia', L: EGALIA_LAND, x: 455, y: -238, d: 2, wide: true, area: [[425, -480], [440, -620], [450, -780]] },
+  { key: 'orlegniazdo', L: EYRIE_LAND, x: 385, y: -345, par: 2, d: 3, in: 64 },
+  { key: 'polnoc', L: NORTH_LAND, x: -20, y: -900, d: 4, wide: true } // Zimowy Las, Zamarznięte Jezioro, Lodowe Kolce i Wioska Barbarzyńców to jej lokacje
 ];
 (function () {
   function far(s) { return s.d !== undefined ? s.d : s.par ? far(STAGES[s.par]) + 1 : 0; }
@@ -5288,6 +5494,17 @@ var STAGES = [null,
 })();
 var HOME_NO = 29; // numer Podgrodzia w STAGES
 var KITCHEN_NO = 45; // numer Kuchni Szopa: zaczyna się rozmową w karczmie
+function wideSpot(n) { // miejsce na drodze w krainie bez skrzyżowania: [skąd, dokąd, ile jednostek]
+  var i, d, len, p, L;
+  for (i = 1; i < STAGES.length; i++) for (L = stageLinks(i), p = 0; p < L.length; p++) {
+    if (L[p] < i) continue;
+    for (d = 10, len = roadLen(i, L[p]); d < len; d += 6) { var q = roadPoint(i, L[p], d); if (regionAt(q.x, q.y) === n) return [i, L[p], d]; }
+  }
+  return null;
+}
+function rootOf(n) { return STAGES[n].in || n; } // kraina, do której należy miejsce
+function isPlace(n) { return !!STAGES[n].in; } // lokacja, a nie cała kraina
+function placesIn(n) { var out = []; for (var i = 1; i < STAGES.length; i++) if (STAGES[i].in === n) out.push(i); return out; }
 function alsoOf(n) { return [].concat(STAGES[n].also || []); } // dodatkowe drogi: numer krainy albo kilka
 function stageLinks(n) { // sąsiednie krainy
   var out = [];
@@ -5459,6 +5676,7 @@ function buildLand(n) {
   function sx(yy) { return st.cx + st.amp * Math.sin((yy - Y0) * st.freq + st.ph); }
   function free(px, py, rad) {
     if (px - rad < ENTRY || py + rad > YMAX) return false;
+    if (L.siege && dist2(px, py, (X0 + X1) / 2, (Y0 + Y1) / 2 + 20) < (rad + 100) * (rad + 100)) return false; // miejsce na zamek
     for (var qp = 0; qp < pl.length; qp++) if (Math.abs(px - pl[qp].x) < pl[qp].rx + rad + 12 && Math.abs(py - pl[qp].y) < pl[qp].ry + rad + 12) return false;
     if (st && Math.abs(px - sx(py)) < st.w / 2 + rad + 14) return false;
     if (st && Math.abs(py - st.by) < st.bh / 2 + rad + 20 && Math.abs(px - sx(st.by)) < 120) return false; // dojście do mostu
@@ -5603,7 +5821,7 @@ function buildLand(n) {
     obs.push({ kind: 'tower', x: X0 + 520, y: Y0 + 60, r: 26, v: sr() });
     obs.push({ kind: 'column', x: X0 + 250, y: (Y0 + Y1) / 2 + 30, r: 14, broken: true });
   }
-  // Mewie Skały: trzy ściany z głazów; przejść można tylko wąskimi ścieżkami
+  // Góry Borsucze: trzy ściany z głazów; przejść można tylko wąskimi ścieżkami
   if (L.cliffs) {
     var wxs = [X0 + 300, X0 + 520, X0 + 740];
     for (k = 0; k < wxs.length; k++) {
@@ -5646,6 +5864,8 @@ function buildLand(n) {
     return { kind: 'crate', x: px, y: py, w: rr * 1.8, h: rr * 1.5, hp: 5, maxhp: 5, hits: {}, archers: 0, v: sr(), breakable: true };
   });
   place(L.barrels || 0, 12, function (px, py) { return { kind: 'barrel', x: px, y: py, r: 12, v: sr() }; });
+  place(L.barrows || 0, 34, function (px, py) { return { kind: 'barrow', x: px, y: py, r: 32, v: sr() }; });
+  place(L.graves || 0, 12, function (px, py) { return { kind: 'grave', x: px, y: py, r: 11, v: sr() }; });
   place(L.trees || 0, 14, function (px, py) { return { kind: 'tree', x: px, y: py, r: 13, v: sr() }; });
   place(L.fruitTrees || 0, 14, function (px, py) { return { kind: 'fruittree', x: px, y: py, r: 13, v: sr(), fruit: 2, hits: {} }; });
   place(L.rocks || 0, function () { return 10 + sr() * 7; }, function (px, py, rr) { return { kind: 'rock', x: px, y: py, r: rr, v: sr() }; });
@@ -5765,7 +5985,7 @@ var SYNC_VARS = [
   'waveTimer', 'spawnQueue', 'spawnTimer', 'bossT', 'shoutT', 'banner', 'swingCounter', 'overTimer', 'done', 'tut', 'diff', 'diffToast',
   'heroShots', 'castleLost', 'king', 'kingLost', 'cart', 'cartLost', 'allies', 'village', 'villageLost', 'town', 'landNo',
   'obstacles', 'stream', 'land', 'slows', 'sea', 'seaT', 'castle', 'pools', 'islands', 'travelT', 'travelBuilt',
-  'travelSel', 'travelFrom', 'travelPos', 'travelHold', 'travelWalk', 'travelGo', 'travelWant', 'travelOutT', 'travelDir', 'folk', 'gateT', 'roomT', 'chase', 'storm', 'hamlet', 'quest', 'ship', 'spells'
+  'travelSel', 'travelFrom', 'travelPos', 'travelHold', 'travelWalk', 'travelGo', 'travelWant', 'travelOutT', 'travelDir', 'folk', 'gateT', 'roomT', 'chase', 'storm', 'hamlet', 'raids', 'raidT', 'quest', 'ship', 'spells'
 ];
 function syncEnemies() { // w mieście goście dostają tylko wrogów z ekranu i okolicy (resztę pokazuje plan: town.gangs)
   if (!land || !land.town) return enemies;
@@ -5834,6 +6054,8 @@ function getSyncState() {
     chase: chase,
     storm: storm,
     hamlet: hamlet,
+    raids: raids,
+    raidT: raidT,
     quest: quest,
     ship: ship,
     spells: spells
@@ -5899,6 +6121,8 @@ function setSyncState(o) {
   chase = o.chase;
   storm = o.storm;
   hamlet = o.hamlet;
+  raids = o.raids;
+  raidT = o.raidT;
   quest = o.quest;
   ship = o.ship;
   spells = o.spells;
@@ -5906,7 +6130,7 @@ function setSyncState(o) {
 var CONST_ROOTS = [
   ARENA, COLORS, HEROES, ETYPES, BOSS_NAMES, DIFF, GULL_OF, INSECT_OF, LANDS, ROAD_LAND,
   BATTLE_LAND, VILLAGE_LAND, RUINCASTLE_LAND, RUINS_LAND, CASTLE_LAND, TERRAIN_SLOW,
-  DESERT_OF, DESERT_LAND, OASIS_LAND, CANYON_LAND, CAVE_LAND, TOWN_LAND, TOWN, HOME_LAND, HOME, SANDS_LAND, FOXTOWN_LAND, BARBAR_LAND, MOLETOWN_LAND, KUMAKI_LAND, ROJ_LAND, SHROOM_LAND, BIRCH_LAND, BERRYWOOD_LAND, SAVANNA_LAND, CHASE_LAND, HAMLET_LAND, UNDER_LAND,
+  NORTH_LAND, SWINIARY_LAND, SZPAKOWO_LAND, LESNOWO_LAND, ZLOTKOWO_LAND, KURHAN_LAND, CEMETERY_LAND, CRYPT_LAND, EGALIA_LAND, EYRIE_LAND, DEERWOOD_LAND, DUKE_LAND, KRET_LAND, CEZAREA_LAND, CEZAREA, GOLC_LAND, GOLCOWKA, DESERT_OF, DESERT_LAND, OASIS_LAND, CANYON_LAND, CAVE_LAND, TOWN_LAND, TOWN, HOME_LAND, HOME, SANDS_LAND, FOXTOWN_LAND, BARBAR_LAND, MOLETOWN_LAND, KUMAKI_LAND, ROJ_LAND, SHROOM_LAND, BIRCH_LAND, BERRYWOOD_LAND, SAVANNA_LAND, CHASE_LAND, HAMLET_LAND, UNDER_LAND,
   MINE_LAND, PORT_LAND, VOYAGE_LAND, DEEP_LAND, ULDAHAR_LAND, MINE, PORT, ULDAHAR, CASTLE,
   BERRY_LAND, PEAKS_LAND, WINTER_LAND, LAKE_LAND, SPIKES_LAND
 ];

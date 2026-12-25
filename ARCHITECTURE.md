@@ -12,7 +12,7 @@ Zasady gry i sterowanie są w `README.md`; tutaj jest opisane, **jak to jest zbu
     Po każdej zmianie kod (`logika.js`, `game.js`, skrypty w HTML) jest sprawdzany parserem `acorn` z `ecmaVersion: 5`.
   - **Bez bibliotek, bez plików graficznych i dźwiękowych**: wszystko jest rysowane kodem na Canvas 2D,
     a dźwięki i muzyka są generowane przez WebAudio.
-  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=44`, także dla `logika.js`; ten sam numer przy `config.js` w `index.html` i `pad.html`).
+  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=45`, także dla `logika.js`; ten sam numer przy `config.js` w `index.html` i `pad.html`).
 
 ## Pliki
 
@@ -171,16 +171,23 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
    Wspólne dla wszystkich: omijanie przeszkód (`blockT`, `slideDir`) i spowolnienie terenu (`terrainAt`).
 10. **Aktualizacja stanów**: `updateLobby`, `updatePause`, `updatePlay` (pociski, znajdźki, fale, przejście `travel`).
 11. **Krainy**: `LANDS` to 10 krain: Królewskie Łąki, Rzeczka Jeleniówka, Hienowy Las, Obóz Hien
-    (krainy hien), Mewie Skały, Statek, Złota Dolina, Krecie Wybrzeże (flaga `gulls`: `buildWave` zamienia
+    (krainy hien), Góry Borsucze, Statek, Złota Dolina, Krecie Wybrzeże (flaga `gulls`: `buildWave` zamienia
     hieny na mewy według `GULL_OF`), Żabie Bagna i Czarne Moczary
     (flaga `bugs`: owady według `INSECT_OF`). Flaga `king` (Hienowy Las, Złota Dolina) = obrona króla.
     **Mapa wyprawy: `STAGES`** — jedyne miejsce, które mówi, gdzie leży kraina (`x`, `y`), skąd prowadzi do niej droga
     (`par`, dodatkowe `also`: numer albo lista, czyta je `alsoOf`) i jaki ma boss (`boss`). Numer w tablicy to `wave` i `landNo`; `key` służy do zapisu ukończenia.
+    **Kraina i lokacja**: `in: numer krainy` w `STAGES` robi z miejsca lokację. `regionAt` daje lokację tylko w kole `TOWN_R` dookoła niej, a wszędzie indziej krainę; teren najbliższy lokacji należy do jej krainy (`rootOf`, `isPlace`, `placesIn`). `d` podane wprost = siła wrogów niezależna od długości drogi.
+    Walki nowych krain: flagi `raiders` (Książęce Wybrzeże) i `kobolds` (Kretonia) w `buildWaveBase`; `maples` = czerwone klony (`drawTree`).
+    `wide: true` = kraina bez skrzyżowania (Kretonia, Egalia, Kraina Północy): `x`, `y` to miejsce nazwy, dróg nie ma, `goToMap` stawia drużynę w `wideSpot` (kawałek drogi w tej krainie). `area` = dodatkowe punkty terenu (pasmo gór Egalii).
+    **Nazwy krain** są wmalowane w tło mapy (`placeLabel` szuka miejsca i rozmiaru, `paintLabel` rysuje); `mapName` podpisuje już tylko lokacje i rysuje chorągiewki.
+    **Most** na mapie jest jeden, na skrzyżowaniu Rzeczki (16): rzeczka (`RIVER` w `paintMap`) płynie dokładnie przez nie, więc drogi na zachód muszą zaczynać się od 16.
+    **Najazdy** (`raids`, `raidT`, `updateRaids`): krainy z `settle` (klucz w `SETTLERS`: gatunek mieszkańców, napastnicy, teksty) działają jak Chomiczówka (`hamlet`), gdy `raidOn(n)`; bez najazdu `hamlet.calm` i `visiting()`: brak wrogów, wyjście lewą krawędzią. Pinezka: `drawRaidPin`.
+    **Oblężenie** (`siege`, zamek Skalne Gniazdo): `king` z `nest: true` (`makeNest`, `drawNest`), drużyny jak w bitwie z `eagle: true`. `graves` = wrogowie wychodzą spod nagrobków (`spawnPoint`), `undead`, `besiegers` = składy fal.
     Z odległości liczą się `d` i `lvl` (= 1 + 3·d); `lvl()` skaluje liczbę, życie i szybkość wrogów.
     `buildWave` mnoży wrogów przez liczbę graczy i trudność. `changeDiff` działa tylko, gdy `canChangeDiff()` (Podgrodzie i mapa).
     Przebieg: `startGame` → `goToMap` → `updateMap` (chodzenie po drogach, `walkMap`) → `enterStage` → `beginStage` → `markDone` → `goToMap`;
     `leaveStage` wraca na mapę po przegranej albo z pauzy. `done` (klucz krainy → poziom) zapisuje się w `jeleniowo_done`.
-    Szkolenie na Królewskich Łąkach: flaga `tutorial`, stan `tut`, kroki `TUT`, `updateTut`; napisy rysuje `renderTut`.
+    Szkolenie na Królewskich Łąkach (tylko dopóki `done.laki` jest puste): flaga `tutorial`, stan `tut`, kroki `TUT`, `updateTut`; napisy rysuje `renderTut`.
     - Jaskinia Skarbów: `CAVE_LAND` (`cave`, `chests`).
     - Daleka północ (`ice: true` = zimowi wrogowie `ICE_POOL` i śnieg na skałach i świerkach): `PEAKS_LAND`, `WINTER_LAND`,
       `LAKE_LAND`, `SPIKES_LAND`. `wind` = kierunek śnieżycy: `windSlow()` zwalnia ruch i strzały pod wiatr, `renderSnow` rysuje. `rain` = ulewa i pioruny (`renderRain`, tylko wygląd), `hive` = jedna wyspa z ruinami gniazda (Ruiny Roju).
@@ -188,7 +195,7 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
       `iceHit`: `frozenT` (zamrożony), `frostImm` (chwila odporności), `chillT` (spowolniony). Boss: `updateIceDragon`, w locie `e.air`.
       Rysowanie: `drawIceFoe`, `drawIceDragon`, `drawIceSpike`, `paintSnowDeco`, `paintIceLake`.
     - Podgrodzie jest też na mapie: `STAGES[HOME_NO]` (środek, `x`, `y` = 0). Wejście = `goHome()`. Królewskie Łąki mają `d: 0`, żeby szkolenie zostało najłatwiejsze.
-    - Miasteczka: krainy z `home: true` i polem `map` (`HOME`, `SANDS`, `FOXTOWN`, `BARBAR`, `MOLETOWN`, `KUMAKI`; nowe składa `makeCity`). `CITY` = miasto, w którym stoi drużyna
+    - Miasteczka: krainy z `home: true` i polem `map` (`HOME`, `SANDS`, `FOXTOWN`, `BARBAR`, `MOLETOWN`, `KUMAKI`, `CEZAREA`, `GOLCOWKA`; nowe składa `makeCity`). `CITY` = miasto, w którym stoi drużyna
       (ustawia je `setLand`, u gościa `setSyncState`); cały kod lobby czyta `CITY`, nie `HOME`. Towar: `wpns`, `mags`, `fits` → przedmioty w `roomOf` (skrzynia `own` = własna broń albo strój). `need` w `STAGES`: co ukończyć, żeby miasteczko się otworzyło (`townMissing`). Doświadczenie: `teamXp` liczone wprost z `done`, poziom → `heroPower`, `heroMaxHp` (`p.maxhp`).
       Wejście z mapy `goHome(numer)`, brama `startGame` wraca na mapę do tego samego miasta. Mieszkańcy: `folk` [gatunek, dorośli, dzieci], hasła `say`.
       Rysowanie: `paintHome` (Podgrodzie), `paintCity` (`theme`, kolory w `CITY_LOOK`), ozdoby `drawCityProp`, ubrania mieszkańców wg `theme` w `drawFolk`, stroje `outfitFromTown`.
@@ -241,7 +248,7 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
       strumyk z mostem i barykady. Rysuje tło do osobnego canvasu `bg` tylko raz na krainę.
     - `pushOut` odpowiada za kolizje, `projectileBlocked` zwraca przeszkodę, która zatrzymała pocisk.
     - Chodzenie po mapie: drużyna jest na drodze z `travelFrom` do `travelSel`, `travelPos` jednostek od początku (stoi przy miejscu, gdy oba numery są równe). `roadPoint` daje punkt
-      krętej drogi, `travelPoint` miejsce drużyny, `regionAt` krainę pod punktem (najbliższe miejsce z falistą granicą; miasteczko to tylko koło `TOWN_R`), `travelLand` krainę, w której stoją. `crossTurn`: skręt do `CROSS_R` jednostek przed skrzyżowaniem i za nim.
+      krętej drogi, `travelPoint` miejsce drużyny, `regionAt` krainę pod punktem (najbliższe miejsce z falistą granicą; lokacja to tylko koło `TOWN_R`), `travelLand` krainę, w której stoją. `crossTurn`: skręt do `CROSS_R` jednostek przed skrzyżowaniem i za nim.
       X: `travelGo`, potem `travelOutT` i `enterStage(travelLand())`. `goToMap(n)` zostawia drużynę w pół drogi, a `goToMap(n, true)` stawia ją przy miejscu n.
     - `renderTravel` rysuje mapę: tło raz w `paintMap` (`mapCv`, powiększone `MAP_Z` razy). Kolory i roślinność krain: `MAP_LOOK`; zabudowania: `MAP_PLACE` (oba według `key` ze `STAGES`, nowa kraina
       potrzebuje wpisu w obu); morze: `mapSea`; drużyna na morzu płynie łódką (`drawParty`). W rogu `renderMiniMap`, na dole `renderStagePanel` (opis, siła, trudność).
@@ -340,6 +347,8 @@ Starsze skrypty pomocnicze leżały w folderze tymczasowym sesji, poza repozytor
 26. **v0.7**: mapa wyprawy z drogami, zabudowaniami i podziałem na krainy; swobodne chodzenie i walka w każdym miejscu drogi. Oddalanie kamery przed podziałem ekranu i spokojniejsze linie podziału.
     Do budynków wchodzi się bez X (idąc w drzwi). Szczupły Wilczur Jurek.
     Nocny Pociąg na krętym torze, azteckie Kumaki, kamienice w Kretowisku, Złoty Zamek, trzy nowe lasy, poziom trudności pod nazwą krainy, kuchnia po rozmowie z szopem.
+27. **Po v0.7**: krainy z lokacjami, Jeleniowo tuż obok Podgrodzia (kamienice za murem i drewniane domy: `tenement`, `woodHouse`), nowe krainy Jeleniowy Las, Książęce Wybrzeże i Kretonia, nowe miasta Cezarea (`theme: 'coast'`) i Golcówka (`theme: 'golc'`, `pierHouse`), mieszkańcy 19 wydra i 20 golec, stroje 29–32. Mewie Skały to teraz Góry Borsucze.
+    Potem: małe wioski z najazdami (Świniary, Szpakowo, Leśnowo, Złotkowo), Dolina Kurhanów z Cmentarzyskiem i Kryptą Smoka (`updateBoneDragon`), Egalia z Orlą Przełęczą (dawny Kamienny Wąwóz) i zamkiem Skalne Gniazdo, Kraina Północy, Zagórski Las (dawna Droga na Zagórzu), Czerwone Piaski (dawne Pustynne) pod Sawannami, Złotoryja na skrzyżowaniu Kretonii połączona z Cezareą. Mieszkańcy 21 świnka, 22 szczur, 23 złoty pies.
 
 ## Znane problemy i plany
 
