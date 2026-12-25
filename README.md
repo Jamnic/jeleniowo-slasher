@@ -5,7 +5,7 @@ Hack'n'slash dla 1–4 graczy na jednym ekranie, sterowany padami (PlayStation i
 ## Podgrodzie: tu zaczyna się gra (od wersji 0.5)
 
 Po otwarciu strony od razu stoisz w swoim **Podgrodziu**. Pierwszy ruch padem, klawiaturą albo telefonem przejmuje bohatera;
-kolejni gracze naciskają atak (X / A / J, na strzałkach num. 1). Po mieście się chodzi, a do budynku wchodzi się atakiem, stojąc przed drzwiami.
+kolejni gracze naciskają atak (X / A / J, na strzałkach num. 1). Po mieście się chodzi, a do budynku wchodzi się, po prostu idąc w drzwi (bez żadnego przycisku).
 W środku też się chodzi: podejdź do bohatera, broni albo stroju i naciśnij atak. Wychodzi się drzwiami na dole (albo OPTIONS / Enter).
 
 | Budynek | Co jest w środku |
@@ -32,18 +32,19 @@ Doświadczenie jest wspólne i liczy się z zapisanych postępów, więc krainy 
 
 ## Miasteczka na szlaku
 
-Na mapie wyprawy są jeszcze cztery miasteczka bez wrogów. W każdym jest kuźnia, krawiec i świątynia z różdżką, a **część broni i strojów można dostać tylko tam**.
+Na mapie wyprawy jest jeszcze pięć miasteczek bez wrogów. W każdym jest kuźnia, krawiec i świątynia z różdżką, a **część broni i strojów można dostać tylko tam**.
 Wybrana broń zostaje, aż weźmiesz inną. Swoją własną broń i strój bohater wyjmie ze skrzyni w każdej kuźni i u każdego krawca. Łuczarz jest tylko w Podgrodziu.
 
 **Karczma jest w każdym mieście, a w każdej siedzą inni bohaterowie:**
 
 | Karczma | Karczmarz | Bohaterowie |
 |---|---|---|
-| **Podgrodzie** | Gruby Szop | Witek, Leon, Jeleń, Rzekotka, Dorotka |
+| **Podgrodzie** | Gruby Szop | Witek, Leon, Jeleń, Rzekotka, Dorotka, Punia |
 | **Castelvetrano** | Żółw | Archibald, Ela, Darek, Justyna |
 | **Lisia Huta** | Biały Wilk | Piotrek, Dawid, Jurek |
-| **Wioska Barbarzyńców** | Niedźwiedź Bruno | Ferbi, Ala |
+| **Wioska Barbarzyńców** | Niedźwiedź Bruno | Ferbi, Ala, Piter |
 | **Kretowisko** | Pani Kretowa | Łatka, Michał |
+| **Kumaki** | Ropucha Kunegunda | Rzekotka, Dorotka |
 
 Miasteczka są na początku **zamknięte** (kłódka na mapie). Otwierają się, gdy na dowolnym poziomie ukończycie:
 
@@ -53,6 +54,7 @@ Miasteczka są na początku **zamknięte** (kłódka na mapie). Otwierają się,
 | **Lisia Huta** | kościół: Ksiądz Zając, wiara w Baranka | Kamienny Wąwóz, Drogę na Zagórzu, Białe Drzewo i Ruiny Zamku (Guziec) |
 | **Wioska Barbarzyńców** | dom ogniska domowego: dwie kapłanki w bieli | Śnieżne Szczyty, Zimowy Las, Zamarznięte Jezioro i Lodowego Smoka |
 | **Kretowisko** | cerkiew: Kapłan Szpak, wiara w Feniksa | Mewie Skały, Statek, Krecie Wybrzeże (Arcymewa), Złotą Dolinę i Obóz Hien (Sęp) |
+| **Kumaki** | piramida wody: Kapłanka Aksolotlka, wiara w Wielką Lilię | Żabie Bagna, Czarne Moczary i Chomiczówkę |
 
 W kościele w Podgrodziu Ksiądz Sowa mówi o błogosławieństwach Baranka.
 
@@ -65,14 +67,16 @@ Z miasteczka wychodzi się bramą po prawej i wraca na mapę w to samo miejsce.
 | **Podgrodzie** | środek mapy | miecz i tarcza, dwa sztylety, kusza | ziemi | zbroja, szata czarodzieja, dworski kaftan, strój muszkietera, strój ogrodnika |
 | **Castelvetrano** (domy z pustynnej cegły, piramida, obelisk) | pod Oazą | halabarda, włócznia, dwie szable, szpada, **katana**, **szabla** | ognia | pustynne szaty, złota zbroja łuskowa, szata faraona, strój dżinna, płaszcz Żmii |
 | **Lisia Huta** (mieszkają tu lisy; wielki piec) | nad Drogą na Zagórzu | toporek, młot bojowy, maczuga, długi łuk | powietrza | skórzany pancerz, fartuch hutnika, lisi płaszcz, żeliwna zbroja z żarem, jesienny sweter |
-| **Wioska Barbarzyńców** (zwierzęta w zimowych ubraniach, ognisko) | na prawo od Zamarzniętego Jeziora | **topór wahadłowy**, wielki miecz, kostur | wody | skóra barbarzyńcy, futro z yeti, ciepły kożuch, sweter w renifery, lodowa zbroja |
-| **Kretowisko** (pod ziemią, domki w kopcach) | między Portem w Cezarei a Statkiem | **kilof**, **świder**, **latarnia na łańcuchu** | ziemi | ozdobna szata, kolczuga, strój górnika, kryształowa zbroja, płaszcz Feniksa |
+| **Wioska Barbarzyńców** (zwierzęta w zimowych ubraniach, ognisko) | na prawo od Zamarzniętego Jeziora | **topór wahadłowy**, wielki miecz, kostur, **czarna szabla i biała tarcza** | wody | skóra barbarzyńcy, futro z yeti, ciepły kożuch, sweter w renifery, lodowa zbroja |
+| **Kretowisko** (wbrew nazwie: eleganckie kamienice i panowie w cylindrach) | między Portem w Cezarei a Statkiem | **kilof**, **świder**, **latarnia na łańcuchu** | ziemi | ozdobna szata, kolczuga, strój górnika, kryształowa zbroja, płaszcz Feniksa |
+| **Kumaki** (aztecki styl: kamienne domy na ciemnym bagnie i piramida) | między Żabimi Bagnami, Chomiczówką a Czarnymi Moczarami | **trójząb**, szpada, włócznia, szabla | wody | **aztecka szata z lilii**, **strój jaguara**, **płaszcz z piór kecala**, **szata Kapłana Słońca** |
 
 - **Topór wahadłowy**: tnie dwa razy, tam i z powrotem; szeroko, ale wolno.
 - **Kilof**: potrójna siła w głazaki, Magicznego Golema, skrzynie i barykady.
 - **Świder**: bardzo szybkie pchnięcia prosto przed siebie.
 - **Katana**: szybka i ostra, a cios zadany zaraz po uniku jest dwa razy mocniejszy.
 - **Szabla**: szybkie i szerokie cięcia.
+- **Czarna szabla i biała tarcza**: zwykłe cięcia, a tarcza zasłania przód tak jak tarcza Witka.
 - **Latarnia na łańcuchu**: każdy cios trafia wszystkich dookoła.
 
 ## Bronie i różdżki (od wersji 0.6)
@@ -81,12 +85,41 @@ Każdy bohater może wziąć dowolną broń. Od niej zależy, co robią przycisk
 
 | Broń główna | X | Kwadrat | Trójkąt |
 |---|---|---|---|
-| **Broń biała** (miecz i tarcza, szable, miecz dwuręczny, szpada, sztylety, kostur, toporek, halabarda, maczuga, włócznia, młot bojowy, topór wahadłowy, kilof, świder, latarnia na łańcuchu) | cios | obrót z bronią | strzał albo rzut: **najwyżej 5**, potem trzeba zbierać kołczany |
-| **Długi łuk, kusza** | strzał **bez końca** | obrót | słaby sztylet |
+| **Broń biała** (miecz i tarcza, szable, miecz dwuręczny, szpada, sztylety, kostur, toporek, halabarda, maczuga, włócznia, młot bojowy, topór wahadłowy, kilof, świder, latarnia na łańcuchu, trójząb) | cios | ult tej broni | strzał albo rzut: **najwyżej 5**, potem trzeba zbierać kołczany |
+| **Długi łuk, kusza** | strzał **bez końca** | ult tej broni | słaby sztylet |
 | **Różdżka ognia** (czerwona) | ognisty pocisk | wielka kula ognia: leci kawałek i wybucha, rani wielu | płomienie dookoła bohatera |
 | **Różdżka wody** (niebieska) | kula wody | leczy najbliższą ranną postać (2 serca, powalonego stawia na nogi) | krótka fala: odpycha i zmywa pociski |
 | **Różdżka powietrza** | kula wiatru, mocno odrzuca | tornado, które wciąga i rani wrogów | podmuch odpycha wszystkich dookoła |
 | **Różdżka ziemi** (brązowa) | kamień (wolny, ale mocny) | ściana przed bohaterem na 5 sekund; wrogowie przez nią nie przejdą ani nie przestrzelą | kamienie krążą dookoła i ranią |
+
+**Każda broń ma swój ult** (Kwadrat; nazwę widać w kuźni przy broni):
+
+| Broń | Ult | Co robi |
+|---|---|---|
+| miecz i tarcza | mur tarczy | przez 4 s tarcze osłaniają ze wszystkich stron: zwykłe ciosy i pociski nic nie robią, ciężkie zabierają jedno serce; można dalej walczyć |
+| czarna szabla i tarcza | lustrzana tarcza | to samo przez 3 s, a pociski lecą z powrotem do wrogów |
+| dwie szable | szarża dwóch szabli | rozpęd i cięcia po obu stronach |
+| halabarda | szarża szpicem | długa szarża ze szpicem z przodu, mocno odrzuca |
+| świder | szarża świdrem | wolniejsza szarża, która wierci wrogów po drodze |
+| katana | błyskawiczne cięcie | skok przez wrogów w mgnieniu oka |
+| wielki miecz | młynek | cięcie dookoła |
+| topór wahadłowy | wielkie wahadło | kręci się długo i trafia trzy razy |
+| latarnia | ognisty krąg | obrót z płomieniami |
+| szpada | grad pchnięć | pięć szybkich pchnięć |
+| dwa sztylety | krąg sztyletów | dziesięć sztyletów we wszystkie strony |
+| kostur | fala mocy | odpycha wszystkich i zmiata pociski |
+| toporek | wracający topór | leci, zawraca i trafia drugi raz |
+| maczuga | miażdżący cios | bardzo mocny cios przed siebie |
+| młot bojowy | trzęsienie ziemi | uderzenie w ziemię rani wszystkich dookoła |
+| kilof | pęknięcie skały | pęknięcie biegnie prosto przed siebie |
+| włócznia | rzut włócznią | przebija wszystkich po drodze |
+| szabla | lecący półksiężyc | fala cięcia przelatuje przez wrogów |
+| długi łuk | wachlarz strzał | dziewięć strzał naraz |
+| kusza | seria bełtów | sześć bełtów jeden za drugim |
+| trójząb | wir wodny | fale dookoła odpychają i ranią |
+
+W czasie szarży bohatera nie da się zranić. Kto rzuca czar, cały się rozświetla: przy wodzie ma falę pod stopami, przy ogniu rozbłysk,
+przy ziemi krążą wokół niego kamienie, a przy powietrzu owijają go podmuchy. Broń dodatkową (kuszę, łuk, oszczepy, toporki) widać na plecach.
 
 Pociski z różdżki nigdy się nie kończą, a czary odnawiają się po kilku sekundach (znaczki obok serduszek jaśnieją, gdy są gotowe).
 
@@ -116,7 +149,7 @@ Na stronie pada:
 
 - **telefon**: gałka pod lewym kciukiem, przyciski pod prawym, u góry pauza i trudność „−” / „+”;
   widać imię bohatera, serca i strzały, a telefon wibruje, gdy bohater oberwie;
-- **komputer**: WASD i myszka (lewy klik atak, prawy klik strzał, Shift unik, spacja obrót, Enter pauza) albo podłączony do niego pad.
+- **komputer**: WASD i myszka (lewy klik atak, prawy klik strzał, Shift unik, spacja ult, Enter pauza) albo podłączony do niego pad.
 
 Strona pada nie pokazuje obrazu gry — patrzy się na ekran z grą (od wersji 0.3; do grania z innego miejsca służy link z kodem).
 
@@ -150,14 +183,15 @@ L1 / R1 → **LB / RB**, L2 / R2 → **LT / RT**, OPTIONS → **START**, SHARE �
 |---|---|---|
 | Lewa gałka / krzyżak | WASD / strzałki | ruch |
 | X (można trzymać) | lewy klik lub J / numeryczne 1 | atak bronią (z łukiem, kuszą albo różdżką: strzał) |
-| Kwadrat | spacja lub K / numeryczne 2 | obrót z bronią (co 3 s), z różdżką czar; w Zamku Jeleniowo rozkaz dla żołnierzy |
+| Kwadrat | spacja lub K / numeryczne 2 | ult broni (co 3–9 s), z różdżką czar; w Zamku Jeleniowo rozkaz dla żołnierzy |
 | Trójkąt lub L1 | prawy klik lub I / numeryczne 5 | strzał albo rzut od razu (można trzymać; zapas 5, patrz niżej); z łukiem sztylet, z różdżką drugi czar |
 | Kółko lub R1 | Shift lub L / numeryczne 3 | unik (chwilowa nieśmiertelność; duzi bohaterowie zamiast tego taranują) |
 | Prawa gałka | kursor myszki | celowanie (myszka celuje, dopóki się nią rusza) |
 | SHARE (w Podgrodziu i w pauzie) | G | gra przez internet: kod dla kolegów |
 | OPTIONS | Enter / Esc | pauza |
 | L1 + R1 (w pauzie) | T | test pada |
-| Gałka w dowolną stronę, potem X (na mapie wyprawy) | WASD, potem J | chodzenie po mapie i wejście do krainy |
+| Gałka (na mapie wyprawy) | WASD | drużyna idzie drogą, dopóki trzymasz kierunek |
+| X (na mapie wyprawy) | J | w każdej chwili: walka w krainie, w której stoicie, a przy miasteczku wejście do niego |
 | **L2 / R2 (w Podgrodziu i na mapie wyprawy)** | - / = | mniejsza / większa trudność (5 poziomów: Bardzo łatwy, Łatwy, Normalny, Trudny, Bardzo trudny): życie, szybkość i liczba wrogów. W trakcie krainy trudności nie da się zmienić. Wybór zapamiętuje się w przeglądarce. Dopóki `DIFF_KEYS = true`, L2 nie strzela, a R2 nie robi uniku (zostają Trójkąt / L1 i Kółko / R1) |
 
 ### Telefon / tablet
@@ -166,7 +200,7 @@ Wystarczy otworzyć stronę na telefonie i dotknąć ekranu: pojawią się przyc
 (pierwsze dotknięcie włącza pełny ekran, jeśli przeglądarka na to pozwala).
 
 - **lewy kciuk**: gałka pojawia się tam, gdzie dotkniesz lewej połowy ekranu, i jedzie za palcem;
-- **prawy kciuk**: X (atak, dołączenie), Kwadrat (obrót), Trójkąt (strzał), Kółko (unik);
+- **prawy kciuk**: X (atak, dołączenie), Kwadrat (ult), Trójkąt (strzał), Kółko (unik);
 - **w rogu**: pauza; „−” / „+” zmieniają trudność w Podgrodziu i na mapie wyprawy; „G” pokazuje kod dla kolegów.
 
 Telefon to jeden gracz; inni mogą w tym czasie grać na padach podłączonych do telefonu.
@@ -181,26 +215,28 @@ Postać zmienia się w karczmach, a broń w kuźni, u łuczarza i w świątyniac
 | Myszoskoczek Leon | dwie czarne szable | łuk (szybkie strzały) | szybki, tnie na zmianę lewą i prawą szablą, krótki zasięg |
 | Jeleń | miecz dwuręczny | oszczepy (przebijają do 3 hien) | największy, wolniejsze, ale podwójnie mocne i szerokie cięcia |
 | Żabka Rzekotka | szpada | shurikeny (bardzo często) | długie, wąskie pchnięcia na duży zasięg: łapka ze szpadą wysuwa się do przodu i wraca |
-| Kotka Łatka | dwa sztylety, skórzany pancerz | dwa noże naraz | podrzuca sztylety, które wracają jej do łapek; obrót: sztylety krążą dookoła niej |
+| Kotka Łatka | dwa sztylety, skórzany pancerz | dwa noże naraz | podrzuca sztylety, które wracają jej do łapek |
 | Królik Archibald | różdżka ognia | ogniste pociski **bez końca** | czarodziej w spiczastym kapeluszu; ma od razu wszystkie czary ognia |
 | Wiewiór Piotrek | toporek (słaby cios) | bardzo mocne strzały z łuku (5 strzał) | strzała przebija dwóch wrogów i mocno odrzuca |
 | Maltańczyk Ferbi | długa halabarda, dwuręczna | kusza | najdłuższy zasięg cięcia i podwójne obrażenia, ale wolniejsze ciosy |
 | Skunks Dawid | maczuga | śmierdzące bomby (ranią też wrogów obok) | mocne ciosy, które daleko odrzucają; na głowie bujne loczki „brokuł” z wygolonymi bokami |
 | Kurka Dorotka | różdżka wody | kule wody **bez końca** | ma od razu wszystkie czary wody: leczy kolegów i odpycha falą |
-| Wilczur Jurek | miecz dwuręczny | oszczepy | wielki brzuch, najwolniejszy, ale tnie mocno i szeroko |
+| Wilczur Jurek | miecz dwuręczny | oszczepy | najwolniejszy, ale tnie mocno i szeroko |
 | Czapla Ela | szpada | łuk | długie, szybkie pchnięcia |
 | Kret Michał | kusza | bełty z kuszy | strzelec w kasku z lampką |
 | Biała Puma Ala | różdżka powietrza | kule wiatru **bez końca** | szybka; ma od razu wszystkie czary powietrza: tornado i odepchnięcie |
 | Ocelot Darek | katana | shurikeny | cios zaraz po uniku jest dwa razy mocniejszy |
 | Kobra Justyna | szabla | łuk | kobra okularowa z fryzurą Kleopatry; szybkie, szerokie cięcia |
+| Czarna Pantera Punia | czarna szabla i biała tarcza | oszczepy (przebijają do 2 wrogów) | kolczuga i hełm z nosalem; tarcza zasłania przód jak u Witka |
+| Niedźwiedź Piter | młot bojowy | toporki do rzucania | skóra barbarzyńcy, hełm z rogami i barwy wojenne |
 
 **Mali, średni i duzi bohaterowie:**
 
 | Wielkość | Kto | Serca | Ruch i unik |
 |---|---|---|---|
 | **mała** | Leon, Rzekotka, Łatka, Piotrek, Ferbi, Dorotka, Michał | 4 | najszybsi; unik długi, częsty i bezpieczny jeszcze chwilę po nim |
-| **średnia** | Witek, Archibald, Dawid, Ela, Ala, Darek, Justyna | 5 | średni ruch i unik; strzelają najmocniej, najszybciej i najczęściej |
-| **duża** | Jeleń, Jurek | 6 | wolni; zamiast uniku krótki rozpęd, który tratuje wrogów, ale nie chroni przed ciosem |
+| **średnia** | Witek, Archibald, Dawid, Ela, Ala, Darek, Justyna, Punia | 5 | średni ruch i unik; strzelają najmocniej, najszybciej i najczęściej |
+| **duża** | Jeleń, Jurek, Piter | 6 | wolni; zamiast uniku krótki rozpęd, który tratuje wrogów, ale nie chroni przed ciosem |
 
 **Strzały:** bohater z bronią białą ma najwyżej 5 strzałów (strzałki obok serduszek). Nowe zdobywa się ze strzelców: żółta hiena, błękitna mewa i ognista ważka zawsze, a szara hiena, szara mewa i komar czasem zostawiają **kołczan** (+3). Kołczany są też w skrzyniach na statku. Kołczan leci do najbliższego gracza, któremu brakuje strzał.
 
@@ -285,28 +321,29 @@ Zamek to duża plansza, a **mur otacza go z każdej strony**. Po murze się chod
 
 ## Duże plansze i podzielony ekran
 
-W mieście, kopalniach, porcie, zamku i w Uldaharze każdy może iść w swoją stronę. Gdy gracze się rozejdą, ekran dzieli się sam ukośną albo pionową linią, a gdy się spotkają, znowu łączy się w jeden obraz.
+W mieście, kopalniach, porcie, zamku i w Uldaharze każdy może iść w swoją stronę. Gdy gracze się rozchodzą, kamera najpierw się oddala, a dopiero potem ekran dzieli się sam ukośną albo pionową linią. Gdy się spotkają, znowu łączy się w jeden obraz. Kto wejdzie do budynku, zostaje w swojej części ekranu.
 
 ## Krainy
 
-Od wersji 0.4 po krainach chodzi się na **mapie wyprawy**: gałka prowadzi drużynę drogami, X wchodzi do krainy.
+Po krainach chodzi się na **mapie wyprawy**. Między miejscowościami i krainami prowadzą drogi, a po morzu szlak dla łódki. Drużyna idzie, dopóki ktoś trzyma kierunek, a gdy nikt nic nie wciska, stoi tam, gdzie jest, także w pół drogi. Na skrzyżowaniu nie trzeba trafiać w punkt: wystarczy skręcić w pobliżu, a drużyna sama wejdzie na właściwą drogę.
+Cała mapa jest podzielona na krainy, a ta, w której stoicie, świeci. **X w każdej chwili zaczyna w niej walkę**, a po walce drużyna wraca w to samo miejsce drogi. Przy miasteczku X otwiera jego bramę.
 Wszystkie drogi są otwarte od początku. Im dalej od Podgrodzia, tym wrogowie są silniejsi i jest ich więcej („Siła wrogów” pod mapą).
 
 - **środek**: **Podgrodzie** — wasze miasto ze sklepami; X wraca do niego z mapy,
-- **miasteczka ze sklepami** (niebieskie kropki na małej mapie): **Castelvetrano**, **Lisia Huta**, **Wioska Barbarzyńców** i **Kretowisko**,
-- **w prawo (świnie i knury)**: **Królewskie Łąki** (szkolenie: ruch, cios, strzał, unik, obrót i kilka słabych hien) → **Kamienny Wąwóz** → **Droga na Zagórzu** → **Pole Bitwy** → **Białe Drzewo** → **Ruiny Zamku** (Guziec Dwa Kły),
+- **miasteczka ze sklepami** (niebieskie kropki na małej mapie): **Castelvetrano**, **Lisia Huta**, **Wioska Barbarzyńców**, **Kretowisko** i **Kumaki** (żaby, traszki, aksolotle i salamandry w azteckich strojach; między Żabimi Bagnami, Chomiczówką i Czarnymi Moczarami),
+- **w prawo (świnie i knury)**: **Królewskie Łąki** (szkolenie: ruch, cios, strzał, unik, ult i kilka słabych hien) → **Kamienny Wąwóz** → **Droga na Zagórzu** → **Pole Bitwy** → **Białe Drzewo** → **Ruiny Zamku** (Guziec Dwa Kły),
 - **z Królewskich Łąk w górę**: **Chomiczówka** (hieny porywają chomiki),
 - **w dół**: **Hienowy Las** (hieny, obrona króla) → **Sawanny Burz** (hieny i tornado), a stamtąd na lewo w dół **Pościg** (Wiwerna goni króla),
-- **z Hienowego Lasu w lewo**: **Złota Dolina** (obrona króla) → **Obóz Hien** (Sęp Czarnoksiężnik); do Złotej Doliny można też zejść z Rzeczki Jeleniówki,
+- **z Hienowego Lasu w lewo**: **Złota Dolina** (obrona króla) → **Obóz Hien** (Sęp Czarnoksiężnik); do Złotej Doliny można też zejść z Rzeczki Jeleniówki, a na południe od niej stoi **Złoty Zamek** (rządzi tam Księżniczka Wioletka, siedmioletnia córka króla),
 - **z Sawann Burz w prawo (węże)**: **Pustynne Piaski** → **Oaza** → **Jaskinia Skarbów** (Pradawny Wąż),
-- **w górę (pająki i komary)**: **Żabie Bagna** → **Czarne Moczary** → **Ruiny Bazyliszka** (Bazyliszek),
+- **w górę (pająki i komary)**: **Żabie Bagna** → **Czarne Moczary** → **Ruiny Roju** → **Ruiny Bazyliszka** (Bazyliszek); na lewo od Moczarów **Grzybowy Las**,
 - **w lewo**: **Rzeczka Jeleniówka** (hieny) → **Mewie Skały** → **Statek** (abordaż: dwa statki połączone wąskimi kładkami) → **Krecie Wybrzeże** (Arcymewa),
-- **z Rzeczki w lewo i do góry**: **Kopalnie Złotoryi** (koboldy i głazaki) → **Port w Cezarei** (bandyci w biały dzień) → **Na Morzu** (Morskie Szczury) → **Głębina** (Kraken),
-- **z Czarnych Moczarów na północ, za góry**: **Ruiny Uldahar** (Żelazna Straż i 5 kryształów) → **Podziemia Uldahar** (Magiczny Golem),
+- **z Rzeczki w lewo i do góry**: **Kopalnie Złotoryi** (koboldy i głazaki) → **Port w Cezarei** (bandyci w biały dzień; prowadzi tu też droga prosto z Jagódkowa) → **Na Morzu** (Morskie Szczury) → **Głębina** (Kraken),
+- **z Czarnych Moczarów na północ, za góry**: **Brzozowy Las** (rosomaki, borsuki i łasice) → **Ruiny Uldahar** (Żelazna Straż i 5 kryształów) → **Podziemia Uldahar** (Magiczny Golem),
 - **w lewo i trochę w górę**: **Napad na Jeleniowo** (bandyci w mieście) → **Zamek Jeleniowo** (obrona zamku).
-- **z Jeleniowa na północ, za góry**: **Jagódkowo** (gaszenie pożaru; stąd można też przejść na Żabie Bagna) → **Śnieżne Szczyty** → **Zimowy Las** → **Zamarznięte Jezioro** → **Lodowe Kolce** (boss: Lodowy Smok).
+- **z Jeleniowa na północ, za góry**: **Jagódkowo** (gaszenie pożaru; stąd można też przejść na Żabie Bagna) → **Jagódkowy Las** (szczurzy bandyci) → **Śnieżne Szczyty** → **Zimowy Las** → **Zamarznięte Jezioro** → **Lodowe Kolce** (boss: Lodowy Smok).
 
-Przy każdej ukończonej krainie mapa pokazuje najwyższy poziom trudności, na którym ją ukończono (zapisuje się w przeglądarce).
+Przy każdej ukończonej krainie stoi na mapie chorągiewka w kolorze najwyższego poziomu trudności, na którym ją ukończono (zapisuje się w przeglądarce). Pod nazwą krainy jest napisane, jaki to poziom.
 Po przegranej, po ukończeniu krainy i po przerwaniu jej w pauzie (Trójkąt) wraca się na mapę, z pełnym zdrowiem i strzałami.
 **Wrogów jest tyle razy więcej, ilu graczy** (boss zawsze jeden, ale z większą liczbą serc).
 
@@ -319,11 +356,15 @@ Po przegranej, po ukończeniu krainy i po przerwaniu jej w pauzie (Trójkąt) wr
 - **Krecie Wybrzeże**: co kilka sekund fala wlewa się na plażę; woda spowalnia, wpływając spycha w górę, a cofając się, wciąga w stronę morza. Kretowiska nie blokują strzałów.
 - **Żabie Bagna**: wierzby płaczące i wielkie grzyby blokują drogę; sadzawki spowalniają, a **zielona, bulgocząca sadzawka jest jadowita** i parzy (co chwilę zabiera serce),
 - **Czarne Moczary**: prawie wszędzie grzęzawisko, które spowalnia; normalnie chodzi się tylko po kilku suchych wyspach z drzewami i krzakami (owady latają i nic sobie z błota nie robią),
+- **Grzybowy Las**: bagna między wielkimi grzybami, z których cały czas spadają zarodniki.
+- **Brzozowy Las**: jasny las przed Ruinami Uldahar. Pilnuje go ta sama Żelazna Straż co Ruin: jest jej mało, ale każdy jest silny.
+- **Jagódkowy Las**: krzaki jagód i szczurzy bandyci. Jest ich czterech rodzajów i walczą podobnie jak hieny.
+- **Ruiny Roju**: mała wyspa z ruinami gniazda owadów, na którą prowadzi grobla. Leje i grzmi; pioruny tylko straszą, ale w wodzie chodzi się wolniej.
 - **Ruiny Bazyliszka**: podziemia z kolumnami i porozrzucanymi skarbami. Jest ciemno: widać tylko to, co oświetlają pochodnie bohaterów, a w ciemności świecą oczy bazyliszka. Skrzynie ze skarbem można rozbić (monety i serce albo kołczan).
 - **Białe Drzewo**: jest noc. Na łące płoną **płomienie, które parzą** (zabierają serce i odpychają): trzeba je omijać. Płomienie i płonące domy świecą w ciemności. Wrogów płomienie też parzą.
 - **Napad na Jeleniowo**: miasto większe niż ekran. Jest noc, a ulice oświetlają okna kamieniczek. Dwie ulice krzyżują się na środku, za domami są podwórka (wchodzi się bramami między kamieniczkami), a w prawej dolnej części jest park z fontanną. Trzeba przejść miasto i pokonać 14 band.  Plan miasta w rogu pokazuje bandy, a strzałka prowadzi do najbliższej. Domy zatrzymują strzały.
 - **Kopalnie Złotoryi**: ciemne korytarze, w których świecą pochodnie bohaterów i latarnie. Mieszkają tu koboldy i **głazaki**, stwory z głazów, które walą pięściami w ziemię. W zaułkach stoją skrzynie ze złotem.
-- **Port w Cezarei**: słoneczne nabrzeże, targ i pomosty. Wilki, ropuchy i oposy trzeba przepędzić z całego miasta. Przez wodę się nie przejdzie.
+- **Port w Cezarei**: chłodne nabrzeże wśród sosen, targ i pomosty. Wilki, ropuchy i oposy trzeba przepędzić z całego miasta. Przez wodę się nie przejdzie.
 - **Na Morzu**: Morskie Szczury podpływają łodziami, wskakują na pokład i **rąbią maszt**; inne strzelają z muszkietów i armat. Co jakiś czas przypływa **kapitan**: wielki szczur z siwą brodą i w białej czapce, który ma dużo życia i bije kordelasem za 2 serca. Gdy maszt padnie, gra się kończy.
 - **Głębina**: Kraken bije mackami o pokład. Po odcięciu kilku macek na chwilę wynurza się głowa i wtedy można ją zranić.
 - **Ruiny Uldahar**: wielki ciemny zamek ze zbrojami, obrazami i zniszczonymi biblioteczkami. Trzeba znaleźć **5 kolorowych kryształów**. Pilnuje ich Żelazna Straż: borsuki z tarczami, łasice kapłani (włócznia i spowalniający urok) i ratele z mieczem i toporem. Jest ich mało, ale każdy jest silny.
@@ -331,11 +372,11 @@ Po przegranej, po ukończeniu krainy i po przerwaniu jej w pauzie (Trójkąt) wr
 - **Śnieżne Szczyty** i **Zimowy Las**: śnieżyca wieje w lewo. Kto idzie pod wiatr, idzie wolniej, i strzały pod wiatr też lecą wolniej (wrogom tak samo). W Szczytach drogę zagradzają ściany głazów z przejściami, w Lesie stoi dużo świerków. Zaspy spowalniają.
 - **Zamarznięte Jezioro**: na lodzie rozpędza się i hamuje powoli, a unik niesie daleko.
 - **Chomiczówka**: mieszka tu 10 chomików. Hieny łapią je i wloką do najbliższego brzegu planszy. Wystarczy **uderzyć porywacza**, a wypuści chomika (+20 punktów). Nad porwanym chomikiem skacze czerwona strzałka. Gdy hieny wywloką 5 chomików, gra się kończy.
-- **Nocny Pociąg** (przygoda): pędzicie pod ziemią do Kretowiska. Noście węgiel z tendra do pieca (**X**), schylajcie się pod skałami (**kwadrat**), skaczcie unikiem między wagonami i nie dajcie bandytom odczepić wagonów.
-- **Wielki Bal** (przygoda bez wrogów): ktoś ukradł koronę. Wypytajcie gości, zajrzyjcie za zasłony, do wazy i pod tort, a gdy macie trzy ślady, wskażcie złodzieja. Potem pościg po dachach. Złodziej jest za każdym razem inny.
+- **Nocny Pociąg** (przygoda): wąski pociąg wije się po torach do Kretowiska, raz w górę, raz w dół, w prawo i w lewo. Noście węgiel z tendra do pieca (**X**; grudę trzyma się obiema łapkami), schylajcie się pod skałami (**kwadrat**), przechodźcie między wagonami wąskimi łącznikami i nie dajcie bandytom odczepić wagonów.
+- **Złoty Zamek** (przygoda bez wrogów): na balu u Księżniczki Wioletki ktoś ukradł koronę. Wypytajcie gości, zajrzyjcie za zasłony, do wazy i pod tort, a gdy macie trzy ślady, wskażcie złodzieja. Potem pościg po dachach. Złodziej jest za każdym razem inny.
 - **Śpiący Olbrzym** (przygoda): mapą jest olbrzym. Zbierzcie trzy klucze i otwórzcie skrzynię. Gdy chrapie, można biegać, a gdy cichnie, skradajcie się z **kwadratem**. Gdy się przewraca, trzymajcie się wielkich guzików.
 - **Turniej** (przygoda): strzelanie do tarcz, wyścig z lisem, przeciąganie liny i bitwa na śnieżki. Trzeba dwóch gwiazdek z czterech, a na końcu wiadomo, kto jest mistrzem.
-- **Kuchnia Szopa** (przygoda): dwa składniki do garnka i danie do gościa, zanim straci cierpliwość. Szczury wyjadają z garnków.
+- **Kuchnia Szopa** (przygoda; nie ma jej na mapie: w karczmie w Podgrodziu podejdźcie do **Grubego Szopa** i naciśnijcie **X**, a potem jeszcze raz, żeby się zgodzić): dwa składniki do garnka i danie do gościa, zanim straci cierpliwość. Szczury wyjadają z garnków.
 - **Smocze Jajo** (przygoda): zanieście jajo przez trzy przełęcze do gniazda. Kto niesie, nie walczy, ale może podać jajo koledze (**X**). Jajo trzeba grzać przy ogniskach. Potem mały smok zamieszka w Podgrodziu.
 - **Sawanny Burz**: co kilkanaście sekund przez planszę przechodzi **tornado** (wcześniej strzałka i napis pokazują, z której strony). Zabiera serce i wyrzuca w losowe miejsce każdego, kogo złapie, hieny też. Można przed nim uciec albo przeskoczyć je unikiem.
 - **Pościg**: plansza sama przesuwa się w bok, a wszyscy jadą na koniach. **Drzewa i kamienie** zabierają serce i odrzucają w tył, **krzaki i jeziorka** spowalniają. Unik to skok konia: przelatuje nad przeszkodą.

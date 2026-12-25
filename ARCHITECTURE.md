@@ -12,7 +12,7 @@ Zasady gry i sterowanie są w `README.md`; tutaj jest opisane, **jak to jest zbu
     Po każdej zmianie kod (`logika.js`, `game.js`, skrypty w HTML) jest sprawdzany parserem `acorn` z `ecmaVersion: 5`.
   - **Bez bibliotek, bez plików graficznych i dźwiękowych**: wszystko jest rysowane kodem na Canvas 2D,
     a dźwięki i muzyka są generowane przez WebAudio.
-  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=39`, także dla `logika.js`; ten sam numer przy `config.js` w `index.html` i `pad.html`).
+  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=44`, także dla `logika.js`; ten sam numer przy `config.js` w `index.html` i `pad.html`).
 
 ## Pliki
 
@@ -62,7 +62,7 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
 ## Budowa gry (sekcje w kolejności)
 
 1. **Ustawienia**: rozmiar świata 960×540 (canvas skalowany CSS-em do ekranu), `ARENA`, `MAXHP`,
-   `MAXAMMO`, czasy obrotu i uniku, `COLORS` (4 kolory graczy).
+   `MAXAMMO`, `ULTS` (ulty broni), czasy uniku, `COLORS` (4 kolory graczy).
 2. **`HEROES`**: dane 9 postaci: Kotek Witek, Myszoskoczek Leon, Jeleń, Żabka Rzekotka, Kotka Łatka,
    Królik Archibald, Wiewiór Piotrek, Maltańczyk Ferbi, Skunks Dawid. Do `WEAPONS` trafia broń tylko pierwszych 8 (numery broni są w zapisach
    graczy), więc każdy następny bohater musi mieć `w0`; jego `shot` dostaje kolejny numer w `RANGED_NAMES`.
@@ -123,14 +123,14 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
    daleko pod planszą (y od `ROOM_Y`), a rysują je `roomPic`, `drawItem` i `renderRoomSigns`; podzielony ekran działa bez zmian. Brama: `readyCount`, `gateT` → `startGame`.
    Mieszkańcy: `folk`, `updateFolk`, hasła w `FOLK_*`; goście dostają ich w skrócie (`packFolk`), rysuje `drawFolk` i `drawTalk`.
    **Wyposażenie**: `p.gear` {h, w, s, f, c} (postać, broń, dystansowa, strój, kolor; -1 = własne) → `applyGear` → `p.hero = mixHero(h, w, s)`.
-   Bronie są w `WEAPONS` (0–7 z `HEROES`, 8–10 z kuźni, 11 łuk, 12 kusza, 13–16 różdżki, 17–20 z miasteczek, 21 katana: `iai` = mnożnik ciosu zaraz po uniku, 22 szabla; `back` = drugi cios w połowie, `crush` = mnożnik na kamień i skrzynie; numerów nie zmieniać, bo są w zapisie).
+   Bronie są w `WEAPONS` (0–7 z `HEROES`, 8–10 z kuźni, 11 łuk, 12 kusza, 13–16 różdżki, 17–20 z miasteczek, 21 katana: `iai` = mnożnik ciosu zaraz po uniku, 22 szabla, 24 trójząb, 23 czarna szabla z białą tarczą; `back` = drugi cios w połowie, `crush` = mnożnik na kamień i skrzynie; numerów nie zmieniać, bo są w zapisie).
    Pole `main` ('bow' | 'xbow' | 'wand') przenosi strzał pod atak; `elem` wybiera czary: `castA` (□, `p.spCd`), `castB` (△, `p.magT`), opis i czasy w `SPELLS`.
    Trwające czary: `spells` (`addSpell`, `updateSpells`, rysuje `drawSpell`), ściana ziemi to przeszkoda `spellwall` z polem `life`.
    Mieszanka ma pola bohatera, `WEAPON_KEYS` od broni i `shot` od broni albo od właściciela broni dystansowej; w paczce dla gościa idzie jako `{$h:'h,w,s'}`.
    Zapis: `gearBook` (`jeleniowo_stroj`). Rysowanie: `HERO_PARTS` (ogon, tułów, głowa) + `drawWeapon` (wg `h.wpn`) + `drawOutfit` (strój inny niż własny).
    W trakcie gry `waveState`
    to `intro | fight | clear | travel`.
-8. **Gracze**: `updatePlayer` obsługuje ruch (spowolnienie z `terrainAt`, znoszenie przez fale `seaDrift`), cios, obrót (□), unik i strzał.
+8. **Gracze**: `updatePlayer` obsługuje ruch (spowolnienie z `terrainAt`, znoszenie przez fale `seaDrift`), cios, ult (□), unik i strzał.
    Strzał leci od razu po △/L1 (odstęp `p.shotCd` = `shot.cd`) i kosztuje 1 z 5 strzał (`p.ammo`). `p.stoneT`
    (spojrzenie bazyliszka) mocno spowalnia, `drawStone` rysuje kamienną skorupę.
    Dalej `playerHits` (trafienia bronią w hieny, barykady i pociski), `heroShots` z `updateHeroShots`
@@ -175,20 +175,20 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
     hieny na mewy według `GULL_OF`), Żabie Bagna i Czarne Moczary
     (flaga `bugs`: owady według `INSECT_OF`). Flaga `king` (Hienowy Las, Złota Dolina) = obrona króla.
     **Mapa wyprawy: `STAGES`** — jedyne miejsce, które mówi, gdzie leży kraina (`x`, `y`), skąd prowadzi do niej droga
-    (`par`, dodatkowa `also`) i jaki ma boss (`boss`). Numer w tablicy to `wave` i `landNo`; `key` służy do zapisu ukończenia.
+    (`par`, dodatkowe `also`: numer albo lista, czyta je `alsoOf`) i jaki ma boss (`boss`). Numer w tablicy to `wave` i `landNo`; `key` służy do zapisu ukończenia.
     Z odległości liczą się `d` i `lvl` (= 1 + 3·d); `lvl()` skaluje liczbę, życie i szybkość wrogów.
     `buildWave` mnoży wrogów przez liczbę graczy i trudność. `changeDiff` działa tylko, gdy `canChangeDiff()` (Podgrodzie i mapa).
-    Przebieg: `startGame` → `goToMap` → `updateMap` (chodzenie, `mapNeighbor`) → `enterStage` → `beginStage` → `markDone` → `goToMap`;
+    Przebieg: `startGame` → `goToMap` → `updateMap` (chodzenie po drogach, `walkMap`) → `enterStage` → `beginStage` → `markDone` → `goToMap`;
     `leaveStage` wraca na mapę po przegranej albo z pauzy. `done` (klucz krainy → poziom) zapisuje się w `jeleniowo_done`.
     Szkolenie na Królewskich Łąkach: flaga `tutorial`, stan `tut`, kroki `TUT`, `updateTut`; napisy rysuje `renderTut`.
     - Jaskinia Skarbów: `CAVE_LAND` (`cave`, `chests`).
     - Daleka północ (`ice: true` = zimowi wrogowie `ICE_POOL` i śnieg na skałach i świerkach): `PEAKS_LAND`, `WINTER_LAND`,
-      `LAKE_LAND`, `SPIKES_LAND`. `wind` = kierunek śnieżycy: `windSlow()` zwalnia ruch i strzały pod wiatr, `renderSnow` rysuje.
+      `LAKE_LAND`, `SPIKES_LAND`. `wind` = kierunek śnieżycy: `windSlow()` zwalnia ruch i strzały pod wiatr, `renderSnow` rysuje. `rain` = ulewa i pioruny (`renderRain`, tylko wygląd), `hive` = jedna wyspa z ruinami gniazda (Ruiny Roju).
       Lód: `terrainAt` zwraca `'ice'` (kałuże z `ice: true` w `pools`; z `life` = ślizgawka po smoku, `iceFloor`), prędkość po lodzie `p.ix/iy`.
       `iceHit`: `frozenT` (zamrożony), `frostImm` (chwila odporności), `chillT` (spowolniony). Boss: `updateIceDragon`, w locie `e.air`.
       Rysowanie: `drawIceFoe`, `drawIceDragon`, `drawIceSpike`, `paintSnowDeco`, `paintIceLake`.
     - Podgrodzie jest też na mapie: `STAGES[HOME_NO]` (środek, `x`, `y` = 0). Wejście = `goHome()`. Królewskie Łąki mają `d: 0`, żeby szkolenie zostało najłatwiejsze.
-    - Miasteczka: krainy z `home: true` i polem `map` (`HOME`, `SANDS`, `FOXTOWN`, `BARBAR`, `MOLETOWN`; nowe składa `makeCity`). `CITY` = miasto, w którym stoi drużyna
+    - Miasteczka: krainy z `home: true` i polem `map` (`HOME`, `SANDS`, `FOXTOWN`, `BARBAR`, `MOLETOWN`, `KUMAKI`; nowe składa `makeCity`). `CITY` = miasto, w którym stoi drużyna
       (ustawia je `setLand`, u gościa `setSyncState`); cały kod lobby czyta `CITY`, nie `HOME`. Towar: `wpns`, `mags`, `fits` → przedmioty w `roomOf` (skrzynia `own` = własna broń albo strój). `need` w `STAGES`: co ukończyć, żeby miasteczko się otworzyło (`townMissing`). Doświadczenie: `teamXp` liczone wprost z `done`, poziom → `heroPower`, `heroMaxHp` (`p.maxhp`).
       Wejście z mapy `goHome(numer)`, brama `startGame` wraca na mapę do tego samego miasta. Mieszkańcy: `folk` [gatunek, dorośli, dzieci], hasła `say`.
       Rysowanie: `paintHome` (Podgrodzie), `paintCity` (`theme`, kolory w `CITY_LOOK`), ozdoby `drawCityProp`, ubrania mieszkańców wg `theme` w `drawFolk`, stroje `outfitFromTown`.
@@ -229,7 +229,9 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
     - Obrona zamku (`isCastle`, `CASTLE_LAND`): duża plansza (`town: true`, ale `town` = null), układ w `CASTLE`. Murki `parapet` (`CASTLE.walls`) mają przerwy
       na drabiny i schody; `castle` = { `gate`, `ladders`, `flag` }, a `open` znaczy, że da się przejść. Prostokąty do rozbicia mają `breakable`.
       Żołnierze to `allies` z `st` ('idle' | 'follow' | 'post') i `grp`: `makeGuards`, `guardOrder`/`giveOrder` (□), `updateGuards` (idą śladem bohatera `TRAIL`). Bitwa używa `updateAllies` i `land.battle`.
-    - Duże plansze (`townMap`): miasto, `MINE`, `PORT`, `ULDAHAR`, `CASTLE`, `HOME`. Każdy gracz ma swoją kamerę; `updateViews` łączy je albo dzieli ekran (`cutPoly`, `drawViews`, `drawSeams`).
+    - Duże plansze (`townMap`): miasto, `MINE`, `PORT`, `ULDAHAR`, `CASTLE`, `HOME`. `updateViews`: wspólna kamera najpierw się oddala (`VZ`, najwyżej do `ZOOM_OUT`; widok mieści `VW` × `VH` świata),
+      potem ekran się dzieli (`cutPoly`, `drawViews`, `drawSeams`). Miejsca grupek na ekranie (`viewSpots`) przesuwają się najwyżej `SPOT_SPEED`, a przy zmianie grupek widok dopływa (`ex`, `ey`), więc linie nie skaczą.
+      Kto jest w budynku, liczy się w układzie jako stojący przed drzwiami (`viewPlace`). Rysowanie na dużej planszy musi używać `VW`/`VH`, nie `W`/`H`.
     - Przeszkody w `obstacles`: prostokątne mają pole `w` (barykada, skrzynia: da się rozbić, nie zatrzymują pocisków),
       okrągłe mają `r` (drzewo, drzewo owocowe `fruittree` z polem `fruit`, kamień, beczka, maszt, kretowisko).
     - `slows`: krzaki (`bush`, rysowane z sortowaniem po `y`) i kamyki (`rubble`, w tle) tylko spowalniają.
@@ -238,8 +240,11 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
     - `buildLand(n)` losuje teren deterministycznie z ziarna zależnego od numeru krainy: drzewa, kamienie,
       strumyk z mostem i barykady. Rysuje tło do osobnego canvasu `bg` tylko raz na krainę.
     - `pushOut` odpowiada za kolizje, `projectileBlocked` zwraca przeszkodę, która zatrzymała pocisk.
-    - `renderTravel` rysuje mapę: tło raz w `paintMap` (`mapCv`), widok jedzie za drużyną (`travelFrom` → `travelSel`, `travelPos`),
-      w rogu `renderMiniMap`, na dole `renderStagePanel` (opis, siła, trudność). X: `travelWant` → `travelGo`, potem `travelOutT`.
+    - Chodzenie po mapie: drużyna jest na drodze z `travelFrom` do `travelSel`, `travelPos` jednostek od początku (stoi przy miejscu, gdy oba numery są równe). `roadPoint` daje punkt
+      krętej drogi, `travelPoint` miejsce drużyny, `regionAt` krainę pod punktem (najbliższe miejsce z falistą granicą; miasteczko to tylko koło `TOWN_R`), `travelLand` krainę, w której stoją. `crossTurn`: skręt do `CROSS_R` jednostek przed skrzyżowaniem i za nim.
+      X: `travelGo`, potem `travelOutT` i `enterStage(travelLand())`. `goToMap(n)` zostawia drużynę w pół drogi, a `goToMap(n, true)` stawia ją przy miejscu n.
+    - `renderTravel` rysuje mapę: tło raz w `paintMap` (`mapCv`, powiększone `MAP_Z` razy). Kolory i roślinność krain: `MAP_LOOK`; zabudowania: `MAP_PLACE` (oba według `key` ze `STAGES`, nowa kraina
+      potrzebuje wpisu w obu); morze: `mapSea`; drużyna na morzu płynie łódką (`drawParty`). W rogu `renderMiniMap`, na dole `renderStagePanel` (opis, siła, trudność).
 12. **Rysowanie**: pomocnicze (`circle`, `ellipsePath`, `text`, ikony przycisków PS), postacie
     (`weaponPose`, `drawBlade`, funkcje każdego bohatera), hieny (humanoidalne: tułów, 2 nogi, 2 łapy, irokez,
     broń wg typu), sęp (`drawVulture`), pociski (`drawProjectile`, `drawHeroShot`), sceny
@@ -249,7 +254,8 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
 
 ## Jak testowano (poza PS4)
 
-**`node testy/logika.js`** (w repozytorium) — uruchamiaj po każdej zmianie logiki.
+**`node testy/logika.js`** (w repozytorium) — uruchamiaj po każdej zmianie logiki. Szybciej: cztery części naraz, `node testy/logika.js 1` … `4`
+(1 i 2: krainy na zmianę, 3: przygody i miasteczka, 4: pozostałe).
 
 Starsze skrypty pomocnicze leżały w folderze tymczasowym sesji, poza repozytorium, i mogły już zniknąć. Opis, żeby dało się je odtworzyć:
 
@@ -257,7 +263,7 @@ Starsze skrypty pomocnicze leżały w folderze tymczasowym sesji, poza repozytor
   które chodzą, atakują, ładują strzały i robią pauzę. Gra przechodzi dziesiątki tysięcy klatek; test pilnuje,
   żeby nie było wyjątków, i wypisuje stan (fala, kraina, HP, strzały, boss).
 - **Podglądy PNG** przez `@napi-rs/canvas`: menu, każda kraina, mapa wyprawy, arkusze póz hien, sępa i bohaterów
-  (kierunki, cios, obrót, ładowanie).
+  (kierunki, cios, ult, ładowanie).
   Arkusz ptaków: 7 typów × 6 póz (4 kierunki, `wind`, atak).
 - **Skoki do krain**: symulacja z funkcjami `__jump(fala)`, `__god()` (nieśmiertelni gracze) i `__killAll()`;
   sprawdza, czy każda kraina mew da się ukończyć bez utykania wrogów za skałami (70–100 s z losowymi botami).
@@ -321,9 +327,19 @@ Starsze skrypty pomocnicze leżały w folderze tymczasowym sesji, poza repozytor
     Cztery miasteczka ze sklepami (Castelvetrano, Lisia Huta, Wioska Barbarzyńców, Kretowisko), bronie i stroje podzielone między miasta, 4 nowe bronie i 7 strojów.
     Doświadczenie i poziomy drużyny, wnętrza budynków (karczma, kuźnia, łuczarz, krawiec), świątynie zamiast wież maga, miasteczka zamknięte do czasu przejścia okolicy.
     Siedmioro nowych bohaterów (numery 9–15), katana i szabla. Karczma w każdym mieście: `heroes` = kto w niej siedzi; życie karczmy (`tavern`: karczmarz, dania, rozmowy) liczy się z zegara w game.js, bez stanu i bez sieci.
+    Czarna Pantera Punia (numer 16, `panther`): broń 23, biała tarcza w `drawShield`, hełm z nosalem w `pantherParts`.
+    Niedźwiedź Piter (numer 17, `bear`): broń 10, strój 5, rysuje go `bearParts`.
+    Ulty: `ULTS[numer broni]` = nazwa, rodzaj (`spin`, `dash`, `stab`, `guard`, `shoot`, `slam`), czas, przerwa i siła. `startUlt` zaczyna, `ultStep` prowadzi go co klatkę,
+    `playerHits` liczy trafienia. Pola gracza: `spT`, `spDur`, `spK`, `spA` (kierunek), `spN` (które trafienie), `guardT` (mur tarczy). Nowa broń poza różdżką musi mieć wpis w `ULTS` (pilnuje test).
+    Rysowanie: `weaponPose` i `drawSwoosh` (broń), `drawUltFx` (poświata), `drawBackGear` (broń na plecach), `drawCast` (żywioł na bohaterze przez `castT`).
     Wielkość bohatera (`size`, tabela `SIZES`): serca, unik (`dodging`), rozpęd (`ramHits`) i celność (`steadyAim`). Okrzyki wrogów: `SHOUTS`, `updateShouts`, dymek `e.say`.
     Sześć przygód (krainy z `quest:`): cały stan w `quest` (jest w `SYNC_VARS`), zasady w tabeli `QUESTS` (`make`, `step`, `hands`, `clamp`, `nav`, `pace`, `spot`, `end`), rysunki w tabeli `QDRAW` w game.js (tło, ziemia, wierzch, paski).
+    Nocny Pociąg: tor `TRACK` (odcinki z `TRACK_SEGS`, zapętlony), `trackAt(s)` punkt toru, `trainPoses(s)` położenia wagonów, `carXY` / `carLocal` przelicza wagon ↔ ekran; bohater w układzie wagonu jedzie razem z nim. Kamera: `trainCam`.
+    Kuchnia Szopa ma w `STAGES` pole `talk: true` (`KITCHEN_NO`): nie ma jej na mapie ani w `stageLinks`. Zaczyna ją `talkKeeper` (`p.askT` = trwa rozmowa), a `goToMap` odsyła drużynę do karczmy (`backToTavern`). Karczmarz chodzi według `roomT` (zegar gospodarza, w `SYNC_VARS`), miejsce liczy `keeperPos`.
     Kapłani w świątyniach: tabela `PRIESTS` w game.js, liczeni z zegara, bez stanu i bez sieci. `DEBUG` (gra z własnego komputera) otwiera miasteczka.
+26. **v0.7**: mapa wyprawy z drogami, zabudowaniami i podziałem na krainy; swobodne chodzenie i walka w każdym miejscu drogi. Oddalanie kamery przed podziałem ekranu i spokojniejsze linie podziału.
+    Do budynków wchodzi się bez X (idąc w drzwi). Szczupły Wilczur Jurek.
+    Nocny Pociąg na krętym torze, azteckie Kumaki, kamienice w Kretowisku, Złoty Zamek, trzy nowe lasy, poziom trudności pod nazwą krainy, kuchnia po rozmowie z szopem.
 
 ## Znane problemy i plany
 

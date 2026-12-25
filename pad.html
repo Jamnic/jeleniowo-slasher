@@ -14,14 +14,14 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<script src="config.js?v=39"></script>
+<script src="config.js?v=44"></script>
 <script>
 /*
  * Pad przez sieć: telefon, tablet albo drugi komputer steruje bohaterem w grze.
  *  - sieć domowa: gra uruchomiona na komputerze (serwer.js), adres http://<komputer>:8080/pad;
  *  - internet: pad.html#ABCD (albo <adres gry>/ABCD) łączy się przez przekaźnik z config.js z grą o kodzie ABCD.
  * Dotyk: gałka pod lewym kciukiem, przyciski pod prawym. Na komputerze: WASD, lewy klik atak, prawy klik strzał,
- * Shift unik, spacja obrót (oraz J K I L) albo pad. Obrazu gry tu nie ma: patrzy się na ekran gry.
+ * Shift unik, spacja ult (oraz J K I L) albo pad. Obrazu gry tu nie ma: patrzy się na ekran gry.
  * (Do gry przez internet służy link z kodem — otwiera całą grę jako gościa, nie tę stronę.)
  * ES5, żeby działało też na starszych telefonach.
  */
@@ -55,7 +55,7 @@
 
   var BTNS = [
     { k: 'atk', b: 'x', r: 50, label: 'atak' },
-    { k: 'sp', b: 'sq', r: 36, label: 'obrót' },
+    { k: 'sp', b: 'sq', r: 36, label: 'ult' },
     { k: 'dash', b: 'o', r: 36, label: 'unik' },
     { k: 'shot', b: 'tri', r: 36, label: 'strzał' },
     { k: 'opt', b: 'II', r: 26 },
@@ -301,7 +301,7 @@
     }
     if (isTouch && touchOn === false) text('Gałka: dotknij lewej połowy ekranu', w * 0.27, h * 0.55, 16 * u, 'rgba(255,255,255,0.6)');
     if (!isTouch) {
-      text('WASD ruch,  lewy klik / J atak,  prawy klik / I strzał,  Shift unik,  spacja obrót,  Enter pauza,  - / = trudność', w / 2, h - 18, 14, 'rgba(255,255,255,0.75)');
+      text('WASD ruch,  lewy klik / J atak,  prawy klik / I strzał,  Shift unik,  spacja ult,  Enter pauza,  - / = trudność', w / 2, h - 18, 14, 'rgba(255,255,255,0.75)');
       if (Date.now() - lastMe <= 2500 && !hostHidden) text('Ten komputer steruje bohaterem w grze — patrz na ekran gry.', w / 2, h / 2, 18, '#fff');
     }
 

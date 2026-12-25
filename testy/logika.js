@@ -9,6 +9,7 @@
  *     pokonuje wszystkich wrogów, żeby fale szły dalej. Każdy wyjątek w logice kończy test błędem.
  *     Co 5 s stan jest kodowany (encodeState), rozkodowany w osobnym „gościu” (decodeState) i kodowany
  *     jeszcze raz — obie paczki muszą być identyczne. Test podaje też rozmiar paczki.
+ * Szybciej, w częściach naraz:  node testy/logika.js 1  (i 2, 3, 4) — 1, 2: krainy na zmianę, 3: przygody i miasteczka, 4: pozostałe.
  * Losowanie ma stałe ziarno, więc wynik jest zawsze ten sam.
  */
 'use strict';
@@ -16,7 +17,8 @@ var fs = require('fs'), path = require('path'), vm = require('vm');
 var DIR = path.join(__dirname, '..');
 var src = fs.readFileSync(path.join(DIR, 'logika.js'), 'utf8');
 var gameSrc = fs.readFileSync(path.join(DIR, 'game.js'), 'utf8');
-var fails = 0;
+var fails = 0, PART = Number(process.argv[2]) || 0; // 0 = wszystko
+function part(n) { return !PART || PART === n; }
 function ok(cond, msg) { console.log((cond ? 'OK    ' : 'BŁĄD  ') + msg); if (!cond) fails++; }
 
 // 1. Żadnych odwołań do przeglądarki (poza komentarzami i napisami)
@@ -91,6 +93,11 @@ function killAll() {
   }
 }
 
+function koniec() {
+  if (syncBad) ok(false, 'stan gry u gościa różni się: ' + syncBad);
+  console.log(fails ? '\n' + fails + ' błędów' : '\nwszystko działa');
+  process.exit(fails ? 1 : 0);
+}
 function wait0(k) { while (k-- > 0) step({}); }
 try {
   G.setLand(1);
@@ -102,7 +109,7 @@ try {
   step({ mx: 1 }); step({});
   ok(!me.auto && me.src === 'bot' && G.players.length === 1, 'pierwszy ruch przejmuje czekającego bohatera');
   var goTo = function (x, y) { for (var g = 0; g < 900 && G.dist2(me.x, me.y, x, y) > 64; g++) { var gx = x - me.x, gy = y - me.y, gd = Math.sqrt(gx * gx + gy * gy); step({ mx: gx / gd, my: gy / gd }); } step({}); };
-  var shop = function (id) { var q = G.CITY.shops.filter(function (z) { return z.id === id; })[0]; goTo(q.x, G.CITY.cy); goTo(q.x, q.y + 26); tap('atk'); return me.shop === id; };
+  var shop = function (id) { var q = G.CITY.shops.filter(function (z) { return z.id === id; })[0]; goTo(q.x, G.CITY.cy); goTo(q.x, q.y + 26); if (me.shop) return false; for (var g = 0; g < 60 && !me.shop; g++) step({ mx: Math.max(-1, Math.min(1, (q.x - me.x) / 12)), my: -1 }); step({}); return me.shop === id; }; // wchodzi się, idąc w drzwi
   var saved = ''; G.FX.save = function (k, v) { fx.save = (fx.save || 0) + 1; if (k === 'jeleniowo_stroj') saved = v; };
   // wnętrza: chodzi się po pokoju, X bierze przedmiot, wychodzi się drzwiami na dole
   var items = function () { return G.roomOf(G.CITY, me.shop).items; };
@@ -120,6 +127,14 @@ try {
   ok(guest.roomOf(guest.CITY, guest.players[0].shop).items.length === G.HOME.heroes.length, 'gość widzi to samo wnętrze');
   var badHero = G.HOME.heroes.filter(function (k) { return !take('hero', k) || me.heroIdx !== k; }); ok(!badHero.length, 'do każdego bohatera w karczmie da się podejść i się w niego zamienić ' + badHero.map(function (k) { return G.HEROES[k].short; }));
   ok(take('hero', 1) && me.hero.style === 'dual' && me.fit === 0, 'nowa postać ma własną broń i strój');
+  // Kuchnia Szopa: rozmowa z karczmarzem zamiast krainy na mapie
+  ok(G.STAGES[G.KITCHEN_NO].key === 'kuchnia' && G.STAGES[G.KITCHEN_NO].talk && !G.stageLinks(G.KITCHEN_NO).length, 'Kuchni Szopa nie ma na mapie');
+  var chat = function () { var K = G.keeperPos(G.roomOf(G.CITY, 'hero')); me.x = K.x; me.y = K.y + 40; me.kx = me.ky = 0; };
+  for (var kt = 0; kt < 900; kt++) { chat(); if (G.nearKeeper(me) && !G.nearItem(me)) break; step({}); }
+  tap('atk'); ok(G.state === 'lobby' && me.askT > 0, 'X przy Grubym Szopie zaczyna rozmowę'); checkSync();
+  chat(); step({}); chat(); tap('atk'); ok(G.state === 'play' && G.wave === G.KITCHEN_NO && G.land.quest === 'kitchen' && !me.shop, 'drugi X: drużyna idzie do kuchni'); checkSync();
+  for (kt = 0; kt < 60; kt++) step({}); tap('opt'); tap('tri'); ok(G.state === 'lobby' && G.CITY === G.HOME && me.shop === 'hero', 'po wyjściu z kuchni drużyna stoi znowu w karczmie'); checkSync();
+  for (kt = 0; kt < 60; kt++) step({});
   ok(leave() && Math.abs(me.x - G.CITY.shops[0].x) < 60, 'wyjście drzwiami na dole prowadzi przed karczmę');
   shop('wpn'); ok([0, 4, 12].every(function (w) { return take('wpn', w) && me.hero.wpn === w; }) && me.hero.main === 'xbow' && items().length === 4, 'kuźnia w Podgrodziu: miecz i tarcza, sztylety, kusza i skrzynia');
   ok(take('own', 0) && me.hero.wpn === 1 && me.gear.w === -1, 'ze skrzyni bierze się własną broń'); ok(take('wpn', 0) && me.hero.shield && me.heroIdx === 1, 'miecz i tarcza dla Leona'); leave();
@@ -155,20 +170,21 @@ try {
   two.x = 1390; two.y = 500; wait0(150); ok(G.state === 'play' && G.players.length === 2, 'gdy wszyscy stoją przy bramie, drużyna wyrusza');
   G.inputEnd = oldEnd; G.players.length = 1; G.goHome(); me.x = 1400; me.y = 540; wait0(110);
   me.gear = { h: 0, w: -1, s: -1, f: -1, c: 0 }; G.applyGear(me);
-  ok(G.state === 'play' && G.waveState === 'travel' && G.travelSel === G.HOME_NO && G.landDef(G.HOME_NO).home, 'po starcie drużyna stoi na środku mapy, w Podgrodziu');
+  ok(G.state === 'play' && G.waveState === 'travel' && G.travelLand() === G.HOME_NO && G.landDef(G.HOME_NO).home, 'po starcie drużyna stoi na środku mapy, w Podgrodziu');
   var N = G.STAGES.length - 1, visited = {}, results = [], DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
   var wait = function (k) { while (k-- > 0) step({}); };
   var walkTo = function (n) { // najkrótsza droga po mapie, samą gałką
-    var prev = {}, q = [G.travelSel], c, path = [];
+    var prev = {}, q = [G.travelFrom], c, path = [];
     prev[q[0]] = 0;
     while (q.length) { c = q.shift(); G.stageLinks(c).forEach(function (m) { if (prev[m] === undefined) { prev[m] = c; q.push(m); } }); }
-    for (c = n; c !== G.travelSel; c = prev[c]) path.unshift(c);
+    if (G.travelFrom !== G.travelSel) throw new Error('drużyna nie stoi przy krainie');
+    for (c = n; c !== G.travelFrom; c = prev[c]) path.unshift(c);
     path.forEach(function (m) {
-      var from = G.travelSel, d = DIRS.filter(function (v) { return G.mapNeighbor(from, v[0], v[1]) === m; })[0];
+      var from = G.travelFrom, d = DIRS.filter(function (v) { return G.mapNeighbor(from, v[0], v[1]) === m; })[0];
       if (!d) throw new Error('nie da się przejść po mapie ' + from + ' -> ' + m);
-      for (var k = 0; k < 60 && G.travelSel === from; k++) step({ mx: d[0], my: d[1] });
-      for (k = 0; k < 200 && G.travelPos < 1; k++) step({});
-      if (G.travelSel !== m) throw new Error('mapa: miało być ' + m + ', jest ' + G.travelSel);
+      for (var k = 0; k < 400 && G.travelFrom !== m; k++) step({ mx: d[0], my: d[1] });
+      step({});
+      if (G.travelFrom !== m || G.travelLand() !== m) throw new Error('mapa: miało być ' + m + ', jest ' + G.travelSel);
     });
   };
   wait(60);
@@ -185,8 +201,49 @@ try {
     else if (G.mapNeighbor(n, main[0], main[1]) !== m) console.log('      na ukos: ' + G.landDef(n).name + ' -> ' + G.landDef(m).name);
   });
   ok(!badLinks.length, 'każdą drogą na mapie da się przejść ' + badLinks.join(', '));
+  // chodzenie po drogach: puszczony klawisz = stoją w pół drogi, X zaczyna walkę w krainie, przez którą prowadzi droga
+  var rd = [], at0;
+  for (n = 1; n <= N; n++) {
+    if (!G.STAGES[n].talk && G.regionAt(G.STAGES[n].x, G.STAGES[n].y) !== n) rd.push('środek ' + n);
+    G.stageLinks(n).forEach(function (m) {
+      var L = G.roadLen(n, m), p = G.roadPoint(n, m, L * 0.3), q = G.roadPoint(m, n, L * 0.7), e = G.roadPoint(n, m, L);
+      if (G.dist2(p.x, p.y, q.x, q.y) > 0.01 || G.dist2(e.x, e.y, G.STAGES[m].x, G.STAGES[m].y) > 0.01) rd.push('droga ' + n + '-' + m);
+    });
+  }
+  ok(!rd.length, 'mapa: każde miejsce leży w swojej krainie, a drogi są takie same w obie strony ' + rd.join(', '));
+  G.goToMap(16, true); wait(60);
+  for (i = 0; i < 40; i++) step({ mx: -1 });
+  at0 = G.travelPoint(); wait(120); var at1 = G.travelPoint();
+  ok(G.travelFrom === 16 && G.travelSel !== 16 && !G.travelWalk && G.dist2(at0.x, at0.y, at1.x, at1.y) === 0, 'mapa: bez klawiszy drużyna stoi w pół drogi');
+  checkSync();
+  var reg = G.travelLand(), pos0 = G.travelPos; tap('atk'); wait(60); ok(G.wave === reg && G.waveState !== 'travel' && G.land === G.landDef(reg), 'X w pół drogi zaczyna walkę: ' + G.land.name);
+  tap('opt'); tap('tri'); wait(60); ok(G.waveState === 'travel' && G.travelPos === pos0 && G.travelLand() === reg, 'po wyjściu z krainy drużyna stoi w tym samym miejscu drogi');
+  for (i = 0; i < 60; i++) step({ mx: 1 }); ok(G.travelFrom === 16 || G.travelFrom === G.HOME_NO, 'można zawrócić');
+  // skrzyżowania: skręcić można trochę przed nim i trochę za nim, z każdej drogi w każdą
+  var cr = [], crN = 0;
+  for (n = 1; n <= N; n++) G.stageLinks(n).forEach(function (a) { G.stageLinks(n).forEach(function (b) {
+    if (a === b) return;
+    var v = DIRS.filter(function (q) { var l = Math.sqrt(q[0] * q[0] + q[1] * q[1]); return G.mapNeighbor(n, q[0], q[1]) === b && G.roadDot(n, b, q[0] / l, q[1] / l) > Math.abs(G.roadDot(n, a, q[0] / l, q[1] / l)); })[0];
+    if (!v) return;
+    [0, 1].forEach(function (side) { // side 0: minęli skrzyżowanie n i są na drodze do a; 1: dopiero dochodzą do n od a
+      var L = G.roadLen(n, a), k; G.goToMap(n, true); G.travelT = 1; crN++;
+      G.travelFrom = side ? a : n; G.travelSel = side ? n : a; G.travelPos = side ? L - 40 : 40;
+      for (k = 0; k < 50 && !(G.travelFrom === n && G.travelSel === b); k++) step({ mx: v[0], my: v[1] });
+      if (G.travelFrom !== n || G.travelSel !== b) cr.push(a + '-' + n + '-' + b);
+    });
+  }); });
+  ok(crN > 100 && !cr.length, 'skrzyżowania: skręt działa 40 jednostek przed i za (' + crN + ' prób) ' + cr.slice(0, 6).join(', '));
+  G.goToMap(16, true); wait(60);
+  // miasteczko ma tylko małe koło: za bramą na każdej drodze można walczyć
+  ok([29, 37, 38, 39, 40].every(function (t) { return G.stageLinks(t).every(function (m) { var p = G.roadPoint(t, m, G.TOWN_R + 6); return !G.landDef(G.regionAt(p.x, p.y)).home; }); }), 'za bramą miasteczka zaczyna się kraina z walką');
+  var second = G.addPlayer('pad2'); pad2.seen = true; at0 = G.travelPoint();
+  for (i = 0; i < 30; i++) { G.inputBegin(); bot.seen = pad2.seen = true; bot.mx = 1; pad2.mx = -1; bot.my = pad2.my = 0; G.BTN_KEYS.forEach(function (k) { bot[k] = pad2[k] = false; }); G.inputEnd(); G.gameStep(DT); }
+  at1 = G.travelPoint(); ok(second && G.dist2(at0.x, at0.y, at1.x, at1.y) === 0, 'dwoje graczy ciągnie w przeciwne strony: drużyna stoi'); G.players.length = 1;
+  G.goToMap(G.HOME_NO, true); wait(60);
+  var landK = 0;
   for (n = 1; n <= N; n++) {
     if (G.STAGES[n].L.home || G.STAGES[n].L.quest) continue; // miasta i przygody, osobne testy niżej
+    if (PART && PART !== 1 + landK++ % 2) continue;
     if (G.state === 'gameover') { wait(80); tap('atk'); wait(60); }
     walkTo(n);
     var d0 = G.diff;
@@ -213,6 +270,9 @@ try {
     wait(60);
   }
   console.log('      ' + results.join('\n      '));
+  if (PART === 1 || PART === 2) { ok(results.length === (PART === 1 ? Math.ceil(landK / 2) : Math.floor(landK / 2)) && landK === N - 12, 'przejrzane krainy: ' + results.length + ' z ' + landK); koniec(); }
+  poczatek: {
+  if (!part(3)) break poczatek;
   // wóz: sam jedzie powoli, z bohaterem szybciej
   var speedOf = function (on) { G.enterStage(3); G.beginStage(); G.waveState = 'fight'; for (var k = 0; k < 180; k++) { G.enemies = []; G.marks = []; G.spawnTimer = 9; G.players[0].x = on ? G.cart.x : 500; G.players[0].y = on ? G.cart.y : 120; step({}); } return G.cart.speed; };
   var s0 = speedOf(false), s1 = speedOf(true);
@@ -262,9 +322,12 @@ try {
   };
   var fightB = function (P) { var b = null, bd = 1e9; G.enemies.forEach(function (e) { var d = G.dist2(P.x, P.y, e.x, e.y); if (d < bd && !e.dead) { bd = d; b = e; } }); if (!b) return null; var o = toward(b.x, b.y, 34); if (bd < 60 * 60) o.atk = pulse(); return o; };
   var BOTS = {
-    train: function (q, P) { var o; if (q.warn > 0 && q.warn < 0.15 || q.bx > -60) return { sp: true };
-      if (P.hold) o = toward(790, 250); else if (q.fire < 55) { o = toward(P.x > 640 ? 700 : 605, 225 + 0); if (P.x > 630 && P.x < 742 && Math.abs(P.y - 302) < 90) { o = toward(680, 240); o.atk = pulse(); } } else { var hk = G.enemies.filter(function (e) { return e.job === 'hook' && !e.dead; })[0]; o = hk ? toward(hk.x, hk.y, 32) : fightB(P) || toward(G.TRAIN_CARS[q.first][1] - 50, 300); if (hk && G.dist2(hk.x, hk.y, P.x, P.y) < 3600) o.atk = pulse(); }
-      var next = o.mx > 0.3 ? G.carAt(P.x + 14) < 0 : o.mx < -0.3 && G.carAt(P.x - 14) < 0; if (next) o.dash = pulse(); return o; },
+    train: function (q, P) { var o, w, hk, b, c, l, Ps = G.trainPoses(q.s), on = G.carOf(Ps, P.x, P.y, q.first); if (P.arch < 26) return { sp: true };
+      var go = function (car, x, y) { w = G.trainWay(P, car, x, y); return { mx: w[0], my: w[1] }; };
+      var hit = function (e) { c = Math.round(G.carOf(Ps, e.x, e.y, q.first)); l = G.carLocal(Ps[c], e.x, e.y); o = go(c, l[0], l[1]); if (G.dist2(e.x, e.y, P.x, P.y) < 3600) { o = toward(e.x, e.y, 32); o.atk = pulse(); } return o; };
+      if (P.hold) return go(4, -20, 0); if (q.fire < 55) { o = go(3, 0, 12); if (on === 3 && Math.abs(G.carLocal(Ps[3], P.x, P.y)[0]) < 40) o.atk = pulse(); return o; }
+      hk = G.enemies.filter(function (e) { return e.job === 'hook' && !e.dead; })[0]; if (hk) return hit(hk);
+      G.enemies.forEach(function (e) { if (!e.dead && (!b || G.dist2(e.x, e.y, P.x, P.y) < G.dist2(b.x, b.y, P.x, P.y))) b = e; }); return b ? hit(b) : go(q.first, 30, 0); },
     ball: function (q, P) { if (q.phase === 'roofs') { var c = G.enemies.filter(function (e) { return e.type === 'culprit'; })[0], o = c ? toward(c.x, c.y, 30) : { mx: 0.6, my: 0 }; if (c && G.dist2(c.x, c.y, P.x, P.y) < 4900) o.atk = pulse(); q.gaps.forEach(function (g) { if (g.x > P.x && g.x - P.x < 24) { o.mx = 1; o.my = 0; o.dash = pulse(); } }); return o; }
       var T = null, all = q.clues[0] && q.clues[1] && q.clues[2], th = q.guests[q.thief];
       if (all) T = q.guests.filter(function (g) { return g.cape === th.cape && g.hat === th.hat && g.mask === th.mask; })[0];
@@ -282,8 +345,16 @@ try {
     egg: function (q, P) { var f = !P.hold && G.enemies.length && G.enemies.some(function (e) { return G.dist2(e.x, e.y, P.x, P.y) < 150 * 150; }) ? fightB(P) : null; if (f || q.nest) return f || fightB(P) || {}; if (!P.hold) { f = toward(q.x, q.y, 30); if (!f.mx && !f.my) f.atk = pulse(); return f; }
       if (q.part === 2) return toward(G.EGG_NEST[0], G.EGG_NEST[1]); var fr = G.EGG_PARTS[q.part].fires[0]; if (q.warm < 45 && P.x < 520 || q.warm < 85 && Math.sqrt(G.dist2(P.x, P.y, fr[0], fr[1])) < 80) return toward(fr[0], fr[1] + 40, 30); var y = 300; G.obstacles.forEach(function (b) { if (b.x > P.x - 20 && b.x - P.x < 90 && Math.abs(b.y - P.y) < b.r + 30) y = b.y > 300 ? b.y - 90 : b.y + 90; }); return { mx: 0.8, my: y > P.y + 8 ? 0.6 : y < P.y - 8 ? -0.6 : 0 }; }
   };
+  // tor Nocnego Pociągu: jedzie we wszystkie strony, mieści się na ekranie, wagony nie wjeżdżają na siebie, a kto na nim stoi, jedzie razem z nim
+  var dirs = {}, box = [1e9, -1e9, 1e9, -1e9], cross = 0, gapM = 0;
+  for (i = 0; i < G.TRACK.len; i += 9) { var Tp = G.trainPoses(i); Tp.forEach(function (T, n) { dirs[(Math.round(T.a / Math.PI * 2) + 8) % 4] = 1; [[-56, -36], [56, -36], [-56, 36], [56, 36]].forEach(function (c) { var z = G.carXY(T, c[0], c[1]); box = [Math.min(box[0], z[0]), Math.max(box[1], z[0]), Math.min(box[2], z[1]), Math.max(box[3], z[1])]; });
+    for (var m = n + 2; m < 5; m++) if (G.dist2(T.x, T.y, Tp[m].x, Tp[m].y) < 133 * 133) cross++; if (n < 4) { var g0 = G.carXY(T, 56, 0), g1 = G.carXY(Tp[n + 1], -56, 0); gapM = Math.max(gapM, Math.sqrt(G.dist2(g0[0], g0[1], g1[0], g1[1]))); } }); }
+  ok(Object.keys(dirs).length === 4 && box[0] > 40 && box[1] < 920 && box[2] > 78 && box[3] < 522 && !cross && gapM < 45, 'pociąg: tor skręca w cztery strony i mieści się na ekranie ' + box.map(Math.round) + ', złącze do ' + Math.round(gapM));
+  G.players.length = 1; G.enterStage(questNo('train')); G.beginStage(); G.waveState = 'fight'; var offT = 0, l0 = null, drift = 0, onG = {};
+  for (i = 0; i < 1900; i++) { G.enemies = []; G.marks = []; G.quest.spawnT = 9; G.quest.fire = 90; godMode(); var P0 = G.players[0], still = i < 900; step(still ? { sp: true } : { mx: Math.sin(i / 70), my: Math.cos(i / 47) }); var Pt = G.trainPoses(G.quest.s), cz = G.carOf(Pt, P0.x, P0.y, 0), lz = G.carLocal(Pt[Math.floor(cz)], P0.x, P0.y); onG[cz] = 1; if (cz % 1 === 0 && (Math.abs(lz[0]) > (Math.abs(lz[1]) < 9 ? 66 : 57) || Math.abs(lz[1]) > 25)) offT++; if (still) { if (!l0) l0 = lz; drift = Math.max(drift, Math.abs(lz[0] - l0[0]) + Math.abs(lz[1] - l0[1])); } }
+  ok(!offT && drift < 3, 'pociąg: bohater jedzie razem z wagonem i z niego nie spada (przesunięcie ' + drift.toFixed(1) + ', był na ' + Object.keys(onG).length + ' polach)'); G.players[0].duck = false;
   G.diff = 2;
-  Object.keys(BOTS).forEach(function (k) {
+  Object.keys(BOTS).forEach(function (k) { seed = 4242; // przygody nie zależą od losowania we wcześniejszych testach
     var r = play(k, 260, BOTS[k], true); ok(typeof r === 'number', 'przygoda ' + G.landDef(questNo(k)).name + ': bot przechodzi (' + r + (typeof r === 'number' ? ' s)' : ')')); if (G.state === 'gameover') { wait(80); tap('atk'); wait(60); }
     var z = play(k, 400, function () { return k === 'giant' ? { mx: G.players[0].x < 300 || frameNo % 60 < 30 ? 1 : -1, my: 0, dash: pulse() } : {}; }, k !== 'egg'); ok(/^przegrana: ./.test(z), '   a gdy nikt się nie stara: ' + z); if (G.state === 'gameover') { wait(80); tap('atk'); wait(60); }
   });
@@ -296,7 +367,7 @@ try {
   ok(/^\+2 dośw/.test(e1) && x1 === 2 && /^\+1 dośw/.test(e2) && x2 === 3 && e3 === '' && x3 === 3, 'doświadczenie: łatwy 2, potem normalny tylko +1, ten sam drugi raz nic');
   var hb = G.players[0].maxhp; [2, 3, 4].forEach(function (n) { win(n, 4); }); var e4 = win(5, 1); // 3 + 15 + 2 = 20
   ok(G.teamXp() === 20 && G.teamLevel() === 1 && /POZIOM 1/.test(e4) && hb === 5 && G.players[0].maxhp === 6 && Math.abs(G.heroPower() - 1.05) < 1e-9, 'za 20 punktów poziom 1: +1 serce i mocniejsze ciosy (' + e4 + ')');
-  for (i = 1; i <= N; i++) G.done[G.STAGES[i].key] = 4; ok(G.teamXp() === (N - 5) * 5 && G.teamLevel() === 10 && G.heroMaxHp() === 10, 'wszystko na bardzo trudnym: poziom ' + G.teamLevel() + ', serc ' + G.heroMaxHp());
+  for (i = 1; i <= N; i++) G.done[G.STAGES[i].key] = 4; ok(G.teamXp() === (N - 6) * 5 && G.teamLevel() === 10 && G.heroMaxHp() === 10, 'wszystko na bardzo trudnym: poziom ' + G.teamLevel() + ', serc ' + G.heroMaxHp());
   var lockBad = [[37, [10, 11, 12]], [38, [2, 3, 5, 6]], [39, [23, 24, 25, 26]], [40, [8, 9, 17, 18, 19]]].filter(function (T) {
     G.done = {}; G.state = 'play'; G.goToMap(T[0]); wait(60); if (G.townMissing(T[0]).join() !== T[1].join()) return true;
     for (var k = 0; k < T[1].length; k++) { tap('atk'); wait(3); if (G.state !== 'play') return true; G.done[G.STAGES[T[1][k]].key] = 0; }
@@ -306,8 +377,8 @@ try {
   G.diff = oldDiff; G.done = {}; for (i = 1; i <= N; i++) G.done[G.STAGES[i].key] = 2; // dalej wszystkie miasteczka są otwarte
   G.goHome(); G.startGame(); wait(60);
   // Miasteczka: wejście z mapy, każdy sklep i jego towar, mieszkańcy, brama prowadzi z powrotem na mapę w to samo miejsce
-  var towns = [[37, 'Castelvetrano', '7,9,1,3,21,22', 'fire', '3,4'], [38, 'Lisia Huta', '6,10,8,11', 'wind', '1,9'], [39, 'Wioska Barbarzyńców', '17,2,5', 'water', '5,6'], [40, 'Kretowisko', '18,19,20', 'earth', '7,8']];
-  ok(G.mapNeighbor(11, 0, 1) === 37 && G.mapNeighbor(3, 0, -1) === 38 && G.mapNeighbor(25, 1, 0) === 39 && G.mapNeighbor(32, 0, 1) === 40 && G.mapNeighbor(18, 0, -1) === 40 && G.stageCount() === N - 5, 'mapa: miasteczka pod Oazą, nad Drogą, za Jeziorem i między Portem a Statkiem');
+  var towns = [[37, 'Castelvetrano', '7,9,1,3,21,22', 'fire', '3,4'], [38, 'Lisia Huta', '6,10,8,11', 'wind', '1,9'], [39, 'Wioska Barbarzyńców', '17,2,5,23', 'water', '5,6'], [40, 'Kretowisko', '18,19,20', 'earth', '7,8'], [47, 'Kumaki', '24,3,9,22', 'water', '25,26,27,28']];
+  ok(G.mapNeighbor(11, 0, 1) === 37 && G.mapNeighbor(3, 0, -1) === 38 && G.mapNeighbor(25, 1, 0) === 39 && G.mapNeighbor(32, 0, 1) === 40 && G.mapNeighbor(18, 0, -1) === 40 && G.stageCount() === N - 6 && G.stageLinks(47).sort().join() === '13,14,30' && G.stageLinks(48).sort().join() === '14,15' && G.STAGES[15].d === 3 && G.mapNeighbor(14, -1, 0) === 49 && G.mapNeighbor(13, 0, -1) === 49 && G.mapNeighbor(14, 0, -1) === 50 && G.mapNeighbor(50, 0, -1) === 35 && G.STAGES[35].d === 3 && G.mapNeighbor(22, 0, -1) === 51 && G.mapNeighbor(51, 0, -1) === 23 && G.STAGES[23].d === 3 && G.mapNeighbor(22, -1, 0) === 32 && G.mapNeighbor(32, 1, 0) === 22 && G.mapNeighbor(8, 0, 1) === 42, 'mapa: miasteczka pod Oazą, nad Drogą, za Jeziorem i między Portem a Statkiem');
   var seenH = {}; G.HOME.heroes.forEach(function (h) { seenH[h] = 1; });
   towns.forEach(function (T) {
     walkTo(T[0]); tap('atk'); me = G.players[0]; me.gear = { h: 0, w: -1, s: -1, f: -1, c: 0 }; G.applyGear(me);
@@ -323,10 +394,10 @@ try {
     for (k = 0; k < 1200; k++) { step({ my: Math.sin(k / 50) * 0.3 }); G.folk.forEach(function (f) { C.houses.forEach(function (h) { if (Math.abs(f.x - h.x) < h.w / 2 && Math.abs(f.y - h.y) < h.h / 2) bad.push('mieszkaniec w ścianie'); }); }); }
     if (guest.CITY.w !== C.w) bad.push('gość w innym mieście');
     goTo(me.x, C.cy); for (k = 0; k < 900 && G.state === 'lobby'; k++) step({ mx: me.x < C.gate.x - 60 ? 1 : 0 });
-    wait(60); if (G.state !== 'play' || G.travelSel !== T[0]) bad.push('brama');
+    wait(60); if (G.state !== 'play' || G.travelLand() !== T[0]) bad.push('brama');
     ok(!bad.length, T[1] + ': sklepy, mieszkańcy i brama ' + bad.slice(0, 4).join('; '));
   });
-  ok(G.HEROES.every(function (h, k) { return seenH[k]; }) && G.HEROES.length === 16, 'każdy z ' + G.HEROES.length + ' bohaterów siedzi w którejś karczmie');
+  ok(G.HEROES.every(function (h, k) { return seenH[k]; }) && G.HEROES.length === 18, 'każdy z ' + G.HEROES.length + ' bohaterów siedzi w którejś karczmie');
   // wielkość bohaterów: serca, unik, rozpęd
   var done9 = G.done; G.done = {}; // poziom 0
   var Zh = [3, 0, 2].map(function (n) { G.setHero(me, n); me.gear.w = -1; me.gear.s = -1; G.applyGear(me); G.enterStage(7); G.waveState = 'fight'; G.obstacles = []; G.spawnQueue = ['blue']; G.spawnTimer = 99; var o = { hp: me.maxhp, sp: me.hero.speed, dmg: me.hero.shot.dmg / G.HEROES[n].shot.dmg };
@@ -342,6 +413,8 @@ try {
   var ka = hitWith(21, 'red', 50); G.players[0].dashCd = G.SIZES[1].dashCd; var kb = hitWith(21, 'red', 50); G.players[0].dashCd = 0;
   ok(ka === 1.5 && kb === 3, 'katana: cios po uniku jest podwójny (' + ka + ', ' + kb + ')');
   G.done = {}; // dalsze testy liczą obrażenia i serca bohaterów bez doświadczenia
+  }
+  if (PART === 3) koniec();
   G.players[0].gear.w = -1; G.applyGear(G.players[0]); G.goHome(); G.startGame(); wait(60);
   // Wioska: hiena łapie chomika i wynosi go za planszę; uderzona wypuszcza
   var vh = G.players[0], goVil = function () { G.enterStage(30); G.beginStage(); G.waveState = 'fight'; G.spawnQueue = ['blue']; vh.hp = 5; vh.down = false; vh.x = 60; vh.y = 480; };
@@ -474,11 +547,37 @@ try {
   }
   ok(wq[0] === 'titan' && wq.indexOf('kobold') > 0 && wq.indexOf('golem') > 0 && tm.punch && tm.slam && tm.roof && tm.bolt && rocks >= 5 && hitN > 5, 'Magiczny Golem: pięści, uderzenie w ziemię, kamienie z sufitu (' + rocks + ' naraz) i odłamki; pomagają koboldy i głazaki');
   // Dawid: maczuga i śmierdzące bomby; numery broni w zapisach się nie przesunęły
-  ok(G.HEROES[8].kind === 'skunk' && G.WEAPONS.length === 23 && G.WEAPON_NAMES.length === 23 && G.RANGED_NAMES.length === G.HEROES.length && G.WEAPONS[8].dmg === 2 && G.WEAPONS[11].main === 'bow', 'dziewiąty bohater nie przesuwa numerów broni');
+  ok(G.HEROES[8].kind === 'skunk' && G.WEAPONS.length === 25 && G.WEAPON_NAMES.length === 25 && G.RANGED_NAMES.length === G.HEROES.length && G.WEAPONS[8].dmg === 2 && G.WEAPONS[11].main === 'bow', 'dziewiąty bohater nie przesuwa numerów broni');
   G.setHero(hero, 8); ok(hero.hero.wpn === 8 && hero.hero.shot.kind === 'stink' && hero.r === 14, 'Skunks Dawid: maczuga i śmierdzące bomby'); checkSync();
   G.enterStage(1); G.beginStage(); G.waveState = 'fight'; G.tut = null; G.obstacles = []; G.slows = []; hero.x = 300; hero.y = 300; hero.face = 0; G.enemies = [G.makeEnemy('red', 460, 300), G.makeEnemy('red', 470, 340)];
   G.enemies.forEach(function (e) { e.spawnT = 0; e.hp = e.maxhp = 50; }); tap('shot'); for (i = 0; i < 50; i++) { G.spawnTimer = 9; step({}); } ok(G.enemies[0].hp < 50 && G.enemies[1].hp < 50, 'śmierdząca bomba rani też wroga obok');
-  G.setHero(hero, 0);
+  G.setHero(hero, 16); ok(hero.hero.wpn === 23 && hero.hero.shield && hero.hero.shot.kind === 'javelin' && G.HEROES[16].fit === 8, 'Czarna Pantera Punia: czarna szabla, biała tarcza i oszczepy'); checkSync();
+  G.setHero(hero, 17); ok(hero.hero.wpn === 10 && hero.fit === 5 && hero.hero.size === 2 && hero.hero.shot.kind === 'axe', 'Niedźwiedź Piter: młot bojowy, toporki i skóra barbarzyńcy'); checkSync();
+  // ulty: każda broń poza różdżkami ma swój i działa
+  var ub = [], ut = {};
+  G.WEAPONS.forEach(function (W, w) {
+    var U = G.ULTS[w], k, e, x0, moved = 0, shots = 0;
+    if (W.main === 'wand') { if (U) ub.push('różdżka ' + w); return; }
+    if (!U) { ub.push('brak ' + w); return; }
+    if (ut[U.n]) ub.push('dwa razy ' + U.n); ut[U.n] = 1;
+    G.enterStage(1); G.beginStage(); G.waveState = 'fight'; G.tut = null; G.obstacles = []; G.slows = []; G.projectiles = []; G.heroShots = [];
+    G.setHero(hero, 0); hero.gear.w = w; G.applyGear(hero); hero.x = x0 = 300; hero.y = 300; hero.face = 0; hero.spCd = hero.spT = hero.guardT = hero.inv = hero.atkT = hero.dashT = 0; hero.hp = 5; hero.kx = hero.ky = 0;
+    e = G.makeEnemy('red', 352, 300); e.spawnT = 0; e.hp = e.maxhp = 500; e.mass = 1e9; e.cd = 99; e.speed = 0; G.enemies = [e]; tap('sp');
+    if (hero.spCd <= 1) ub.push('nie rusza ' + w);
+    if (U.k === 'guard') {
+      G.hurtPlayer(hero, 1, 280, 300); if (hero.hp !== 5) ub.push('tarcza ' + w); hero.inv = 0; G.hurtPlayer(hero, 2, 280, 300); if (hero.hp !== 4) ub.push('ciężki cios ' + w);
+      hero.inv = 0; e.x = 800; G.shoot(260, 300, 1, 0, 300, 'bolt', 1); for (k = 0; k < 20; k++) { step({}); shots = Math.max(shots, G.heroShots.length); }
+      if (hero.hp !== 4 || (shots > 0) !== !!U.mirror) ub.push('pocisk z tyłu ' + w); checkSync();
+      hero.guardT = 0; hero.inv = 0; G.hurtPlayer(hero, 1, 280, 300); if (hero.hp !== 3) ub.push('obrona się nie kończy ' + w); return;
+    }
+    for (k = 0; k < 110; k++) { G.spawnTimer = 9; step({}); moved = Math.max(moved, hero.x - x0); if (k === 5 || k === 20) checkSync(); }
+    if (e.hp >= 500) ub.push('nie trafia ' + w); if ((U.k === 'dash') !== moved > 60) ub.push('ruch ' + w + ' ' + Math.round(moved)); if (hero.spT > 0 || G.heroShots.length && w === 6) ub.push('nie kończy się ' + w);
+  });
+  ok(!ub.length, 'ulty: ' + Object.keys(ut).length + ' różnych ' + ub.join('; '));
+  // Ruiny Roju: wyspa połączona z wejściem, przeszkody na suchym
+  G.enterStage(48); G.beginStage(); for (i = 60; i < 560; i += 10) if (G.terrainAt(i, (G.ARENA.y0 + G.ARENA.y1) / 2) === 'swamp') ub.push('woda ' + i);
+  ok(!ub.length && G.land.rain && G.obstacles.length === 9 && G.obstacles.every(function (o) { return G.terrainAt(o.x, o.y) === ''; }) && G.terrainAt(480, G.ARENA.y0 + 20) === 'swamp', 'Ruiny Roju: gniazdo na wyspie, sucha droga od wejścia ' + ub.join()); checkSync();
+  hero.gear.w = -1; G.setHero(hero, 0);
   // Jeleniowo: kamera, bandy, droga między domami
   var J = 21, goTown = function () { G.enterStage(J); G.beginStage(); G.waveState = 'fight'; };
   goTown();
@@ -617,7 +716,7 @@ try {
   }
   ok(hexed && modes['ironpriest cast'] && modes['ironpriest strike'] && modes['ironbadger strike'] && modes['ironratel strike'], 'Żelazna Straż walczy, a kapłan spowalnia: ' + hexed);
   ok(got4 && G.waveState === 'clear' && !G.enemies.length && G.done.uldahar !== undefined, 'Uldahar: po piątym krysztale kraina jest ukończona');
-  ok(G.mapNeighbor(14, 0, -1) === 35 && G.mapNeighbor(35, 0, 1) === 14 && G.mapNeighbor(16, -1, 1) === 17 && G.mapNeighbor(18, -1, -0.3) === 19 && G.mapNeighbor(16, -1, -1) === 31 && G.mapNeighbor(31, -1, -1) === 32 && G.mapNeighbor(32, -1, -1) === 33 && G.mapNeighbor(33, -1, -1) === 34, 'mapa: nowe drogi na zachód i do Uldaharu');
+  ok(G.mapNeighbor(14, 0, -1) === 50 && G.mapNeighbor(35, 0, 1) === 50 && G.mapNeighbor(16, -1, 1) === 17 && G.mapNeighbor(18, -1, -0.3) === 19 && G.mapNeighbor(16, -1, -1) === 31 && G.mapNeighbor(31, -1, -1) === 32 && G.mapNeighbor(32, -1, -1) === 33 && G.mapNeighbor(33, -1, -1) === 34, 'mapa: nowe drogi na zachód i do Uldaharu');
   G.enterStage(1);
   // zapis ukończonych krain
   guest.done = {}; guest.loadDone(JSON.stringify(G.done)); guest.loadDone('{"laki":99,"x":1'); guest.loadDone('null');
@@ -645,7 +744,7 @@ try {
   ok(sizes.length > 50 && !syncBad, 'stan gry przechodzi do gościa bez zmian (' + sizes.length + ' paczek, różnych: ' + syncBad + ')');
   sizes.sort(function (a, b) { return a - b; });
   console.log('      rozmiar paczki: mediana ' + sizes[sizes.length >> 1] + ' B, największa ' + sizes[sizes.length - 1] + ' B');
-  ok(Object.keys(visited).length === N - 11, 'odwiedzone krainy: ' + Object.keys(visited).length);
+  ok(PART || Object.keys(visited).length === N - 11, 'odwiedzone krainy: ' + Object.keys(visited).length);
   ok(fx.snd > 100 && fx.burst > 100 && fx.land >= N, 'logika zgłasza efekty przez FX: ' + JSON.stringify(fx));
   // pauza i koniec gry
   tap('opt'); ok(G.state === 'pause', 'pauza'); tap('opt'); ok(G.state === 'play', 'powrót z pauzy');
@@ -655,5 +754,4 @@ try {
 } catch (e) {
   ok(false, 'wyjątek w logice w klatce ' + frameNo + ': ' + (e && e.stack || e));
 }
-console.log(fails ? '\n' + fails + ' błędów' : '\nwszystko działa');
-process.exit(fails ? 1 : 0);
+koniec();
