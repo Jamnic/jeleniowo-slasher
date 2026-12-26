@@ -39,11 +39,11 @@ Wybrana broń zostaje, aż weźmiesz inną. Swoją własną broń i strój bohat
 
 | Karczma | Karczmarz | Bohaterowie |
 |---|---|---|
-| **Podgrodzie** | Gruby Szop | Witek, Leon, Jeleń, Rzekotka, Dorotka, Punia |
+| **Podgrodzie** | Gruby Szop | Witek, Leon, Jeleń, Rzekotka, Agata, Antek |
 | **Castelvetrano** | Żółw | Archibald, Ela, Darek, Justyna |
-| **Lisia Huta** | Biały Wilk | Piotrek, Dawid, Jurek |
+| **Lisia Huta** | Biały Wilk | Piotrek, Dawid, Jurek, Dorotka |
 | **Wioska Barbarzyńców** | Niedźwiedź Bruno | Ferbi, Ala, Piter |
-| **Kretowisko** | Pani Kretowa | Łatka, Michał |
+| **Kretowisko** | Pani Kretowa | Łatka, Michał, Punia |
 | **Kumaki** | Ropucha Kunegunda | Rzekotka, Dorotka |
 | **Cezarea** | Kapitan Wyderko | Jeleń, Ferbi |
 | **Golcówka** | Babcia Golcowa | Piotrek, Ala |
@@ -238,13 +238,15 @@ Postać zmienia się w karczmach, a broń w kuźni, u łuczarza i w świątyniac
 | Kobra Justyna | szabla | łuk | kobra okularowa z fryzurą Kleopatry; szybkie, szerokie cięcia |
 | Czarna Pantera Punia | czarna szabla i biała tarcza | oszczepy (przebijają do 2 wrogów) | kolczuga i hełm z nosalem; tarcza zasłania przód jak u Witka |
 | Niedźwiedź Piter | młot bojowy | toporki do rzucania | skóra barbarzyńcy, hełm z rogami i barwy wojenne |
+| Chomiczka Agata | różdżka ziemi | kamienie **bez końca** | mała i szybka, z długimi ciemnymi włosami; ma od razu wszystkie czary ziemi: ścianę i kamienie dookoła |
+| Pies Antek | trójząb | kusza | długie pchnięcia; do każdego stroju nosi szalik Wisły Kraków |
 
 **Mali, średni i duzi bohaterowie:**
 
 | Wielkość | Kto | Serca | Ruch i unik |
 |---|---|---|---|
-| **mała** | Leon, Rzekotka, Łatka, Piotrek, Ferbi, Dorotka, Michał | 4 | najszybsi; unik długi, częsty i bezpieczny jeszcze chwilę po nim |
-| **średnia** | Witek, Archibald, Dawid, Ela, Ala, Darek, Justyna, Punia | 5 | średni ruch i unik; strzelają najmocniej, najszybciej i najczęściej |
+| **mała** | Leon, Rzekotka, Łatka, Piotrek, Ferbi, Dorotka, Michał, Agata | 4 | najszybsi; unik długi, częsty i bezpieczny jeszcze chwilę po nim |
+| **średnia** | Witek, Archibald, Dawid, Ela, Ala, Darek, Justyna, Punia, Antek | 5 | średni ruch i unik; strzelają najmocniej, najszybciej i najczęściej |
 | **duża** | Jeleń, Jurek, Piter | 6 | wolni; zamiast uniku krótki rozpęd, który tratuje wrogów, ale nie chroni przed ciosem |
 
 **Strzały:** bohater z bronią białą ma najwyżej 5 strzałów (strzałki obok serduszek). Nowe zdobywa się ze strzelców: żółta hiena, błękitna mewa i ognista ważka zawsze, a szara hiena, szara mewa i komar czasem zostawiają **kołczan** (+3). Kołczany są też w skrzyniach na statku. Kołczan leci do najbliższego gracza, któremu brakuje strzał.

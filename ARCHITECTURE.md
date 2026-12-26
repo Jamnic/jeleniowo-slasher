@@ -12,7 +12,7 @@ Zasady gry i sterowanie są w `README.md`; tutaj jest opisane, **jak to jest zbu
     Po każdej zmianie kod (`logika.js`, `game.js`, skrypty w HTML) jest sprawdzany parserem `acorn` z `ecmaVersion: 5`.
   - **Bez bibliotek, bez plików graficznych i dźwiękowych**: wszystko jest rysowane kodem na Canvas 2D,
     a dźwięki i muzyka są generowane przez WebAudio.
-  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=46`, także dla `logika.js`; ten sam numer przy `config.js` w `index.html` i `pad.html`).
+  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=47`, także dla `logika.js`; ten sam numer przy `config.js` w `index.html` i `pad.html`).
 
 ## Pliki
 
@@ -339,6 +339,8 @@ Starsze skrypty pomocnicze leżały w folderze tymczasowym sesji, poza repozytor
     Siedmioro nowych bohaterów (numery 9–15), katana i szabla. Karczma w każdym mieście: `heroes` = kto w niej siedzi; życie karczmy (`tavern`: karczmarz, dania, rozmowy) liczy się z zegara w game.js, bez stanu i bez sieci.
     Czarna Pantera Punia (numer 16, `panther`): broń 23, biała tarcza w `drawShield`, hełm z nosalem w `pantherParts`.
     Niedźwiedź Piter (numer 17, `bear`): broń 10, strój 5, rysuje go `bearParts`.
+    Chomiczka Agata (18, `hamster`): broń 16, strój 2; włosy to `longHair` i `hairLocks` z kolorami `DARK_HAIR` (Ala ma `PUMA_HAIR`).
+    Pies Antek (19, `dog`): broń 24, strój 1; szalik Wisły Kraków (`wislaScarf`) rysuje się razem z głową, więc widać go przy każdym stroju.
     Ulty: `ULTS[numer broni]` = nazwa, rodzaj (`spin`, `dash`, `stab`, `guard`, `shoot`, `slam`), czas, przerwa i siła. `startUlt` zaczyna, `ultStep` prowadzi go co klatkę,
     `playerHits` liczy trafienia. Pola gracza: `spT`, `spDur`, `spK`, `spA` (kierunek), `spN` (które trafienie), `guardT` (mur tarczy). Nowa broń poza różdżką musi mieć wpis w `ULTS` (pilnuje test).
     Rysowanie: `weaponPose` i `drawSwoosh` (broń), `drawUltFx` (poświata), `drawBackGear` (broń na plecach), `drawCast` (żywioł na bohaterze przez `castT`).

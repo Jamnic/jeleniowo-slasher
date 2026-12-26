@@ -6339,7 +6339,8 @@
     else if (h.kind === 'squirrel') { circle(x - r - 6, y - 2, 8, h.fur, h.dark, 1.5); circle(x - 7, y - 4, 4, h.fur, h.dark, 1.5); circle(x + 7, y - 4, 4, h.fur, h.dark, 1.5); }
     else if (h.kind === 'maltese') { malteseEar(x, y + 4, -1, h, 0); malteseEar(x, y + 4, 1, h, 0); }
     else if (h.kind === 'skunk') { ctx.fillStyle = h.light; ctx.fillRect(x - 2, y - 5, 4, 12); broccoli(x, y - 8, 0.8); }
-    else { circle(x - 6, y - 3, 4, h.fur, h.dark, 1.5); circle(x + 6, y - 3, 4, h.fur, h.dark, 1.5); }
+    else if (h.kind === 'dog') { blot(x, y + 9, r * 0.9, 4.5, '#d8202c', '#6e0a12', 1.4); ln2(x - 5, y + 12, x + 5, y + 12, '#fff', 2); dogEar(x, y + 3, -1, h, 0); dogEar(x, y + 3, 1, h, 0); }
+    else { if (h.kind === 'hamster') blot(x, y - 3, r, 7, DARK_HAIR[0], DARK_HAIR[1], 1.5); circle(x - 6, y - 3, 4, h.fur, h.dark, 1.5); circle(x + 6, y - 3, 4, h.fur, h.dark, 1.5); }
     ctx.strokeStyle = h.whisk; ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(x - 8, y); ctx.lineTo(x - 3, y + 5); ctx.moveTo(x - 3, y); ctx.lineTo(x - 8, y + 5);
@@ -6348,7 +6349,7 @@
   }
 
   var HERO_PARTS = { cat: catParts, gerbil: gerbilParts, deer: deerParts, frog: frogParts, rabbit: rabbitParts, squirrel: squirrelParts, maltese: malteseParts, skunk: skunkParts,
-    hen: henParts, shepherd: shepherdParts, heron: heronParts, mole: moleParts, puma: pumaParts, ocelot: ocelotParts, cobra: cobraParts, panther: pantherParts, bear: bearParts };
+    hen: henParts, shepherd: shepherdParts, heron: heronParts, mole: moleParts, puma: pumaParts, ocelot: ocelotParts, cobra: cobraParts, panther: pantherParts, bear: bearParts, hamster: hamsterParts, dog: dogParts };
   function sitArms(p, x, by, r) { // siedzi w karczmie: łapki na stole, a gdy mówi, macha
     for (var sd = -1; sd <= 1; sd += 2) { var up = p.talk && sd !== p.seat, hx = x + sd * (r + 1) - p.seat * 3, hy = up ? by - 9 + Math.sin(time * 13) * 3 : by + 4; drawArm({ p: p, x: x, y: by }, hx, hy, sd); drawPaw({ p: p }, hx, hy); }
   }
@@ -8152,19 +8153,19 @@
       }
     };
   }
-  var HAIR = '#a9cdf2', HAIR_D = '#5b83b8', HAIR_L = '#dcefff';
-  function longHair(p, hx, hy, y1, w) { // rozpuszczone włosy do pasa, falują w ruchu
-    var q = Math.sin(time * 2.4 + p.walk) * 2, i;
+  var PUMA_HAIR = ['#a9cdf2', '#5b83b8', '#dcefff']; // kolor, obrys, połysk
+  function longHair(p, hx, hy, y1, w, C) { // rozpuszczone włosy do pasa, falują w ruchu
+    var q = Math.sin(time * 2.4 + p.walk) * 2, i; C = C || PUMA_HAIR;
     ctx.beginPath(); ctx.moveTo(hx - w * 0.75, hy - 7); ctx.quadraticCurveTo(hx, hy - 17, hx + w * 0.75, hy - 7);
     ctx.bezierCurveTo(hx + w + 3, hy + 6, hx + w - 2 + q, y1 - 10, hx + w + q, y1 - 2); ctx.quadraticCurveTo(hx + w * 0.6 + q, y1 + 3, hx + w * 0.4 + q, y1 - 2); ctx.quadraticCurveTo(hx + q, y1 + 7, hx - w * 0.4 + q, y1 - 2); ctx.quadraticCurveTo(hx - w * 0.6 + q, y1 + 3, hx - w + q, y1 - 2);
-    ctx.bezierCurveTo(hx - w - 2 + q, y1 - 10, hx - w - 3, hy + 6, hx - w * 0.75, hy - 7); ctx.closePath(); ctx.fillStyle = HAIR; ctx.fill(); ctx.strokeStyle = HAIR_D; ctx.lineWidth = 1.8; ctx.stroke();
-    ctx.lineWidth = 1.2; for (i = -1; i <= 1; i++) { ctx.strokeStyle = i ? HAIR_D : HAIR_L; ctx.beginPath(); ctx.moveTo(hx + i * w * 0.35, hy - 4); ctx.quadraticCurveTo(hx + i * w * 0.7, (hy + y1) / 2, hx + i * w * 0.5 + q, y1 - 5); ctx.stroke(); }
+    ctx.bezierCurveTo(hx - w - 2 + q, y1 - 10, hx - w - 3, hy + 6, hx - w * 0.75, hy - 7); ctx.closePath(); ctx.fillStyle = C[0]; ctx.fill(); ctx.strokeStyle = C[1]; ctx.lineWidth = 1.8; ctx.stroke();
+    ctx.lineWidth = 1.2; for (i = -1; i <= 1; i++) { ctx.strokeStyle = i ? C[1] : C[2]; ctx.beginPath(); ctx.moveTo(hx + i * w * 0.35, hy - 4); ctx.quadraticCurveTo(hx + i * w * 0.7, (hy + y1) / 2, hx + i * w * 0.5 + q, y1 - 5); ctx.stroke(); }
   }
-  function hairLocks(p, hx, hy, fx) { // grzywka i dwa pasma przy policzkach
-    var q = Math.sin(time * 2.4 + p.walk) * 1.4, sd;
-    for (sd = -1; sd <= 1; sd += 2) { ctx.beginPath(); ctx.moveTo(hx + sd * 6, hy - 10); ctx.quadraticCurveTo(hx + sd * 15, hy - 4, hx + sd * 12 + q, hy + 9); ctx.quadraticCurveTo(hx + sd * 14 + q, hy + 16, hx + sd * 10 + q, hy + 21); ctx.quadraticCurveTo(hx + sd * 7.5 + q, hy + 11, hx + sd * 9.4, hy + 3); ctx.quadraticCurveTo(hx + sd * 10, hy - 4, hx + sd * 2, hy - 8); ctx.closePath(); ctx.fillStyle = HAIR; ctx.fill(); ctx.strokeStyle = HAIR_D; ctx.lineWidth = 1.4; ctx.stroke(); }
-    ctx.beginPath(); ctx.moveTo(hx - 9.5, hy - 6); ctx.quadraticCurveTo(hx, hy - 17, hx + 9.5, hy - 6); ctx.quadraticCurveTo(hx + 6 + fx * 2, hy - 8, hx + 3 + fx * 3, hy - 4.5); ctx.quadraticCurveTo(hx + fx * 3, hy - 8, hx - 3 + fx * 3, hy - 4.5); ctx.quadraticCurveTo(hx - 6 + fx * 2, hy - 8, hx - 9.5, hy - 6); ctx.closePath(); ctx.fillStyle = HAIR; ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = HAIR_L; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(hx, hy - 3, 8.4, -2.2, -1.1); ctx.stroke();
+  function hairLocks(p, hx, hy, fx, C) { // grzywka i dwa pasma przy policzkach
+    var q = Math.sin(time * 2.4 + p.walk) * 1.4, sd; C = C || PUMA_HAIR;
+    for (sd = -1; sd <= 1; sd += 2) { ctx.beginPath(); ctx.moveTo(hx + sd * 6, hy - 10); ctx.quadraticCurveTo(hx + sd * 15, hy - 4, hx + sd * 12 + q, hy + 9); ctx.quadraticCurveTo(hx + sd * 14 + q, hy + 16, hx + sd * 10 + q, hy + 21); ctx.quadraticCurveTo(hx + sd * 7.5 + q, hy + 11, hx + sd * 9.4, hy + 3); ctx.quadraticCurveTo(hx + sd * 10, hy - 4, hx + sd * 2, hy - 8); ctx.closePath(); ctx.fillStyle = C[0]; ctx.fill(); ctx.strokeStyle = C[1]; ctx.lineWidth = 1.4; ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(hx - 9.5, hy - 6); ctx.quadraticCurveTo(hx, hy - 17, hx + 9.5, hy - 6); ctx.quadraticCurveTo(hx + 6 + fx * 2, hy - 8, hx + 3 + fx * 3, hy - 4.5); ctx.quadraticCurveTo(hx + fx * 3, hy - 8, hx - 3 + fx * 3, hy - 4.5); ctx.quadraticCurveTo(hx - 6 + fx * 2, hy - 8, hx - 9.5, hy - 6); ctx.closePath(); ctx.fillStyle = C[0]; ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = C[2]; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(hx, hy - 3, 8.4, -2.2, -1.1); ctx.stroke();
   }
   function bigCat(p, h, x, by, fx, fy, away, r, spots) { // puma i ocelot: okrągłe uszy i długi ogon
     function spot(cx, cy, w) { blot(cx, cy, w, w * 0.72, '#f0c884', h.dark, 1.5); }
@@ -8195,6 +8196,60 @@
         for (sd = -1; sd <= 1; sd += 2) { blot(hx + ox * 0.8 + sd * 4.6, hy + oy - 1.2, 2.9, 2.6, spots ? '#c8e04a' : '#6fc8f0', h.dark, 1); blot(hx + ox * 0.95 + sd * 4.6, hy + oy - 1.1, 1, 2.1, '#141016'); if (!spots) lash(hx + ox * 0.8 + sd * 6.4, hy + oy - 1.4, sd); else { ctx.strokeStyle = h.dark; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(hx + ox * 0.8 + sd * 7.5, hy + oy); ctx.lineTo(hx + sd * 10, hy + oy + 4); ctx.stroke(); } }
         shape([hx + ox - 2.4, hy + oy + 1.4, hx + ox + 2.4, hy + oy + 1.4, hx + ox, hy + oy + 4], '#ef8f9c', '#a34a58', 0.9);
         ctx.strokeStyle = h.whisk; ctx.lineWidth = 1; for (sd = -1; sd <= 1; sd += 2) for (k = 0; k < 2; k++) { ctx.beginPath(); ctx.moveTo(hx + ox + sd * 5, hy + oy + 3.6 + k * 2); ctx.lineTo(hx + ox + sd * 13, hy + oy + 2 + k * 4); ctx.stroke(); }
+      }
+    };
+  }
+  // Chomiczka Agata: długie ciemne włosy i okrągłe policzki (włosy widać przy każdym stroju)
+  var DARK_HAIR = ['#3a2620', '#170d0a', '#7d5a4a'];
+  function hamsterParts(p, h, x, by, fx, fy, away, r) {
+    return {
+      tail: function () { if (away) circle(x, by + 9, 3, h.fur, h.dark, 1.4); else longHair(p, x + fx * 2, by - 11, by + r - 1, 14, DARK_HAIR); },
+      body: function () { drawOutfit(p, h, x, by, r, fx, away, h.fit); },
+      head: function () {
+        var hx = x + fx * 3, hy = by - 11 + fy * 2, sd, k, ox = fx * 4.5, oy = fy * 2 + 2;
+        circle(hx, hy, 11.5, h.fur, h.dark, 2);
+        if (away) longHair(p, hx, hy, by + r - 1, 12, DARK_HAIR);
+        else {
+          for (sd = -1; sd <= 1; sd += 2) blot(hx + ox * 0.8 + sd * 5.4, hy + oy + 4, 5.2, 4.4, h.light); // wypchane policzki
+          hairLocks(p, hx, hy, fx, DARK_HAIR);
+          eyes(hx + ox * 0.8, hy + oy - 0.6, 4.4, '#22130c', 2.3); for (sd = -1; sd <= 1; sd += 2) { lash(hx + ox * 0.8 + sd * 5.6, hy + oy - 1.4, sd); blot(hx + ox * 0.8 + sd * 6, hy + oy + 3.6, 2, 1.3, 'rgba(240,130,130,0.5)'); }
+          ctx.fillStyle = '#fff'; ctx.fillRect(hx + ox - 1.5, hy + oy + 5, 3, 2.8); // dwa ząbki
+          shape([hx + ox - 2, hy + oy + 2.2, hx + ox + 2, hy + oy + 2.2, hx + ox, hy + oy + 4.4], '#ef8f9c', '#a34a58', 0.9);
+          ctx.strokeStyle = h.whisk; ctx.lineWidth = 1; for (sd = -1; sd <= 1; sd += 2) for (k = 0; k < 2; k++) { ctx.beginPath(); ctx.moveTo(hx + ox + sd * 6, hy + oy + 3.6 + k * 2); ctx.lineTo(hx + ox + sd * 13, hy + oy + 2.4 + k * 4); ctx.stroke(); }
+        }
+        for (sd = -1; sd <= 1; sd += 2) { circle(hx + sd * 8.5, hy - 9.5, 4.2, h.fur, h.dark, 1.6); if (!away) circle(hx + sd * 8.5, hy - 9, 2.1, '#f2b0a8'); } // uszka wystają z włosów
+      }
+    };
+  }
+  // Pies Antek: klapnięte uszy i szalik Wisły Kraków (nosi go do każdego stroju)
+  function wislaScarf(x, y, r, away) { // czerwony, z biało-niebieskimi pasami i białą gwiazdą na końcu
+    var q = Math.sin(time * 3) * 1.2, ex = x + (away ? -6 : 6), i, a, S = [];
+    shape([ex - 4.5, y + 1, ex + 4.5, y + 1, ex + 5 + q, y + 18, ex - 4 + q, y + 18], '#d8202c', '#6e0a12', 1.4);
+    ln2(ex - 4 + q * 0.7, y + 13.5, ex + 4.4 + q * 0.7, y + 13.5, '#fff', 4.4); ln2(ex - 4 + q * 0.7, y + 13.5, ex + 4.4 + q * 0.7, y + 13.5, '#1f4fa8', 1.8);
+    for (i = -1; i <= 1; i++) ln2(ex + i * 3 + q, y + 18, ex + i * 3 + q * 1.4, y + 21, i ? '#d8202c' : '#fff', 1.6); // frędzle
+    for (i = 0; i < 10; i++) { a = -Math.PI / 2 + i * Math.PI / 5; S.push(ex + q * 0.4 + Math.cos(a) * (i % 2 ? 1.4 : 3.3), y + 8 + Math.sin(a) * (i % 2 ? 1.4 : 3.3)); } shape(S, '#fff');
+    blot(x, y, r * 0.86, 5.4, '#d8202c', '#6e0a12', 1.5);
+    for (i = -1; i <= 1; i++) { a = x + i * r * 0.5; ln2(a, y - 1, a - i * 0.8, y + 4.8 - Math.abs(i) * 0.8, '#fff', 4.4); ln2(a, y - 1, a - i * 0.8, y + 4.8 - Math.abs(i) * 0.8, '#1f4fa8', 1.8); }
+  }
+  function dogEar(hx, hy, sd, h, sway) { ctx.beginPath(); ctx.moveTo(hx + sd * 5, hy - 10); ctx.quadraticCurveTo(hx + sd * 17, hy - 11, hx + sd * 16 + sway, hy + 4); ctx.quadraticCurveTo(hx + sd * 12 + sway, hy + 9, hx + sd * 9.5, hy); ctx.closePath(); ctx.fillStyle = '#8a5426'; ctx.fill(); ctx.strokeStyle = h.dark; ctx.lineWidth = 1.7; ctx.stroke(); }
+  function dogParts(p, h, x, by, fx, fy, away, r) {
+    return {
+      tail: function () { var sw = Math.sin(time * 11 + p.slot) * 4, tx = x - fx * (r - 3), sd = fx > 0 ? -1 : 1; ctx.lineCap = 'round'; [[h.dark, 8], [h.fur, 5]].forEach(function (q) { ctx.strokeStyle = q[0]; ctx.lineWidth = q[1]; ctx.beginPath(); ctx.moveTo(tx, by + 7); ctx.quadraticCurveTo(tx + sd * 13, by + 5, tx + sd * 13 + sw, by - 8); ctx.stroke(); }); ctx.lineCap = 'butt'; circle(tx + sd * 13 + sw, by - 8, 2.4, h.light); }, // merda
+      body: function () { drawOutfit(p, h, x, by, r, fx, away, h.fit); },
+      head: function () {
+        var hx = x + fx * 3.5, hy = by - 13 + fy * 2, sd, ox = fx * 5, oy = fy * 2 + 2, sway = Math.sin(time * 3 + p.walk) * 0.8;
+        wislaScarf(x, by - 1, r, away);
+        circle(hx, hy, 12, h.fur, h.dark, 2.1);
+        if (!away) {
+          shape([hx + ox * 0.6 - 1.6, hy - 11, hx + ox * 0.6 + 1.6, hy - 11, hx + ox + 3.4, hy + oy + 3, hx + ox - 3.4, hy + oy + 3], h.light); // biała strzałka
+          blot(hx + ox * 0.95, hy + oy + 7.8, 2.4, 3.4, '#f0788a', '#a03a4c', 1); // język
+          blot(hx + ox - 3, hy + oy + 4.4, 4.4, 3.7, h.light); blot(hx + ox + 3, hy + oy + 4.4, 4.4, 3.7, h.light);
+          blot(hx + ox * 1.1, hy + oy + 1.8, 3.3, 2.4, '#1c120c'); circle(hx + ox * 1.1 - 1, hy + oy + 1, 0.8, '#fff');
+          ctx.strokeStyle = h.dark; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(hx + ox - 2.6, hy + oy + 4.6, 2.6, 0.2, Math.PI - 0.5, false); ctx.moveTo(hx + ox + 5.1, hy + oy + 5.1); ctx.arc(hx + ox + 2.6, hy + oy + 4.6, 2.6, 0.2, Math.PI - 0.5, false); ctx.stroke();
+          eyes(hx + ox * 0.8, hy + oy - 2.6, 5, '#24140a', 2.3);
+          for (sd = -1; sd <= 1; sd += 2) ln2(hx + ox * 0.8 + sd * 3.6, hy + oy - 6.6, hx + ox * 0.8 + sd * 7, hy + oy - 6.2, h.dark, 1.5);
+        }
+        dogEar(hx, hy, -1, h, sway); dogEar(hx, hy, 1, h, sway);
       }
     };
   }
@@ -9526,7 +9581,9 @@
     ['Węszę skarb! Albo ciasto.', 'Na słońcu mrużę oczy, ale trafiam!'], ['Gdy kichnę, robi się tornado.', 'Śnieg jest najlepszą kołdrą.'], ['Katana to cierpliwość. I porządny unik.', 'Cętki mam po mamie, miecz po mistrzu.'],
     ['Kto widział moje okulary? Ach, mam je na nosie!', 'Sssmaczny ten sssok!'],
     ['Hełm z nosalem? Nos mam tylko jeden!', 'W nocy widać tylko moją tarczę.'],
-    ['Mój młot ma na imię Puszek.', 'Miodu! Cały garnek. I drugi na drogę!']
+    ['Mój młot ma na imię Puszek.', 'Miodu! Cały garnek. I drugi na drogę!'],
+    ['Włosy czeszę sto razy, zanim wyjdę z norki.', 'W policzkach mam zapas orzeszków na tydzień.'],
+    ['Ten szalik zdejmuję tylko do kąpieli. A kąpieli nie lubię!', 'Hau! Jazda, jazda, jazda! Biała Gwiazda!']
   ];
   var TALK_BACK = ['Naprawdę?', 'Ha, ha, dobre!', 'Opowiadaj dalej!', 'Wierzę ci. Prawie.', 'O rety!', 'Też tak mam.', 'No, no, ładnie!'];
   function heroAway(n) { return players.some(function (p) { return !p.auto && p.gear.h === n; }); } // ktoś nim gra

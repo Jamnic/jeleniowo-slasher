@@ -408,7 +408,7 @@ try {
     wait(60); if (G.state !== 'play' || G.travelLand() !== T[0]) bad.push('brama');
     ok(!bad.length, T[1] + ': sklepy, mieszkańcy i brama ' + bad.slice(0, 4).join('; '));
   });
-  ok(G.HEROES.every(function (h, k) { return seenH[k]; }) && G.HEROES.length === 18, 'każdy z ' + G.HEROES.length + ' bohaterów siedzi w którejś karczmie');
+  ok(G.HEROES.every(function (h, k) { return seenH[k]; }) && G.HEROES.length === 20, 'każdy z ' + G.HEROES.length + ' bohaterów siedzi w którejś karczmie');
   // wielkość bohaterów: serca, unik, rozpęd
   var done9 = G.done; G.done = {}; // poziom 0
   var Zh = [3, 0, 2].map(function (n) { G.setHero(me, n); me.gear.w = -1; me.gear.s = -1; G.applyGear(me); G.enterStage(7); G.waveState = 'fight'; G.obstacles = []; G.spawnQueue = ['blue']; G.spawnTimer = 99; var o = { hp: me.maxhp, sp: me.hero.speed, dmg: me.hero.shot.dmg / G.HEROES[n].shot.dmg };
@@ -485,6 +485,7 @@ try {
   ok(sv.hp === 4 && sv.x < cx0 - 60, 'Pościg: drzewo zabiera serce i odrzuca w tył (' + Math.round(cx0 - sv.x) + ' pikseli)');
   goChase(); G.obstacles.length = 0; G.slows.length = 0; G.enemies[0].cd = 99; for (i = 0; i < 60; i++) step({}); sv.x = 500; G.pools.length = 1; G.pools[0].x = 520; G.pools[0].y = sv.y; for (i = 0; i < 40; i++) step({});
   ok(sv.x < 470 && sv.hp === 5, 'Pościg: w jeziorku koń zostaje w tyle, ale serca nie traci');
+  seed = 777; // własne ziarno: czasem (raz na ok. 24 próby) Wiwerna przez minutę ani razu nie trafia króla
   goChase(); var wy = G.enemies[0], airHit = 0, groundHit = 0, lands = 0, wm = '', kHurt = 0, modes = {}, kOut = 0; wy.hp = wy.maxhp = 9999;
   for (i = 0; i < 60 * 60; i++) {
     sv.hp = 5; sv.down = false; sv.inv = 1; G.king.hp = 10; sv.x = wy.x - 40; sv.y = wy.y; sv.ammo = 5; var wh = wy.hp, wair = wy.air; step({ mx: 0.3, atk: true, shot: i % 40 === 0 }); if (i % 200 === 0) checkSync();
@@ -581,6 +582,7 @@ try {
     if (ti.mode === 'wind') tm[ti.atk] = 1; rocks = Math.max(rocks, G.hazards.filter(function (z) { return z.roof; }).length); if (hero.hp < 5) hitN++;
   }
   ok(wq[0] === 'titan' && wq.indexOf('kobold') > 0 && wq.indexOf('golem') > 0 && tm.punch && tm.slam && tm.roof && tm.bolt && rocks >= 5 && hitN > 5, 'Magiczny Golem: pięści, uderzenie w ziemię, kamienie z sufitu (' + rocks + ' naraz) i odłamki; pomagają koboldy i głazaki');
+  hero.gear.w = hero.gear.s = hero.gear.f = -1; // po testach miasteczek został strój od krawca
   // Dawid: maczuga i śmierdzące bomby; numery broni w zapisach się nie przesunęły
   ok(G.HEROES[8].kind === 'skunk' && G.WEAPONS.length === 25 && G.WEAPON_NAMES.length === 25 && G.RANGED_NAMES.length === G.HEROES.length && G.WEAPONS[8].dmg === 2 && G.WEAPONS[11].main === 'bow', 'dziewiąty bohater nie przesuwa numerów broni');
   G.setHero(hero, 8); ok(hero.hero.wpn === 8 && hero.hero.shot.kind === 'stink' && hero.r === 14, 'Skunks Dawid: maczuga i śmierdzące bomby'); checkSync();
@@ -588,6 +590,8 @@ try {
   G.enemies.forEach(function (e) { e.spawnT = 0; e.hp = e.maxhp = 50; }); tap('shot'); for (i = 0; i < 50; i++) { G.spawnTimer = 9; step({}); } ok(G.enemies[0].hp < 50 && G.enemies[1].hp < 50, 'śmierdząca bomba rani też wroga obok');
   G.setHero(hero, 16); ok(hero.hero.wpn === 23 && hero.hero.shield && hero.hero.shot.kind === 'javelin' && G.HEROES[16].fit === 8, 'Czarna Pantera Punia: czarna szabla, biała tarcza i oszczepy'); checkSync();
   G.setHero(hero, 17); ok(hero.hero.wpn === 10 && hero.fit === 5 && hero.hero.size === 2 && hero.hero.shot.kind === 'axe', 'Niedźwiedź Piter: młot bojowy, toporki i skóra barbarzyńcy'); checkSync();
+  G.setHero(hero, 18); ok(hero.hero.kind === 'hamster' && hero.hero.wpn === 16 && hero.hero.elem === 'earth' && hero.fit === 2 && hero.hero.size === 0, 'Chomiczka Agata: magia ziemi i szata czarodzieja'); checkSync();
+  G.setHero(hero, 19); ok(hero.hero.kind === 'dog' && hero.hero.wpn === 24 && hero.hero.shot.kind === 'bolt' && hero.fit === 1 && hero.hero.size === 1, 'Pies Antek: trójząb, kusza i skórzany pancerz'); checkSync();
   // ulty: każda broń poza różdżkami ma swój i działa
   var ub = [], ut = {};
   G.WEAPONS.forEach(function (W, w) {
@@ -779,7 +783,8 @@ try {
   ok(sizes.length > 50 && !syncBad, 'stan gry przechodzi do gościa bez zmian (' + sizes.length + ' paczek, różnych: ' + syncBad + ')');
   sizes.sort(function (a, b) { return a - b; });
   console.log('      rozmiar paczki: mediana ' + sizes[sizes.length >> 1] + ' B, największa ' + sizes[sizes.length - 1] + ' B');
-  ok(PART || Object.keys(visited).length === N - 11, 'odwiedzone krainy: ' + Object.keys(visited).length);
+  var fights = G.STAGES.filter(function (s) { return s && !s.L.home && !s.L.quest; }).length; // bez miast i przygód
+  ok(PART || Object.keys(visited).length === fights, 'odwiedzone krainy: ' + Object.keys(visited).length + ' z ' + fights);
   ok(fx.snd > 100 && fx.burst > 100 && fx.land >= N, 'logika zgłasza efekty przez FX: ' + JSON.stringify(fx));
   // pauza i koniec gry
   tap('opt'); ok(G.state === 'pause', 'pauza'); tap('opt'); ok(G.state === 'play', 'powrót z pauzy');
