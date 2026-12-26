@@ -12,7 +12,7 @@ Zasady gry i sterowanie są w `README.md`; tutaj jest opisane, **jak to jest zbu
     Po każdej zmianie kod (`logika.js`, `game.js`, skrypty w HTML) jest sprawdzany parserem `acorn` z `ecmaVersion: 5`.
   - **Bez bibliotek, bez plików graficznych i dźwiękowych**: wszystko jest rysowane kodem na Canvas 2D,
     a dźwięki i muzyka są generowane przez WebAudio.
-  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=45`, także dla `logika.js`; ten sam numer przy `config.js` w `index.html` i `pad.html`).
+  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=46`, także dla `logika.js`; ten sam numer przy `config.js` w `index.html` i `pad.html`).
 
 ## Pliki
 
@@ -170,7 +170,7 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
 
    Wspólne dla wszystkich: omijanie przeszkód (`blockT`, `slideDir`) i spowolnienie terenu (`terrainAt`).
 10. **Aktualizacja stanów**: `updateLobby`, `updatePause`, `updatePlay` (pociski, znajdźki, fale, przejście `travel`).
-11. **Krainy**: `LANDS` to 10 krain: Królewskie Łąki, Rzeczka Jeleniówka, Hienowy Las, Obóz Hien
+11. **Krainy**: `LANDS` to 10 krain: Królewskie Łąki, Zarzecze (dawna Rzeczka Jeleniówka), Hienowy Las, Obóz Hien
     (krainy hien), Góry Borsucze, Statek, Złota Dolina, Krecie Wybrzeże (flaga `gulls`: `buildWave` zamienia
     hieny na mewy według `GULL_OF`), Żabie Bagna i Czarne Moczary
     (flaga `bugs`: owady według `INSECT_OF`). Flaga `king` (Hienowy Las, Złota Dolina) = obrona króla.
@@ -178,9 +178,12 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
     (`par`, dodatkowe `also`: numer albo lista, czyta je `alsoOf`) i jaki ma boss (`boss`). Numer w tablicy to `wave` i `landNo`; `key` służy do zapisu ukończenia.
     **Kraina i lokacja**: `in: numer krainy` w `STAGES` robi z miejsca lokację. `regionAt` daje lokację tylko w kole `TOWN_R` dookoła niej, a wszędzie indziej krainę; teren najbliższy lokacji należy do jej krainy (`rootOf`, `isPlace`, `placesIn`). `d` podane wprost = siła wrogów niezależna od długości drogi.
     Walki nowych krain: flagi `raiders` (Książęce Wybrzeże) i `kobolds` (Kretonia) w `buildWaveBase`; `maples` = czerwone klony (`drawTree`).
-    `wide: true` = kraina bez skrzyżowania (Kretonia, Egalia, Kraina Północy): `x`, `y` to miejsce nazwy, dróg nie ma, `goToMap` stawia drużynę w `wideSpot` (kawałek drogi w tej krainie). `area` = dodatkowe punkty terenu (pasmo gór Egalii).
-    **Nazwy krain** są wmalowane w tło mapy (`placeLabel` szuka miejsca i rozmiaru, `paintLabel` rysuje); `mapName` podpisuje już tylko lokacje i rysuje chorągiewki.
-    **Most** na mapie jest jeden, na skrzyżowaniu Rzeczki (16): rzeczka (`RIVER` w `paintMap`) płynie dokładnie przez nie, więc drogi na zachód muszą zaczynać się od 16.
+    `wide: true` = kraina bez skrzyżowania (Kretonia, Egalia, Kraina Północy, Zagórski Las, Złota Dolina, Sawanny Burz, Słoneczne Wybrzeże): `x`, `y` to miejsce nazwy, dróg nie ma, `goToMap` stawia drużynę w `wideSpot` (kawałek drogi w tej krainie). `area` = dodatkowe punkty terenu (pasmo gór Egalii).
+    **Nazwy krain** są wmalowane w tło mapy po łuku (`placeLabel` szuka miejsca, rozmiaru, nachylenia i wygięcia, `labelPoint` ustawia literę, `paintLabel` rysuje); `mapName` podpisuje już tylko lokacje i rysuje chorągiewki.
+    `off: true` = miejsce zdjęte z mapy (Śpiący Olbrzym, Smocze Jajo): kod i testy przygód zostają, żeby je przywrócić, usuń `off` i podaj `x`, `y`, `par`, `in`. `offMap(n)` = nie ma go na mapie (`off` albo `talk`).
+    `regionAt` liczy teren z gotowej listy punktów `MAP_SEEDS`. Gęstość drzew: `DENSE` w `paintMap` (lasy gęste, reszta rzadka); pasma gór (`PEAKS`) stoją wzdłuż granic podanych par krain. Drzewa z rysunków zabudowań, które stanęłyby na drodze, są pomijane (`onRoad`). `ROAD_BOW` wygina wybraną drogę.
+    Biała Przystań ma wystrój Cezarei (`theme: 'coast'`), a `own: 'gull'` daje jej własnego karczmarza, kapłana, dachy i pokoje. Mieszkańcy 24 kot, 25 borsuk, 26 mewa; nowy gatunek musi mieć wpis w `FOLK_SPEED`, bez niego znika. Morze: `mapSea` (zachód i wschód).
+    **Most** na mapie jest jeden, na skrzyżowaniu Zarzecza (16): rzeczka (`RIVER` w `paintMap`) płynie dokładnie przez nie, więc drogi na zachód muszą zaczynać się od 16.
     **Najazdy** (`raids`, `raidT`, `updateRaids`): krainy z `settle` (klucz w `SETTLERS`: gatunek mieszkańców, napastnicy, teksty) działają jak Chomiczówka (`hamlet`), gdy `raidOn(n)`; bez najazdu `hamlet.calm` i `visiting()`: brak wrogów, wyjście lewą krawędzią. Pinezka: `drawRaidPin`.
     **Oblężenie** (`siege`, zamek Skalne Gniazdo): `king` z `nest: true` (`makeNest`, `drawNest`), drużyny jak w bitwie z `eagle: true`. `graves` = wrogowie wychodzą spod nagrobków (`spawnPoint`), `undead`, `besiegers` = składy fal.
     Z odległości liczą się `d` i `lvl` (= 1 + 3·d); `lvl()` skaluje liczbę, życie i szybkość wrogów.

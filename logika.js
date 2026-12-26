@@ -608,6 +608,7 @@ function startGame() { // z bramy miasta: drużyna staje na mapie wyprawy przy t
 }
 function goToMap(n, center) { // center: na środku krainy, przy zabudowaniach
   if (STAGES[n].talk) { backToTavern(); return; }
+  if (STAGES[n].off) n = HOME_NO;
   waveState = 'travel'; travelT = 0; travelBuilt = false; travelHold = 0; travelWalk = false;
   if (STAGES[n].wide) { if (travelLand() !== n) { var ws = wideSpot(n); travelFrom = ws[0]; travelSel = ws[1]; travelPos = ws[2]; } }
   else if (center || travelLand() !== n) { travelSel = travelFrom = n; travelPos = 0; } // po walce drużyna stoi tam, gdzie weszła do krainy
@@ -692,8 +693,8 @@ function loadDone(s) { // z localStorage; złe dane pomija
   if (!o || typeof o !== 'object') return;
   for (i = 1; i < STAGES.length; i++) { var v = o[STAGES[i].key]; if (typeof v === 'number' && v % 1 === 0 && v >= 0 && v < DIFF.length) done[STAGES[i].key] = v; }
 }
-function stageCount() { var n = 0; for (var i = 1; i < STAGES.length; i++) if (!STAGES[i].L.home) n++; return n; } // ile krain da się ukończyć
-function doneCount() { var n = 0; for (var i = 1; i < STAGES.length; i++) if (done[STAGES[i].key] !== undefined) n++; return n; }
+function stageCount() { var n = 0; for (var i = 1; i < STAGES.length; i++) if (!STAGES[i].L.home && !STAGES[i].off) n++; return n; } // ile krain da się ukończyć
+function doneCount() { var n = 0; for (var i = 1; i < STAGES.length; i++) if (done[STAGES[i].key] !== undefined && !STAGES[i].off) n++; return n; }
 
 // --- szkolenie na Królewskich Łąkach: każdy bohater po kolei ćwiczy ruch, cios, strzał, unik i ult, potem kilka hien
 var tut = null; // { step, t, ok: { slot: true } }
@@ -744,41 +745,43 @@ function mapNeighbor(n, mx, my) { // numer miejsca połączonego drogą z n, naj
 }
 function roadLen(a, b) { return Math.sqrt(dist2(STAGES[a].x, STAGES[a].y, STAGES[b].x, STAGES[b].y)); }
 function roadDot(a, b, mx, my) { return ((STAGES[b].x - STAGES[a].x) * mx + (STAGES[b].y - STAGES[a].y) * my) / roadLen(a, b); } // 1 = prosto drogą, -1 = z powrotem
+var ROAD_BOW = { '32-56': 66 }; // droga (niższy numer pierwszy) wygięta o tyle w bok zamiast zwykłych zakrętów: szlak z Cezarei omija Krecie Wybrzeże
 function roadPoint(a, b, d) { // miejsce d jednostek od a na krętej drodze do b (z b do a wychodzi ta sama droga)
   if (a === b) return { x: STAGES[a].x, y: STAGES[a].y };
   var len = roadLen(a, b);
   if (a > b) { var c = a; a = b; b = c; d = len - d; }
   var A = STAGES[a], B = STAGES[b], t = d / len, bend = Math.sin(a * 5.1 + b * 2.3);
   var off = Math.sin(t * Math.PI) * len * 0.07 * bend + Math.sin(t * Math.PI * 2) * len * 0.045 * (bend < 0 ? 1 : -1);
+  if (ROAD_BOW[a + '-' + b]) off = Math.sin(t * Math.PI) * ROAD_BOW[a + '-' + b];
   return { x: A.x + (B.x - A.x) * t - (B.y - A.y) / len * off, y: A.y + (B.y - A.y) * t + (B.x - A.x) / len * off };
 }
 function travelPoint() { return roadPoint(travelFrom, travelSel, travelPos); }
 // Podział mapy: przy zabudowaniach lokacji (koło TOWN_R) jest ta lokacja, wszędzie indziej kraina. Każdy punkt należy do krainy najbliższego miejsca.
+var MAP_SEEDS = null; // [x, y, kraina, czy lokacja, numer]: punkty, od których liczy się teren krain (raz, bo mapa pyta o setki tysięcy miejsc)
+function mapSeeds() {
+  var out = [];
+  STAGES.forEach(function (s, i) { if (!s || offMap(i)) return; out.push([s.x, s.y, rootOf(i), isPlace(i), i]); (s.area || []).forEach(function (a) { out.push([a[0], a[1], rootOf(i), false, i]); }); });
+  return out;
+}
 function regionAt(x, y) {
-  var i, s, d, best = 0, bd = TOWN_R * TOWN_R;
-  for (i = 1; i < STAGES.length; i++) if (STAGES[i].in) { d = dist2(x, y, STAGES[i].x, STAGES[i].y); if (d < bd) { bd = d; best = i; } }
+  var S = MAP_SEEDS || (MAP_SEEDS = mapSeeds()), i, q, d, best = 0, bd = TOWN_R * TOWN_R;
+  for (i = 0; i < S.length; i++) { q = S[i]; if (q[3]) { d = (x - q[0]) * (x - q[0]) + (y - q[1]) * (y - q[1]); if (d < bd) { bd = d; best = q[4]; } } }
   if (best) return best;
   var wx = x + Math.sin(y * 0.045) * 9 + Math.sin(y * 0.11 + 2) * 4, wy = y + Math.sin(x * 0.05 + 1) * 9 + Math.sin(x * 0.12) * 4; // faliste granice
-  for (i = 1, bd = 1e9; i < STAGES.length; i++) {
-    s = STAGES[i];
-    if (s.talk) continue;
-    d = dist2(wx, wy, s.x, s.y);
-    if (s.area) for (var a = 0; a < s.area.length; a++) d = Math.min(d, dist2(wx, wy, s.area[a][0], s.area[a][1]));
-    if (d < bd) { bd = d; best = i; }
-  }
-  return rootOf(best);
+  for (i = 0, bd = 1e9; i < S.length; i++) { q = S[i]; d = (wx - q[0]) * (wx - q[0]) + (wy - q[1]) * (wy - q[1]); if (d < bd) { bd = d; best = q[2]; } }
+  return best;
 }
 function travelLand() { var p = travelPoint(); return regionAt(p.x, p.y); } // kraina, w której stoi drużyna
 var CROSS_R = 45; // tak daleko od skrzyżowania można już skręcić (albo jeszcze, gdy się je minęło)
 function crossTurn(len, c, mx, my) { // drużyna sama dochodzi do bliskiego skrzyżowania, jeśli inna droga pasuje do kierunku lepiej: 1 = do przodu, -1 = z powrotem, 0 = nie ma po co
-  var near = travelPos > len / 2 ? 1 : -1, k, e, at, nb;
-  for (k = 0; k < 2; k++) { // najpierw bliższy koniec drogi; na krótkiej drodze w zasięgu są oba
+  var near = travelPos > len / 2 ? 1 : -1, k, e, at, nb, v, best = 0, bv = 0;
+  for (k = 0; k < 2; k++) { // na krótkiej drodze w zasięgu są oba końce: wygrywa ten z lepiej pasującą drogą, a przy podobnych bliższy
     e = k ? -near : near; at = e > 0 ? travelSel : travelFrom;
     if ((e > 0 ? len - travelPos : travelPos) > CROSS_R) continue;
     nb = mapNeighbor(at, mx, my);
-    if (nb && nb !== (e > 0 ? travelFrom : travelSel) && roadDot(at, nb, mx, my) > c) return e;
+    if (nb && nb !== (e > 0 ? travelFrom : travelSel) && (v = roadDot(at, nb, mx, my)) > c && (!best || v > bv + 0.1)) { best = e; bv = v; }
   }
-  return 0;
+  return best;
 }
 function walkMap(d, mx, my) { // przejście o d jednostek w stronę (mx, my); false = nie ma tam drogi
   if (travelFrom === travelSel) {
@@ -1881,7 +1884,9 @@ var SETTLERS = {
   pigs: { k: 21, who: 'ŚWINKI', whom: 'świnek', by: 'Hieny', say: ['Chrum! Witajcie!', 'My jesteśmy te dobre świnki!', 'Upiekłam szarlotkę!', 'Błoto dziś pierwsza klasa!', 'Rzeczka szumi, chrum.'] },
   starlings: { k: 14, who: 'SZPAKI', whom: 'szpaków', by: 'Szczurzy Bandyci', foes: RATS_OF, say: ['Fiu, fiu, fiu!', 'Posłuchajcie, jak śpiewam!', 'Kto zjadł moje czereśnie?', 'Witajcie w Szpakowie!', 'Próba chóru o ósmej!'] },
   goodrats: { k: 22, who: 'DOBRE SZCZURY', whom: 'szczurów', by: 'Świnie i knury', foes: { grey: 'pig', blue: 'spearpig', yellow: 'boar', red: 'tusker' }, say: ['Ser dla gości!', 'Nie każdy szczur to bandyta!', 'Zbieramy tylko grzyby.', 'Witajcie w Leśnowie!', 'Cicho tu i spokojnie.'] },
-  goldies: { k: 23, who: 'ZŁOTE PSY', whom: 'psów', by: 'Pustynna banda', foes: DESERT_OF, say: ['Hau! Dzień dobry!', 'Rzucisz patyk?', 'Tu wszystko jest złote!', 'Jabłka już dojrzały!', 'Pilnuję sadu. Hau!'] }
+  goldies: { k: 23, who: 'ZŁOTE PSY', whom: 'psów', by: 'Pustynna banda', foes: DESERT_OF, say: ['Hau! Dzień dobry!', 'Rzucisz patyk?', 'Tu wszystko jest złote!', 'Jabłka już dojrzały!', 'Pilnuję sadu. Hau!'] },
+  cats: { k: 24, who: 'KOTY', whom: 'kotów', by: 'Hieny', say: ['Miau! Zapraszamy!', 'Mrrr, jak tu ciepło.', 'Burza? Prześpimy ją.', 'Witajcie w Mruczkach!', 'Nie głaskać pod włos!'] },
+  badgers: { k: 25, who: 'BORSUKI', whom: 'borsuków', by: 'Koboldy i głazaki', foes: { grey: 'kobold', blue: 'kobold', yellow: 'kobold', red: 'golem' }, say: ['Witajcie w uzdrowisku!', 'Woda ciepła, prosto ze źródła!', 'Po kąpieli proszę odpocząć.', 'Szklankę wody zdrojowej?', 'Cisza nocna od ósmej!'] }
 };
 // Najazdy: co jakiś czas na małą wioskę ktoś napada. Trwa to kilka minut i widać to na mapie (pinezka). raids: [{ n: numer wioski, t: ile jeszcze trwa, max }]
 var raids = [], raidT = 12, RAID_TIME = 260, RAID_MAX = 2;
@@ -2797,6 +2802,16 @@ var GOLCOWKA = makeCity({ // Golcówka: port golców w Kretonii, kolorowe domki 
   boxes: [[60, 90, 200, 185], [260, 90, 400, 185], [460, 90, 600, 185], [670, 90, 810, 185], [880, 90, 1020, 185], [1100, 90, 1240, 185], [60, 640, 200, 740], [260, 655, 400, 755], [70, 800, 210, 890], [290, 810, 430, 895], [500, 815, 650, 900]],
   trees: [[425, 320], [435, 405], [750, 320], [760, 405], [1290, 260], [90, 330], [720, 850], [1300, 620], [1310, 860]],
   props: [{ kind: 'nets', x: 580, y: 645, r: 26 }, { kind: 'lamp', x: 390, y: 588, r: 7 }, { kind: 'lamp', x: 780, y: 588, r: 7 }, { kind: 'lamp', x: 110, y: 588, r: 7 }, { kind: 'barrel', x: 770, y: 660, r: 12, v: 0.2 }, { kind: 'barrel', x: 1255, y: 415, r: 12, v: 0.7 }, { kind: 'nets', x: 470, y: 760, r: 20 }]
+});
+var BIALA = makeCity({ // Biała Przystań: miasteczko mew nad morzem, białe domy pod niebieskimi dachami; own: własny karczmarz i kapłan mimo wspólnego wystroju
+  theme: 'coast', own: 'gull', w: 1380, h: 940, cy: 500, hw: 76, plaza: { x: 600, y: 645, r: 132 }, spawn: { x: 620, y: 480 },
+  shops: [{ id: 'wpn', name: 'KUŹNIA', x: 290, y: 402 }, { id: 'mag', name: 'LATARNIA', x: 620, y: 402 }, { id: 'fit', name: 'KRAWIEC', x: 930, y: 402 }, { id: 'hero', name: 'KARCZMA', x: 1180, y: 402 }],
+  heroes: [1, 16], wpns: [1, 3, 22, 24], mags: [15], fits: [11, 29], folk: [[26, 10, 7], [19, 2, 1]],
+  say: ['Kriii! Witajcie w Białej Przystani!', 'My jesteśmy te uczciwe mewy.', 'Kto widział moją rybę?', 'Statek z Golcówki już płynie!', 'Wiatr dziś dobry, polatamy.', 'Bielimy domy każdej wiosny.', 'Te łobuzy ze skał? Nie znamy ich!'],
+  pond: { x: 1060, y: 740, rx: 240, ry: 92 }, tree: 'pine', harbor: true,
+  boxes: [[60, 90, 210, 185], [270, 90, 410, 185], [480, 90, 630, 185], [690, 90, 830, 185], [890, 90, 1040, 185], [1120, 90, 1260, 185], [60, 645, 210, 745], [275, 655, 415, 755], [80, 805, 220, 895], [300, 815, 450, 900], [520, 820, 670, 905]],
+  trees: [[440, 320], [450, 405], [775, 320], [1310, 260], [90, 330], [100, 405], [740, 850], [1325, 620], [1330, 860]],
+  props: [{ kind: 'fountain', x: 600, y: 645, r: 36 }, { kind: 'lamp', x: 400, y: 588, r: 7 }, { kind: 'lamp', x: 800, y: 588, r: 7 }, { kind: 'lamp', x: 110, y: 588, r: 7 }, { kind: 'barrel', x: 785, y: 660, r: 12, v: 0.3 }, { kind: 'nets', x: 480, y: 765, r: 20 }]
 });
 var CITY = HOME; // miasto, w którym stoi drużyna: ustawia je setLand (u gościa setSyncState)
 // ---------------------------------------------------------------------------
@@ -4170,7 +4185,7 @@ function joinHome(s) { // przejęcie czekającego bohatera albo nowy gracz
 // ---------------------------------------------------------------------------
 var ROOM_Y = 3000, ROOM = { x0: 80, x1: 880, y0: 206, y1: 492, door: 480 }, ROOM_IDS = ['hero', 'wpn', 'rng', 'fit', 'mag'], ROOMS = {};
 function roomOf(M, id) {
-  var key = (M.theme || 'home') + id, R0 = ROOMS[key], i, n, L = [], y = ROOM_Y + ROOM_IDS.indexOf(id) * 700;
+  var key = (M.own || M.theme || 'home') + id, R0 = ROOMS[key], i, n, L = [], y = ROOM_Y + ROOM_IDS.indexOf(id) * 700;
   if (R0) return R0;
   R0 = ROOMS[key] = { id: id, y: y, items: [], tables: [], seats: [], block: [] }; // block: wszystko, o co się wpada
   function item(k, v, x, yy, r) { R0.items.push({ k: k, v: v, x: x, y: y + yy, r: r || 15 }); }
@@ -4314,7 +4329,7 @@ function updateLobby(dt) {
 
 // --- mieszkańcy
 var FOLK_KINDS = ['sheep', 'kangaroo', 'lizard', 'mole', 'turtle', 'squirrel', 'fox', 'bear', 'hare', 'fennec'];
-var FOLK_SPEED = [44, 78, 62, 36, 22, 96, 70, 34, 86, 80, 0, 0, 74, 0, 0, 76, 52, 44, 58]; // 12: smoczek (10 i 11 to karczmarze, 13 i 14 kapłani); 15 żaba, 16 traszka, 17 aksolotl, 18 salamandra
+var FOLK_SPEED = [44, 78, 62, 36, 22, 96, 70, 34, 86, 80, 0, 0, 74, 0, 0, 76, 52, 44, 58, 66, 48, 44, 60, 78, 82, 42, 60]; // 12: smoczek (10 i 11 to karczmarze, 13 i 14 kapłani); 15 żaba, 16 traszka, 17 aksolotl, 18 salamandra
 var FOLK_SAY = ['Chwała Królowi!', 'Dobrze się tu mieszka.', 'Piękny dziś dzień!', 'Niech żyje Jeleniowo!', 'Świeże bułeczki pachną aż tutaj!', 'Król dba o nas wszystkich.', 'Słyszeliście? Bandyci uciekli!', 'Nie ma to jak w domu.', 'Dobrego dnia, sąsiedzie!'];
 var FOLK_OWN = [ // to mówi tylko ten gatunek
   ['Beee! Znaczy: dzień dobry!', 'Zima niestraszna, mam wełnę.'], ['Hop, hop, na targ!', 'W kieszeni mam zakupy.'], ['Ach, słoneczko…', 'Ten kamień jest taki ciepły.'],
@@ -5284,7 +5299,7 @@ var QUESTS = {
 // border: las (domyślnie) | rocks | sea (statek na morzu) | coast; deco: rodzaj ozdób na ziemi
 var LANDS = [
   { name: 'Królewskie Łąki', ground: [96, 165, 70], tutorial: true, rocks: 2, trees: 2, bushes: 2, icon: 'flower', tip: 'Poćwiczcie ruch, ciosy, strzały i uniki.' },
-  { name: 'Rzeczka Jeleniówka', ground: [92, 160, 72], stream: true, trees: 3, bushes: 2, icon: 'water', tip: 'Rzeka mocno spowalnia — szukajcie mostu!' },
+  { name: 'Zarzecze', ground: [92, 160, 72], stream: true, trees: 3, bushes: 2, icon: 'water', tip: 'Rzeka mocno spowalnia — szukajcie mostu!' },
   { name: 'Hienowy Las', king: true, maples: true, ground: [80, 145, 58], trees: 10, rocks: 1, bushes: 5, icon: 'tree', tip: 'Drzewa zatrzymują strzały — chowajcie się za nimi!' },
   { name: 'Obóz Hien', ground: [138, 150, 82], barricades: 4, camp: true, icon: 'camp', tip: 'Hieny strzelają zza barykad — rozwalcie je!' },
   { name: 'Góry Borsucze', ground: [128, 125, 116], cliffs: true, rubble: 6, bushes: 1, gulls: true, deco: 'stone', border: 'rocks', icon: 'rocks', tip: 'Wąskie ścieżki między skałami. Kamyki spowalniają!' },
@@ -5360,7 +5375,7 @@ var DUKE_LAND = { name: 'Książęce Wybrzeże', raiders: true, ground: [128, 15
 var KRET_LAND = { name: 'Kretonia', kobolds: true, ground: [138, 140, 84], molehills: 6, rocks: 4, trees: 3, bushes: 2, icon: 'hill', tip: 'Księstwo Kreta. Koboldy i głazaki wyszły z kopalni!' };
 var HAMLET_LAND = { name: 'Chomiczówka', ground: [112, 170, 82], hamlet: true, trees: 2, bushes: 3, icon: 'hamlet', tip: 'Hieny porywają chomiki! Uderzcie porywacza, a wypuści chomika.' };
 // Małe wioski (settle: kto w nich mieszka, patrz SETTLERS). Bez najazdu można je spokojnie odwiedzić, a w czasie najazdu broni się mieszkańców
-var SWINIARY_LAND = { name: 'Świniary', ground: [118, 168, 84], hamlet: true, settle: 'pigs', trees: 2, bushes: 3, icon: 'hamlet', tip: 'Wioska dobrych świnek nad Rzeczką Jeleniówką.' };
+var SWINIARY_LAND = { name: 'Świniary', ground: [118, 168, 84], hamlet: true, settle: 'pigs', trees: 2, bushes: 3, icon: 'hamlet', tip: 'Wioska dobrych świnek na rozstaju dróg do Złotkowa i do mostu.' };
 var SZPAKOWO_LAND = { name: 'Szpakowo', ground: [104, 160, 88], hamlet: true, settle: 'starlings', trees: 3, bushes: 2, icon: 'hamlet', tip: 'Wioska szpaków, które śpiewają od rana do nocy.' };
 var LESNOWO_LAND = { name: 'Leśnowo', ground: [90, 142, 80], hamlet: true, settle: 'goodrats', trees: 3, pines: 2, bushes: 2, icon: 'hamlet', tip: 'Mieszkają tu dobre szczury. Z bandytami z lasu nie chcą mieć nic wspólnego!' };
 var ZLOTKOWO_LAND = { name: 'Złotkowo', ground: [174, 170, 78], hamlet: true, settle: 'goldies', fruitTrees: 2, bushes: 2, icon: 'hamlet', tip: 'Wioska złotych psów wśród sadów Złotej Doliny.' };
@@ -5395,6 +5410,11 @@ var UNDER_LAND = { name: 'Podziemia Uldahar', ground: [80, 74, 94], under: true,
 var DEEP_LAND = { name: 'Głębina', ground: [150, 108, 68], ship: true, deep: true, border: 'ocean', icon: 'deep', tip: 'Odcinajcie macki, a wynurzy się głowa!' };
 // Przygody (quest): zamiast fal wrogów własne zasady, patrz QUESTS
 var TRAIN_LAND = { name: 'Nocny Pociąg', ground: [52, 44, 58], quest: 'train', icon: 'train', tip: 'Kręty tor do Kretowiska! Dorzucajcie węgla i schylajcie się pod skałami.' };
+var MRUCZKI_LAND = { name: 'Mruczki', ground: [186, 160, 82], hamlet: true, settle: 'cats', trees: 2, bushes: 3, icon: 'hamlet', tip: 'Wioska kotów na skrzyżowaniu dróg przez Sawanny Burz.' };
+var BORSUKOWO_LAND = { name: 'Borsukowo-Zdrój', ground: [128, 146, 104], hamlet: true, settle: 'badgers', pines: 3, bushes: 2, icon: 'hamlet', tip: 'Uzdrowisko borsuków. Ciepłe źródła, czyste ręczniki i święty spokój.' };
+var GULLROCK_LAND = { name: 'Mewie Skały', ground: [150, 156, 146], coast: true, gulls: true, rocks: 7, bushes: 2, deco: 'stone', border: 'coast', icon: 'rocks', tip: 'Mewi rozbójnicy na skalistym brzegu. Fale spowalniają i spychają!' };
+var BIALA_LAND = { name: 'Biała Przystań', ground: [150, 164, 132], town: true, home: true, map: BIALA, icon: 'biala', tip: 'Miasteczko mew. Dwie szable, szpada, szabla i trójząb, magia powietrza, strój muszkietera i płaszcz kapitana.' };
+var SUN_LAND = { name: 'Słoneczne Wybrzeże', pigs: true, coast: true, ground: [226, 206, 146], palms: 4, rocks: 2, bushes: 2, deco: 'sand', border: 'coast', icon: 'wave', tip: 'Plaża zamiast wakacji: świnie i knury! Fale spowalniają i spychają.' };
 var BALL_LAND = { name: 'Złoty Zamek', ground: [150, 96, 70], quest: 'ball', icon: 'ball', tip: 'Bal u Księżniczki Wioletki! Ktoś z gości ukradł jej koronę. Znajdźcie ślady i wskażcie złodzieja!' };
 var GIANT_LAND = { name: 'Śpiący Olbrzym', ground: [104, 160, 74], quest: 'giant', icon: 'giant', tip: 'Zabierzcie trzy klucze i nie obudźcie olbrzyma!' };
 var FAIR_LAND = { name: 'Turniej', ground: [112, 172, 80], quest: 'fair', icon: 'fair', tip: 'Tarcze, wyścig z lisem, przeciąganie liny i bitwa na śnieżki.' };
@@ -5411,16 +5431,16 @@ var STAGES = [null,
   // w prawo, do Zagórza: szkolenie (d: 0, zawsze najłatwiejsze), potem świnie i knury
   { key: 'laki', L: LANDS[0], x: 165, y: 18, par: 29, d: 0 },
   { key: 'wawoz', L: CANYON_LAND, x: 325, y: -12, par: 1, in: 64 },
-  { key: 'droga', L: ROAD_LAND, x: 485, y: 18, par: 2 },
-  { key: 'bitwa', L: BATTLE_LAND, x: 645, y: -12, par: 3, in: 3 },
-  { key: 'drzewo', L: VILLAGE_LAND, x: 805, y: 18, par: 4 },
-  { key: 'ruinyzamku', L: RUINCASTLE_LAND, x: 965, y: 0, par: 5, boss: 'warthog' },
+  { key: 'droga', L: ROAD_LAND, x: 610, y: 120, d: 2, wide: true, area: [[480, 150], [760, 170], [600, -140], [760, -140], [560, 270], [720, 290]] },
+  { key: 'bitwa', L: BATTLE_LAND, x: 645, y: -12, par: 38, in: 3 },
+  { key: 'drzewo', L: VILLAGE_LAND, x: 805, y: 18, par: 4, in: 3 },
+  { key: 'ruinyzamku', L: RUINCASTLE_LAND, x: 945, y: 6, par: 5, in: 67, boss: 'warthog' },
   // w dół: hieny
-  { key: 'las', L: LANDS[2], x: 0, y: 135, par: 29 },
-  { key: 'dolina', L: LANDS[6], x: -165, y: 152, par: 7, also: 16 },
-  { key: 'oboz', L: LANDS[3], x: -315, y: 250, par: 8, in: 8, boss: 'boss' },
+  { key: 'las', L: LANDS[2], x: 0, y: 135, par: 29, area: [[85, 172], [170, 196], [255, 188]] },
+  { key: 'dolina', L: LANDS[6], x: -345, y: 420, d: 2, wide: true, area: [[-250, 250], [-240, 330]] },
+  { key: 'oboz', L: LANDS[3], x: -300, y: 292, par: 60, d: 3, in: 8, boss: 'boss' },
   // z Sawann Burz na prawo i w dół: pustynia
-  { key: 'piaski', L: DESERT_LAND, x: 0, y: 440, par: 27 },
+  { key: 'piaski', L: DESERT_LAND, x: 0, y: 440, par: 68 },
   { key: 'oaza', L: OASIS_LAND, x: 150, y: 492, par: 10, in: 10 },
   { key: 'jaskinia', L: CAVE_LAND, x: 330, y: 500, par: 11, in: 10, boss: 'serpent' },
   // w górę: owady
@@ -5428,10 +5448,10 @@ var STAGES = [null,
   { key: 'moczary', L: LANDS[9], x: 95, y: -320, par: 13 },
   { key: 'bazyliszek', L: RUINS_LAND, x: 312, y: -300, par: 48, d: 3, in: 14, boss: 'basilisk' },
   // w lewo: rzeka, a za nią mewy
-  { key: 'rzeczka', L: LANDS[1], x: -285, y: -40, par: 52, d: 1 },
-  { key: 'skaly', L: LANDS[4], x: -500, y: 78, par: 58, d: 2 },
-  { key: 'statek', L: LANDS[5], x: -900, y: -85, par: 56, d: 3, in: 33 },
-  { key: 'wybrzeze', L: LANDS[7], x: -860, y: 92, par: 56, d: 4, in: 55, boss: 'archgull' },
+  { key: 'rzeczka', L: LANDS[1], x: -285, y: -40, par: 52, also: 57, d: 1, area: [[-335, 45]] },
+  { key: 'skaly', L: LANDS[4], x: -500, y: 78, par: 40, d: 2 },
+  { key: 'statek', L: LANDS[5], x: -978, y: -62, par: 56, d: 3, in: 33 },
+  { key: 'wybrzeze', L: LANDS[7], x: -782, y: -98, par: 40, d: 4, in: 55, boss: 'archgull' },
   { key: 'zamek', L: CASTLE_LAND, x: -158, y: -8, par: 21, in: 1, boss: 'castle' },
   { key: 'jeleniowo', L: TOWN_LAND, x: -78, y: -4, par: 29, in: 1 },
   // z Jeleniowa na północ, za góry: zima
@@ -5441,29 +5461,29 @@ var STAGES = [null,
   { key: 'jezioro', L: LAKE_LAND, x: -75, y: -810, par: 24, in: 66 },
   { key: 'kolce', L: SPIKES_LAND, x: -150, y: -935, par: 25, in: 66, boss: 'icedragon' },
   // z Hienowego Lasu w dół: sawanna, a z niej na lewo w dół Pościg
-  { key: 'sawanny', L: SAVANNA_LAND, x: 0, y: 285, par: 7 },
-  { key: 'poscig', L: CHASE_LAND, x: -140, y: 385, par: 27, in: 27, boss: 'wyvern' },
+  { key: 'sawanny', L: SAVANNA_LAND, x: 95, y: 352, d: 2, wide: true, area: [[80, 262], [-90, 330], [-120, 520], [60, 300]] },
+  { key: 'poscig', L: CHASE_LAND, x: -140, y: 385, par: 68, in: 27, boss: 'wyvern' },
   { key: 'podgrodzie', L: HOME_LAND, x: 0, y: 0, in: 1 },
   { key: 'wioska', L: HAMLET_LAND, x: 172, y: -118, par: 1, in: 1 },
   // od Rzeczki w lewo i do góry: kopalnie, port i morze
   { key: 'kopalnie', L: MINE_LAND, x: -525, y: -42, par: 16, also: 54, d: 2, in: 55 },
-  { key: 'port', L: PORT_LAND, x: -768, y: -215, par: 54, d: 3, in: 53 },
+  { key: 'port', L: PORT_LAND, x: -768, y: -215, par: 54, also: 56, d: 3, in: 53 },
   { key: 'morze', L: VOYAGE_LAND, x: -900, y: -255, par: 32 },
   { key: 'glebina', L: DEEP_LAND, x: -1035, y: -315, par: 33, in: 33, boss: 'kraken' },
   { key: 'uldahar', L: ULDAHAR_LAND, x: 110, y: -655, par: 50, d: 3 },
   { key: 'podziemia', L: UNDER_LAND, x: 278, y: -655, par: 35, boss: 'titan' },
   // miasteczka ze sklepami; need: co trzeba ukończyć, żeby brama się otworzyła
   { key: 'castelvetrano', L: SANDS_LAND, x: 150, y: 605, par: 11, in: 10, need: ['piaski', 'oaza', 'jaskinia'] },
-  { key: 'lisiahuta', L: FOXTOWN_LAND, x: 485, y: -128, par: 3, in: 3, need: ['wawoz', 'droga', 'drzewo', 'ruinyzamku'] },
+  { key: 'lisiahuta', L: FOXTOWN_LAND, x: 485, y: 18, par: 2, in: 3, need: ['wawoz', 'droga', 'drzewo', 'ruinyzamku'] },
   { key: 'barbarzyncy', L: BARBAR_LAND, x: 95, y: -810, par: 25, in: 66, need: ['szczyty', 'zimowylas', 'jezioro', 'kolce'] },
-  { key: 'kretowisko', L: MOLETOWN_LAND, x: -630, y: 12, par: 31, also: 17, in: 55, need: ['skaly', 'statek', 'wybrzeze', 'dolina', 'oboz'] },
+  { key: 'kretowisko', L: MOLETOWN_LAND, x: -630, y: 12, par: 31, in: 55, need: ['skaly', 'statek', 'wybrzeze', 'dolina', 'oboz'] },
   // przygody
-  { key: 'pociag', L: TRAIN_LAND, x: -640, y: -80, par: 31, d: 3, in: 55 },
-  { key: 'bal', L: BALL_LAND, x: -165, y: 268, par: 8, in: 8 },
-  { key: 'olbrzym', L: GIANT_LAND, x: 485, y: 172, par: 3, in: 3 },
-  { key: 'turniej', L: FAIR_LAND, x: 165, y: 150, par: 1, in: 1 },
+  { key: 'pociag', L: TRAIN_LAND, x: -508, y: -150, par: 31, d: 3, in: 55 },
+  { key: 'bal', L: BALL_LAND, x: -272, y: 184, par: 60, d: 3, in: 8 },
+  { key: 'olbrzym', L: GIANT_LAND, x: 0, y: 0, d: 3, off: true }, // off: na razie nie ma jej na mapie (kod i testy zostają)
+  { key: 'turniej', L: FAIR_LAND, x: 165, y: 112, par: 1, in: 1 },
   { key: 'kuchnia', L: KITCHEN_LAND, x: 0, y: 0, d: 4, talk: true }, // talk: nie ma jej na mapie, zaczyna się rozmową z Grubym Szopem w Podgrodziu
-  { key: 'jajo', L: EGG_LAND, x: 965, y: -158, par: 6, in: 6 },
+  { key: 'jajo', L: EGG_LAND, x: 0, y: 0, d: 6, off: true },
   { key: 'kumaki', L: KUMAKI_LAND, x: 98, y: -212, par: 13, also: [14, 30], in: 13, need: ['bagna', 'moczary', 'wioska'] },
   { key: 'roj', L: ROJ_LAND, x: 208, y: -350, par: 14, in: 14 },
   { key: 'grzybowylas', L: SHROOM_LAND, x: -20, y: -335, par: 14, also: 13 },
@@ -5472,21 +5492,27 @@ var STAGES = [null,
   { key: 'jeleniowylas', L: DEERWOOD_LAND, x: -50, y: -118, par: 29, d: 1 }, // na północ od Podgrodzia i Jeleniowa
   { key: 'ksiazece', L: DUKE_LAND, x: -555, y: -262, par: 22, d: 2 },
   { key: 'cezarea', L: CEZAREA_LAND, x: -668, y: -228, par: 53, in: 53, need: ['ksiazece', 'port'] },
-  { key: 'kretonia', L: KRET_LAND, x: -745, y: -95, d: 2, wide: true },
-  { key: 'golcowka', L: GOLC_LAND, x: -748, y: 0, par: 40, in: 55, need: ['kretonia', 'wybrzeze'] },
+  { key: 'kretonia', L: KRET_LAND, x: -700, y: -128, d: 2, wide: true },
+  { key: 'golcowka', L: GOLC_LAND, x: -860, y: 92, par: 40, d: 4, in: 55, need: ['kretonia', 'wybrzeze'] },
   // małe wioski: spokojne, dopóki nie trwa w nich najazd (raids)
-  { key: 'swiniary', L: SWINIARY_LAND, x: -385, y: -150, par: 16, in: 16 },
-  { key: 'szpakowo', L: SZPAKOWO_LAND, x: -372, y: 78, par: 16, in: 16 },
+  { key: 'swiniary', L: SWINIARY_LAND, x: -200, y: 92, par: 58, in: 1 },
+  { key: 'szpakowo', L: SZPAKOWO_LAND, x: -82, y: 106, par: 29, in: 1 },
   { key: 'lesnowo', L: LESNOWO_LAND, x: -240, y: -345, par: 51, d: 3, in: 51 },
-  { key: 'zlotkowo', L: ZLOTKOWO_LAND, x: -262, y: 158, par: 8, in: 8 },
+  { key: 'zlotkowo', L: ZLOTKOWO_LAND, x: -186, y: 184, par: 57, in: 8 },
   // na prawo od Sawann Burz: szkielety i zombie
-  { key: 'kurhany', L: KURHAN_LAND, x: 165, y: 300, par: 27 },
-  { key: 'cmentarzysko', L: CEMETERY_LAND, x: 292, y: 262, par: 61, in: 61 },
-  { key: 'krypta', L: CRYPT_LAND, x: 415, y: 345, par: 61, in: 61, boss: 'bonedragon' },
+  { key: 'kurhany', L: KURHAN_LAND, x: 245, y: 318, par: 68, area: [[600, 520], [740, 560]] },
+  { key: 'cmentarzysko', L: CEMETERY_LAND, x: 352, y: 262, par: 61, in: 61 },
+  { key: 'krypta', L: CRYPT_LAND, x: 458, y: 372, par: 61, in: 61, boss: 'bonedragon' },
   // Księstwo Orła: długie pasmo gór na północ od Orlej Przełęczy
-  { key: 'egalia', L: EGALIA_LAND, x: 455, y: -238, d: 2, wide: true, area: [[425, -480], [440, -620], [450, -780]] },
+  { key: 'egalia', L: EGALIA_LAND, x: 455, y: -238, d: 2, wide: true, area: [[425, -480], [440, -620], [450, -780], [640, -330], [720, -480], [720, -700], [730, -920]] },
   { key: 'orlegniazdo', L: EYRIE_LAND, x: 385, y: -345, par: 2, d: 3, in: 64 },
-  { key: 'polnoc', L: NORTH_LAND, x: -20, y: -900, d: 4, wide: true } // Zimowy Las, Zamarznięte Jezioro, Lodowe Kolce i Wioska Barbarzyńców to jej lokacje
+  { key: 'polnoc', L: NORTH_LAND, x: -20, y: -900, d: 4, wide: true }, // Zimowy Las, Zamarznięte Jezioro, Lodowe Kolce i Wioska Barbarzyńców to jej lokacje
+  { key: 'slonce', L: SUN_LAND, x: 1000, y: 190, d: 4, wide: true, area: [[1010, -150], [1010, -400], [1010, -650], [1010, -900], [1000, 400], [1000, 600]] }, // cała prawa krawędź mapy, nad morzem
+  { key: 'mruczki', L: MRUCZKI_LAND, x: 0, y: 285, par: 7, in: 27 },
+  { key: 'borsukowo', L: BORSUKOWO_LAND, x: -415, y: 90, par: 17, d: 3, in: 17 },
+  // za górami na zachód od Obozu Hien: kraina mew i ich miasteczko nad morzem
+  { key: 'mewieskaly', L: GULLROCK_LAND, x: -575, y: 345, par: 9, area: [[-600, 520], [-690, 300], [-760, 560]] },
+  { key: 'biala', L: BIALA_LAND, x: -806, y: 400, par: 70, also: 56, in: 70, need: ['oboz', 'mewieskaly'] }
 ];
 (function () {
   function far(s) { return s.d !== undefined ? s.d : s.par ? far(STAGES[s.par]) + 1 : 0; }
@@ -5502,6 +5528,7 @@ function wideSpot(n) { // miejsce na drodze w krainie bez skrzyżowania: [skąd,
   }
   return null;
 }
+function offMap(n) { return !!(STAGES[n].talk || STAGES[n].off); } // nie ma tego miejsca na mapie
 function rootOf(n) { return STAGES[n].in || n; } // kraina, do której należy miejsce
 function isPlace(n) { return !!STAGES[n].in; } // lokacja, a nie cała kraina
 function placesIn(n) { var out = []; for (var i = 1; i < STAGES.length; i++) if (STAGES[i].in === n) out.push(i); return out; }
@@ -6130,7 +6157,7 @@ function setSyncState(o) {
 var CONST_ROOTS = [
   ARENA, COLORS, HEROES, ETYPES, BOSS_NAMES, DIFF, GULL_OF, INSECT_OF, LANDS, ROAD_LAND,
   BATTLE_LAND, VILLAGE_LAND, RUINCASTLE_LAND, RUINS_LAND, CASTLE_LAND, TERRAIN_SLOW,
-  NORTH_LAND, SWINIARY_LAND, SZPAKOWO_LAND, LESNOWO_LAND, ZLOTKOWO_LAND, KURHAN_LAND, CEMETERY_LAND, CRYPT_LAND, EGALIA_LAND, EYRIE_LAND, DEERWOOD_LAND, DUKE_LAND, KRET_LAND, CEZAREA_LAND, CEZAREA, GOLC_LAND, GOLCOWKA, DESERT_OF, DESERT_LAND, OASIS_LAND, CANYON_LAND, CAVE_LAND, TOWN_LAND, TOWN, HOME_LAND, HOME, SANDS_LAND, FOXTOWN_LAND, BARBAR_LAND, MOLETOWN_LAND, KUMAKI_LAND, ROJ_LAND, SHROOM_LAND, BIRCH_LAND, BERRYWOOD_LAND, SAVANNA_LAND, CHASE_LAND, HAMLET_LAND, UNDER_LAND,
+  NORTH_LAND, SUN_LAND, MRUCZKI_LAND, BORSUKOWO_LAND, GULLROCK_LAND, BIALA_LAND, BIALA, SWINIARY_LAND, SZPAKOWO_LAND, LESNOWO_LAND, ZLOTKOWO_LAND, KURHAN_LAND, CEMETERY_LAND, CRYPT_LAND, EGALIA_LAND, EYRIE_LAND, DEERWOOD_LAND, DUKE_LAND, KRET_LAND, CEZAREA_LAND, CEZAREA, GOLC_LAND, GOLCOWKA, DESERT_OF, DESERT_LAND, OASIS_LAND, CANYON_LAND, CAVE_LAND, TOWN_LAND, TOWN, HOME_LAND, HOME, SANDS_LAND, FOXTOWN_LAND, BARBAR_LAND, MOLETOWN_LAND, KUMAKI_LAND, ROJ_LAND, SHROOM_LAND, BIRCH_LAND, BERRYWOOD_LAND, SAVANNA_LAND, CHASE_LAND, HAMLET_LAND, UNDER_LAND,
   MINE_LAND, PORT_LAND, VOYAGE_LAND, DEEP_LAND, ULDAHAR_LAND, MINE, PORT, ULDAHAR, CASTLE,
   BERRY_LAND, PEAKS_LAND, WINTER_LAND, LAKE_LAND, SPIKES_LAND
 ];

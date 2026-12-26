@@ -47,6 +47,7 @@ Wybrana broń zostaje, aż weźmiesz inną. Swoją własną broń i strój bohat
 | **Kumaki** | Ropucha Kunegunda | Rzekotka, Dorotka |
 | **Cezarea** | Kapitan Wyderko | Jeleń, Ferbi |
 | **Golcówka** | Babcia Golcowa | Piotrek, Ala |
+| **Biała Przystań** | Ciotka Mewa | Leon, Punia |
 
 Miasteczka są na początku **zamknięte** (kłódka na mapie). Otwierają się, gdy na dowolnym poziomie ukończycie:
 
@@ -59,6 +60,7 @@ Miasteczka są na początku **zamknięte** (kłódka na mapie). Otwierają się,
 | **Kumaki** | piramida wody: Kapłanka Aksolotlka, wiara w Wielką Lilię | Żabie Bagna, Czarne Moczary i Chomiczówkę |
 | **Cezarea** | latarnia morska: Latarnica Wydra, wiara w Światło Latarni | Książęce Wybrzeże i Port w Cezarei |
 | **Golcówka** | kaplica z odwróconej łodzi: Kapłan Golec, wiara w Wielką Falę | Kretonię i Krecie Wybrzeże (Arcymewa) |
+| **Biała Przystań** | latarnia morska: Latarnik Mewa, wiara w Dobry Wiatr | Obóz Hien (Sęp) i Mewie Skały |
 
 W kościele w Podgrodziu Ksiądz Sowa mówi o błogosławieństwach Baranka.
 
@@ -70,12 +72,13 @@ Z miasteczka wychodzi się bramą po prawej i wraca na mapę w to samo miejsce.
 |---|---|---|---|---|
 | **Podgrodzie** (drewniane domy za palisadą na kamiennym murku) | środek mapy | miecz i tarcza, dwa sztylety, kusza | ziemi | zbroja, szata czarodzieja, dworski kaftan, strój muszkietera, strój ogrodnika |
 | **Castelvetrano** (domy z pustynnej cegły, piramida, obelisk) | pod Oazą | halabarda, włócznia, dwie szable, szpada, **katana**, **szabla** | ognia | pustynne szaty, złota zbroja łuskowa, szata faraona, strój dżinna, płaszcz Żmii |
-| **Lisia Huta** (mieszkają tu lisy; wielki piec) | nad Drogą na Zagórzu | toporek, młot bojowy, maczuga, długi łuk | powietrza | skórzany pancerz, fartuch hutnika, lisi płaszcz, żeliwna zbroja z żarem, jesienny sweter |
+| **Lisia Huta** (mieszkają tu lisy; wielki piec) | w Zagórskim Lesie, przy głównej drodze | toporek, młot bojowy, maczuga, długi łuk | powietrza | skórzany pancerz, fartuch hutnika, lisi płaszcz, żeliwna zbroja z żarem, jesienny sweter |
 | **Wioska Barbarzyńców** (zwierzęta w zimowych ubraniach, ognisko) | na prawo od Zamarzniętego Jeziora | **topór wahadłowy**, wielki miecz, kostur, **czarna szabla i biała tarcza** | wody | skóra barbarzyńcy, futro z yeti, ciepły kożuch, sweter w renifery, lodowa zbroja |
 | **Kretowisko** (wbrew nazwie: eleganckie kamienice i panowie w cylindrach) | w Kretonii, między Górami Borsuczymi a Golcówką | **kilof**, **świder**, **latarnia na łańcuchu** | ziemi | ozdobna szata, kolczuga, strój górnika, kryształowa zbroja, płaszcz Feniksa |
 | **Kumaki** (aztecki styl: kamienne domy na ciemnym bagnie i piramida) | na Żabich Bagnach | **trójząb**, szpada, włócznia, szabla | wody | **aztecka szata z lilii**, **strój jaguara**, **płaszcz z piór kecala**, **szata Kapłana Słońca** |
 | **Cezarea** (białe kamienice i latarnia; mieszkają tu wydry) | na Książęcym Wybrzeżu, tuż przed Portem | dwie szable, wielki miecz, włócznia, katana | wody i powietrza | dworski kaftan, **płaszcz kapitana**, **strój księcia** |
 | **Golcówka** (port golców: kolorowe domki na palach) | nad morzem w Kretonii | trójząb, latarnia na łańcuchu, toporek, kostur | ziemi i ognia | skórzany pancerz, **sztormiak**, **sweter rybaka** |
+| **Biała Przystań** (miasteczko mew: białe domy pod niebieskimi dachami) | nad morzem za Mewimi Skałami; można też dopłynąć z Golcówki | dwie szable, szpada, szabla, trójząb | powietrza | strój muszkietera, płaszcz kapitana |
 
 - **Topór wahadłowy**: tnie dwa razy, tam i z powrotem; szeroko, ale wolno.
 - **Kilof**: potrójna siła w głazaki, Magicznego Golema, skrzynie i barykady.
@@ -347,20 +350,22 @@ Wszystkie drogi są otwarte od początku. Im dalej od Podgrodzia, tym wrogowie s
 
 | Kraina | Walka w krainie | Lokacje |
 |---|---|---|
-| **Królewskie Łąki** (środek mapy) | hieny; za pierwszym razem szkolenie | **Podgrodzie** (wasze miasto), **Jeleniowo** (nocny napad bandytów), **Królewski Zamek** (obrona zamku), **Chomiczówka** (hieny porywają chomiki), **Turniej** |
+| **Królewskie Łąki** (środek mapy) | hieny; za pierwszym razem szkolenie | **Podgrodzie** (wasze miasto), **Jeleniowo** (nocny napad bandytów), **Królewski Zamek** (obrona zamku), **Chomiczówka** (hieny porywają chomiki), **Szpakowo** (wioska szpaków), **Świniary** (wioska dobrych świnek na rozstaju dróg), **Turniej** |
 | **Jeleniowy Las** (na północ od Podgrodzia) | hieny | |
 | **Hienowy Las** (na południe; czerwone klony) | hieny, obrona króla | |
 | **Złota Dolina** | obrona króla | **Złoty Zamek** (rządzi tam Księżniczka Wioletka, siedmioletnia córka króla), **Obóz Hien** (Sęp Czarnoksiężnik), **Złotkowo** (wioska złotych psów) |
-| **Sawanny Burz** (pod Hienowym Lasem) | hieny i tornado | **Pościg** (Wiwerna goni króla) |
+| **Sawanny Burz** (pod Hienowym Lasem) | hieny i tornado | **Mruczki** (wioska kotów na skrzyżowaniu), **Pościg** (Wiwerna goni króla) |
 | **Dolina Kurhanów** (na prawo od Sawann) | szkielety i zombie | **Cmentarzysko** (nocna horda), **Krypta Smoka** (Kościany Smok) |
 | **Czerwone Piaski** (na południe od Sawann) | gekony, węże i krokodyle | **Oaza**, **Jaskinia Skarbów** (Pradawny Wąż), **Castelvetrano** |
 | **Egalia**, Księstwo Orła (góry ciągnące się daleko na północ) | hieny i knury razem | **Orla Przełęcz** (świnie i strzelcy za murkami), **Skalne Gniazdo** (oblężenie zamku) |
-| **Zagórski Las** → **Białe Drzewo** → **Ruiny Zamku** (na prawo) | świnie i knury; Guziec Dwa Kły | **Pole Bitwy**, **Lisia Huta** i **Śpiący Olbrzym** (w Zagórskim Lesie), **Smocze Jajo** (w Ruinach) |
-| **Rzeczka Jeleniówka** (z jedynym mostem) | hieny | **Świniary** (wioska dobrych świnek), **Szpakowo** (wioska szpaków) |
-| **Góry Borsucze** | mewy | |
+| **Zagórski Las** (na prawo za Orlą Przełęczą) | świnie i knury | **Lisia Huta** (miasto), **Pole Bitwy**, **Białe Drzewo** |
+| **Słoneczne Wybrzeże** (cała prawa krawędź mapy, nad morzem) | świnie i knury na plaży | **Ruiny Zamku** (Guziec Dwa Kły) |
+| **Zarzecze** (nad rzeczką Jeleniówką, z jedynym mostem) | hieny | |
+| **Góry Borsucze** | mewy | **Borsukowo-Zdrój** (uzdrowisko borsuków) |
+| **Mewie Skały** (za górami na zachód od Obozu Hien) | mewy na skalistym brzegu | **Biała Przystań** (miasteczko mew) |
 | **Kretonia**, Księstwo Kreta | koboldy i głazaki | **Kopalnie Złotoryi**, **Kretowisko**, **Golcówka** (port golców), **Krecie Wybrzeże** (Arcymewa), **Nocny Pociąg** |
 | **Książęce Wybrzeże** | wilki, oposy i ropuchy | **Cezarea** (miasto), **Port w Cezarei** (bandyci w biały dzień) |
-| **Na Morzu** | Morskie Szczury | **Statek** (abordaż, daleko od brzegu; płynie się z Golcówki), **Głębina** (Kraken) |
+| **Na Morzu** | Morskie Szczury | **Statek** (abordaż, daleko od brzegu; płynie się z Golcówki), **Głębina** (Kraken). Z Golcówki pływa się też do Portu w Cezarei i do Białej Przystani |
 | **Jagódkowy Las** | szczurzy bandyci | **Jagódkowo** (gaszenie pożaru), **Leśnowo** (wioska dobrych szczurów) |
 | **Żabie Bagna** | pająki i komary | **Kumaki** |
 | **Czarne Moczary** | pająki i komary | **Ruiny Roju**, **Ruiny Bazyliszka** |
@@ -369,11 +374,11 @@ Wszystkie drogi są otwarte od początku. Im dalej od Podgrodzia, tym wrogowie s
 | **Śnieżne Szczyty** | zimowi wrogowie | |
 | **Kraina Północy** (daleka północ) | zimowi wrogowie w śnieżycy | **Zimowy Las**, **Zamarznięte Jezioro**, **Lodowe Kolce** (Lodowy Smok), **Wioska Barbarzyńców** (przy Jeziorze) |
 
-Egalia, Kretonia i Kraina Północy nie mają własnego skrzyżowania: walczy się w nich na drogach między ich lokacjami.
+Egalia, Kretonia, Kraina Północy, Zagórski Las, Złota Dolina, Sawanny Burz i Słoneczne Wybrzeże nie mają własnego skrzyżowania: walczy się w nich na drogach między ich lokacjami.
 
 ### Najazdy na wioski
 
-Co jakiś czas ktoś napada na jedną z małych wiosek: Świniary, Szpakowo, Leśnowo albo Złotkowo. Na mapie wyskakuje nad nią **czerwona pinezka**, na małej mapie miga czerwona kropka, a żółta obwódka pinezki pokazuje, ile czasu zostało (najazd trwa trochę ponad 4 minuty; naraz są najwyżej dwa).
+Co jakiś czas ktoś napada na jedną z małych wiosek: Świniary, Szpakowo, Leśnowo, Złotkowo, Mruczki albo Borsukowo-Zdrój. Na mapie wyskakuje nad nią **czerwona pinezka**, na małej mapie miga czerwona kropka, a żółta obwódka pinezki pokazuje, ile czasu zostało (najazd trwa trochę ponad 4 minuty; naraz są najwyżej dwa).
 X w takiej wiosce zaczyna obronę: porywacze wloką mieszkańców za planszę, a uderzony porywacz wypuszcza jeńca. Kto porwie 5 z 10, ten wygrywa. Jeśli nie zdążycie, nic złego się nie dzieje, najazd po prostu mija.
 Bez najazdu wioskę można spokojnie odwiedzić. Na mapę wychodzi się drogą po lewej.
 
@@ -410,10 +415,8 @@ Po przegranej, po ukończeniu krainy i po przerwaniu jej w pauzie (Trójkąt) wr
 - **Chomiczówka**: mieszka tu 10 chomików. Hieny łapią je i wloką do najbliższego brzegu planszy. Wystarczy **uderzyć porywacza**, a wypuści chomika (+20 punktów). Nad porwanym chomikiem skacze czerwona strzałka. Gdy hieny wywloką 5 chomików, gra się kończy.
 - **Nocny Pociąg** (przygoda): wąski pociąg wije się po torach do Kretowiska, raz w górę, raz w dół, w prawo i w lewo. Noście węgiel z tendra do pieca (**X**; grudę trzyma się obiema łapkami), schylajcie się pod skałami (**kwadrat**), przechodźcie między wagonami wąskimi łącznikami i nie dajcie bandytom odczepić wagonów.
 - **Złoty Zamek** (przygoda bez wrogów): na balu u Księżniczki Wioletki ktoś ukradł koronę. Wypytajcie gości, zajrzyjcie za zasłony, do wazy i pod tort, a gdy macie trzy ślady, wskażcie złodzieja. Potem pościg po dachach. Złodziej jest za każdym razem inny.
-- **Śpiący Olbrzym** (przygoda): mapą jest olbrzym. Zbierzcie trzy klucze i otwórzcie skrzynię. Gdy chrapie, można biegać, a gdy cichnie, skradajcie się z **kwadratem**. Gdy się przewraca, trzymajcie się wielkich guzików.
 - **Turniej** (przygoda): strzelanie do tarcz, wyścig z lisem, przeciąganie liny i bitwa na śnieżki. Trzeba dwóch gwiazdek z czterech, a na końcu wiadomo, kto jest mistrzem.
 - **Kuchnia Szopa** (przygoda; nie ma jej na mapie: w karczmie w Podgrodziu podejdźcie do **Grubego Szopa** i naciśnijcie **X**, a potem jeszcze raz, żeby się zgodzić): dwa składniki do garnka i danie do gościa, zanim straci cierpliwość. Szczury wyjadają z garnków.
-- **Smocze Jajo** (przygoda): zanieście jajo przez trzy przełęcze do gniazda. Kto niesie, nie walczy, ale może podać jajo koledze (**X**). Jajo trzeba grzać przy ogniskach. Potem mały smok zamieszka w Podgrodziu.
 - **Sawanny Burz**: co kilkanaście sekund przez planszę przechodzi **tornado** (wcześniej strzałka i napis pokazują, z której strony). Zabiera serce i wyrzuca w losowe miejsce każdego, kogo złapie, hieny też. Można przed nim uciec albo przeskoczyć je unikiem.
 - **Pościg**: plansza sama przesuwa się w bok, a wszyscy jadą na koniach. **Drzewa i kamienie** zabierają serce i odrzucają w tył, **krzaki i jeziorka** spowalniają. Unik to skok konia: przelatuje nad przeszkodą.
 - **Jagódkowo**: miasteczko owiec płonie, a wrogów tu nie ma. Zamiast broni każdy ma **wiadro**. Na brzegu jeziorka wiadro samo się napełnia (3 porcje wody, a pełne wiadro goi jedno serce), a **X** wylewa porcję przed siebie. Płomień na trawie gaśnie od jednej porcji, dom od kilku. Z płonących domów lecą iskry i zapalają trawę, a dom, który pali się za długo, zawala się i owce uciekają. Owce wynosi się jak myszki w Białym Drzewie: stanąć w drzwiach i zanieść na łąkę. Z owcą na rękach nie da się lać wody. Trzeba ugasić wszystko i uratować co najmniej połowę owiec.

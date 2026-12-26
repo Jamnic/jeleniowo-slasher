@@ -3651,7 +3651,7 @@
       if (h.big) bigSight(b, h, th);
       else if (h.shop === 'mag') paintTemple(b, h, M, P.mage);
       else if (th === 'sand') sandHouse(b, h, hi); else if (th === 'snow') logHouse(b, h, hi); else if (th === 'mole') tenement(b, h, hi); else if (th === 'pond') aztecHouse(b, h, hi); else if (th === 'golc') pierHouse(b, h, hi);
-      else if (th === 'coast') tenement(b, h, hi, false, { wall: ['#f6f2e8', '#e6ebee', '#f2e8d0', '#dfe8ea'], roof: ['#465a70', '#5a6a78', '#3d5266'] });
+      else if (th === 'coast') tenement(b, h, hi, false, CITY.own === 'gull' ? { wall: ['#fdfdfa', '#f4f8fa', '#fbf8ee'], roof: ['#2f6fb0', '#3f86c4', '#2a5f9a'] } : { wall: ['#f6f2e8', '#e6ebee', '#f2e8d0', '#dfe8ea'], roof: ['#465a70', '#5a6a78', '#3d5266'] });
       else paintHouse(b, h, hi, [], true, { roof: ['#5a4a4c', '#7a4030', '#6a5040', '#4f5a5c'], wall: ['#b5694a', '#a85c40', '#c27c5a'] });
     });
     paintShops(b, M);
@@ -3732,7 +3732,7 @@
   }
   // Mieszkańcy: zwierzęta w ubraniach. k = gatunek (FOLK_KINDS), kid = dziecko, v = odmiana koloru
   var FOLK_CLOTH = ['#c0504a', '#4a78b0', '#5a8f4a', '#d0a03a', '#8a5aa0', '#3f9a94', '#c8743a', '#b05a84', '#6a6a9a', '#7a8a3a'];
-  var FOLK_FUR = [['#fbf7ee', '#a89f90'], ['#c98f5a', '#744a24'], ['#6fbf5a', '#2f6e2a'], ['#5a5560', '#2a2730'], ['#8fbf6a', '#4a7030'], ['#c8662a', '#6e3208'], ['#e0742a', '#7a3208'], ['#8a5c3a', '#452a14'], ['#e8e4dc', '#8f887c'], ['#ecc98a', '#94703a'], ['#8f8f98', '#3a3a42'], ['#f4f4f6', '#8d93a0'], ['#58bf94', '#1f6a50'], ['#a8794a', '#4e3218'], ['#2c3a4a', '#0e151e'], ['#6cc24a', '#2a6a22'], ['#8a7a3a', '#4a3c14'], ['#f8b8cc', '#b05a7c'], ['#26242c', '#08070c'], ['#8a6244', '#3e2614'], ['#f0b8ac', '#a8685e'], ['#f6b4be', '#9a5564'], ['#a08c80', '#4e4038'], ['#f0c050', '#8a5a14']]; // 10 i 11 karczmarze: szop i biały wilk, 12 smoczek, 13 ksiądz sowa, 14 kapłan szpak, 19 wydra, 20 golec
+  var FOLK_FUR = [['#fbf7ee', '#a89f90'], ['#c98f5a', '#744a24'], ['#6fbf5a', '#2f6e2a'], ['#5a5560', '#2a2730'], ['#8fbf6a', '#4a7030'], ['#c8662a', '#6e3208'], ['#e0742a', '#7a3208'], ['#8a5c3a', '#452a14'], ['#e8e4dc', '#8f887c'], ['#ecc98a', '#94703a'], ['#8f8f98', '#3a3a42'], ['#f4f4f6', '#8d93a0'], ['#58bf94', '#1f6a50'], ['#a8794a', '#4e3218'], ['#2c3a4a', '#0e151e'], ['#6cc24a', '#2a6a22'], ['#8a7a3a', '#4a3c14'], ['#f8b8cc', '#b05a7c'], ['#26242c', '#08070c'], ['#8a6244', '#3e2614'], ['#f0b8ac', '#a8685e'], ['#f6b4be', '#9a5564'], ['#a08c80', '#4e4038'], ['#f0c050', '#8a5a14'], ['#d99a52', '#6e431a'], ['#9a9ca2', '#3c3e46'], ['#fbfcfd', '#7c8894']]; // 10 i 11 karczmarze: szop i biały wilk, 12 smoczek, 13 ksiądz sowa, 14 kapłan szpak, 19 wydra, 20 golec
   var FOLK_SAND = ['#f4ead0', '#ead2a0', '#dfe8ea', '#f0c8a0', '#f6e6b8'];
   function drawFolk(f) {
     if (f.k === 12) { drawDragonling(f.x, f.y, 1, f.face, f.wait > 0 ? 0 : f.walk, f.say); return; }
@@ -3757,6 +3757,9 @@
       else if (k === 6 || k === 9) { var tl = k === 6 ? 1 : 0.75; L([bx * 0.7, -7, bx * 2.4, 0, bx * 3 * tl, -14 + sway], 12 * tl, dk); L([bx * 0.7, -7, bx * 2.4, 0, bx * 3 * tl, -14 + sway], 9 * tl, fur); E(bx * 3 * tl, -15 + sway, 4.4 * tl, 5 * tl, k === 6 ? '#fff6ea' : '#5a4020'); }
       else if (k === 4) L([bx * 0.8, -4, bx * 1.4, -2], 4, fur);
       else if (k === 21) L([bx * 0.9, -8, bx * 1.9, -16 + sway * 0.5, bx * 1.4, -7], 2.6, dk);
+      else if (k === 24) { L([bx * 0.7, -6, bx * 2.4, -4, bx * 2.1, -22 + sway * 2], 6, dk); L([bx * 0.7, -6, bx * 2.4, -4, bx * 2.1, -22 + sway * 2], 3.6, fur); }
+      else if (k === 25) E(bx * 1.2, -8, 4.6, 4, fur, dk);
+      else if (k === 26) shape([bx * 0.6, -11, bx * 2.2, -8, bx * 2, -4, bx * 0.6, -5], '#c4ccd4', dk, 1.3);
       else if (k === 22) L([bx * 0.7, -5, bx * 2, 3, bx * 2.9, -9 + sway], 2.8, '#d09a90');
       else if (k === 23) { L([bx * 0.8, -8, bx * 2, -10, bx * 2.2, -21 + sway * 2], 9, dk); L([bx * 0.8, -8, bx * 2, -10, bx * 2.2, -21 + sway * 2], 6.4, fur); }
       else if (k === 20) L([bx * 0.7, -6, bx * 1.9, 1, bx * 2.5, -5 + sway], 3, dk);
@@ -3858,6 +3861,18 @@
     } else if (k === 23) { // złoty pies: długie klapnięte uszy
       E(x, y, 9.8, 9, fur, dk); for (sd = -1; sd <= 1; sd += 2) E(x + sd * 9.4, y + 1.5, 3.7, 7.4, shadeHex(fur, -0.2), dk, 1.4);
       if (!away) { E(x + ox, y + 3.8, 5.4, 4.2, '#fff0c8'); E(x + ox * 1.2, y + 1.8, 2.5, 1.8, '#1e1410'); if (f.say) E(x + ox, y + 7.6, 2, 2.6, '#f07a88', '#8a3040', 0.8); else L([x + ox - 2.6, y + 5.4, x + ox, y + 6.8, x + ox + 2.6, y + 5.4], 1.1, dk); }
+    } else if (k === 24) { // kot: trójkątne uszy, pręgi i wąsy
+      if (f.v % 4 === 1) { fur = '#8c8f98'; dk = '#3e4048'; } else if (f.v % 4 === 2) { fur = '#3a3a42'; dk = '#121216'; } else if (f.v % 4 === 3) { fur = '#f6efe2'; dk = '#94846a'; }
+      for (sd = -1; sd <= 1; sd += 2) { shape([x + sd * 1.5, y - 7, x + sd * 8.5, y - 16.5, x + sd * 10, y - 2], fur, dk, 1.4); if (!away) shape([x + sd * 4, y - 8, x + sd * 7.8, y - 13, x + sd * 8.2, y - 5], '#f0b0a8'); }
+      E(x, y, 10, 8.6, fur, dk); for (i = -1; i <= 1; i++) L([x + i * 3, y - 7.6, x + i * 2.2, y - 4.4], 1.5, dk);
+      if (!away) { E(x + ox, y + 3.8, 4.8, 3.2, '#fff8ee'); shape([x + ox * 1.3 - 1.7, y + 1.6, x + ox * 1.3 + 1.7, y + 1.6, x + ox * 1.3, y + 3.6], '#e07a80'); eye = ''; for (sd = -1; sd <= 1; sd += 2) { E(x + ox * 0.9 + sd * 4, y - 1.4, 2.5, 2.6, '#c8e04a', '#2a3010', 0.8); E(x + ox * 0.9 + sd * 4, y - 1.4, 0.9, 2.2, '#111'); for (i = 0; i < 2; i++) L([x + ox + sd * 3.6, y + 3.6 + i, x + ox + sd * 11, y + 2 + i * 3.4], 0.8, f.v % 4 === 3 ? '#8a7a64' : '#fff8ea'); } }
+    } else if (k === 25) { // borsuk: biała głowa z dwoma czarnymi pasami; na niektórych ręcznik z uzdrowiska
+      for (sd = -1; sd <= 1; sd += 2) E(x + sd * 8.4, y - 6, 2.9, 2.9, '#26262c', '#101014', 1.2);
+      E(x, y, 10.2, 9, away ? fur : '#f6f4ee', dk); for (sd = -1; sd <= 1; sd += 2) L(away ? [x + sd * 3.6, y - 7, x + sd * 4, y + 5] : [x + sd * 5.4, y - 7, x + ox * 0.8 + sd * 5.2, y, x + ox * 0.9 + sd * 3.2, y + 4.6], 4, '#26262c');
+      if (!away) { E(x + ox * 1.1, y + 4, 4.2, 3.2, '#f6f4ee'); E(x + ox * 1.35, y + 3, 2.3, 1.7, '#16141a'); eye = ''; for (sd = -1; sd <= 1; sd += 2) { E(x + ox * 0.9 + sd * 4.6, y - 1.4, 1.7, 1.9, '#fff'); E(x + ox * 1 + sd * 4.6, y - 1.3, 0.9, 1.2, '#000'); } }
+      if (f.v % 3 === 0) { E(x, y - 8, 8.6, 4, '#fdfdfb', '#9ab0bc', 1.2); E(x + 2, y - 11.5, 5, 3.4, '#fdfdfb', '#9ab0bc', 1.2); }
+    } else if (k === 26) { // mewa: biała głowa i żółty dziób z czerwoną kropką
+      E(x, y, 9.2, 9.2, fur, dk); if (away) E(x, y + 5, 6, 3, '#d4dbe2'); else { shape([x + ox - 3, y + 0.6, x + ox * 2.7, y + 4.4, x + ox * 2.4, y + 7, x + ox + 3, y + 4.8], '#ffc62e', '#8a5c08', 1.2); E(x + ox * 2.1, y + 5, 1.1, 1, '#d8402e'); }
     } else if (k === 8) { // zając
       for (sd = -1; sd <= 1; sd += 2) { E(x + sd * 4, y - 15, 3, 10, fur, dk, 1.4); if (!away) E(x + sd * 4, y - 14, 1.3, 7, '#f4b8b0'); }
       E(x, y, 8.6, 8.3, fur, dk); if (!away) { E(x + ox, y + 3.6, 4.6, 3.2, '#ffffff'); E(x + ox * 1.2, y + 2, 1.6, 1.2, '#d87a7a'); }
@@ -4780,13 +4795,14 @@
     bagna: ['#9db886', 'bog'], moczary: ['#7d8d68', 'marsh'], bazyliszek: ['#a89f8e', 'rocks'], rzeczka: ['#b6d490', 'meadow'], skaly: ['#c6c1b2', 'rocks'], statek: ['#c9d6b0', 'meadow'], wybrzeze: ['#ead9a4', 'beach'],
     zamek: ['#c3d694', 'meadow'], jeleniowo: ['#c9cfa4', 'meadow'], jagodkowo: ['#a9ce8c', 'orchard'], jagodkowylas: ['#8fb47c', 'berrywood'], grzybowylas: ['#8a9a8a', 'shroom'], brzozowylas: ['#c4cf8a', 'birch'], szczyty: ['#d9e2ea', 'peaks'], zimowylas: ['#e2ece8', 'snow'], jezioro: ['#d0e4ee', 'snow'], kolce: ['#b7d3e6', 'peaks'],
     sawanny: ['#d9c172', 'savanna'], poscig: ['#cdb062', 'savanna'], wioska: ['#c6dc94', 'meadow'], kopalnie: ['#bba27c', 'rocks'], port: ['#a9b88c', 'pinewood'], morze: ['#a4b48c', 'pinewood'], glebina: ['#a4b48c', 'pinewood'],
-    uldahar: ['#b1abc2', 'under'], podziemia: ['#9b93b4', 'under'], pociag: ['#9aa88e', 'pinewood'], bal: ['#ead79a', 'meadow'], olbrzym: ['#b2d486', 'meadow'], turniej: ['#d2d888', 'meadow'], jajo: ['#b2c2b0', 'rocks'], roj: ['#8c8a62', 'marsh']
+    uldahar: ['#b1abc2', 'under'], podziemia: ['#9b93b4', 'under'], pociag: ['#9aa88e', 'pinewood'], bal: ['#ead79a', 'meadow'], slonce: ['#ead9a4', 'beach'], mruczki: ['#d9c172', 'savanna'], borsukowo: ['#c6c1b2', 'rocks'], mewieskaly: ['#b4bcb4', 'rocks'], biala: ['#b4bcb4', 'rocks'], olbrzym: ['#b2d486', 'meadow'], turniej: ['#d2d888', 'meadow'], jajo: ['#b2c2b0', 'rocks'], roj: ['#8c8a62', 'marsh']
   };
-  function mapSea(x, y) { // morze na zachodzie z zatoką statków; plaża Kreciego Wybrzeża wystaje z wody
+  function mapSea(x, y) { // morze na wschodzie (Słoneczne Wybrzeże) i na zachodzie z zatoką statków; plaża Golcówki wystaje z wody
+    if (x > 800) return x > 1004 + Math.sin(y * 0.012 + 1) * 16 + Math.sin(y * 0.047) * 7;
     x += 100;
     function el(cx, cy, rx, ry) { var a = (x - cx) / rx, b = (y - cy) / ry; return a * a + b * b < 1 + Math.sin(x * 0.09 + y * 0.07) * 0.12; }
-    if (el(-762, 94, 66, 46)) return false;
-    return x < -722 + Math.sin(y * 0.013) * 30 + Math.sin(y * 0.05) * 7 + 22 * Math.exp(-(y + 215) * (y + 215) / 2500) + 42 * Math.exp(-y * y / 1500) || el(-620, 136, 82, 48);
+    if (el(-762, 94, 66, 46) || el(-694, 58, 52, 17)) return false; // wyspa Golcówki i przesmyk z drogą do Kretowiska
+    return x < -722 + Math.sin(y * 0.013) * 30 + Math.sin(y * 0.05) * 7 + 22 * Math.exp(-(y + 215) * (y + 215) / 2500) + 42 * Math.exp(-y * y / 1500) + 46 * Math.exp(-(y - 262) * (y - 262) / 5200) + 56 * Math.exp(-(y + 156) * (y + 156) / 1000) || el(-620, 136, 82, 48);
   }
   function mapRoads(fn) { // każda droga raz
     for (var i = 1; i < STAGES.length; i++) { if (STAGES[i].par) fn(i, STAGES[i].par); alsoOf(i).forEach(function (n) { fn(i, n); }); }
@@ -4811,19 +4827,21 @@
     return (mapGlow[n] = cv);
   }
   // Drobne rysunki na mapie; (x, y) = środek podstawy
-  function mTree(x, y, r, c, d) { ctx.fillStyle = '#6b4a2a'; ctx.fillRect(x - 1, y - r * 0.6, 2, r * 0.7); circle(x, y - r * 1.3, r, c || '#6f9a4c', d || '#48692f', 1); circle(x - r * 0.3, y - r * 1.6, r * 0.42, 'rgba(255,255,210,0.28)'); }
-  function mFir(x, y, r, snow) { shape([x - r, y, x, y - r * 2.6, x + r, y], '#47705a', '#27463a', 1); if (snow) shape([x - r * 0.5, y - r * 1.3, x, y - r * 2.6, x + r * 0.5, y - r * 1.3], '#fff'); }
-  function mPalm(x, y, r) { ctx.strokeStyle = '#8a6236'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x - r * 0.3, y - r, x + r * 0.2, y - r * 1.8); ctx.stroke(); ctx.strokeStyle = '#4a9a3e'; ctx.lineWidth = 1.7; for (var i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(x + r * 0.2, y - r * 1.8); ctx.quadraticCurveTo(x + r * (0.2 + i * 0.35), y - r * 2.3, x + r * (0.2 + i * 0.55), y - r * (1.7 - Math.abs(i) * 0.12)); ctx.stroke(); } }
-  function mAcacia(x, y, r) { ctx.fillStyle = '#7a5630'; ctx.fillRect(x - 1, y - r * 1.4, 2, r * 1.4); blot(x, y - r * 1.6, r * 1.3, r * 0.5, '#9a9a48', '#62602a', 1); }
-  function mCactus(x, y) { ctx.fillStyle = '#5f9450'; ctx.fillRect(x - 1.5, y - 10, 3, 10); ctx.fillRect(x - 5, y - 6, 4, 2); ctx.fillRect(x - 5, y - 9, 2, 4); ctx.fillRect(x + 1, y - 5, 4, 2); ctx.fillRect(x + 3, y - 8, 2, 4); }
+  var mapAt = null, mapRoadAt = null; // gdy rysujemy zabudowania: ich miejsce na mapie i test, czy coś stanęłoby na drodze
+  function onRoad(x, y) { return !!mapAt && mapRoadAt(mapAt.x + x, mapAt.y + y); }
+  function mTree(x, y, r, c, d) { if (onRoad(x, y)) return; ctx.fillStyle = '#6b4a2a'; ctx.fillRect(x - 1, y - r * 0.6, 2, r * 0.7); circle(x, y - r * 1.3, r, c || '#6f9a4c', d || '#48692f', 1); circle(x - r * 0.3, y - r * 1.6, r * 0.42, 'rgba(255,255,210,0.28)'); }
+  function mFir(x, y, r, snow) { if (onRoad(x, y)) return; shape([x - r, y, x, y - r * 2.6, x + r, y], '#47705a', '#27463a', 1); if (snow) shape([x - r * 0.5, y - r * 1.3, x, y - r * 2.6, x + r * 0.5, y - r * 1.3], '#fff'); }
+  function mPalm(x, y, r) { if (onRoad(x, y)) return; ctx.strokeStyle = '#8a6236'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x - r * 0.3, y - r, x + r * 0.2, y - r * 1.8); ctx.stroke(); ctx.strokeStyle = '#4a9a3e'; ctx.lineWidth = 1.7; for (var i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(x + r * 0.2, y - r * 1.8); ctx.quadraticCurveTo(x + r * (0.2 + i * 0.35), y - r * 2.3, x + r * (0.2 + i * 0.55), y - r * (1.7 - Math.abs(i) * 0.12)); ctx.stroke(); } }
+  function mAcacia(x, y, r) { if (onRoad(x, y)) return; ctx.fillStyle = '#7a5630'; ctx.fillRect(x - 1, y - r * 1.4, 2, r * 1.4); blot(x, y - r * 1.6, r * 1.3, r * 0.5, '#9a9a48', '#62602a', 1); }
+  function mCactus(x, y) { if (onRoad(x, y)) return; ctx.fillStyle = '#5f9450'; ctx.fillRect(x - 1.5, y - 10, 3, 10); ctx.fillRect(x - 5, y - 6, 4, 2); ctx.fillRect(x - 5, y - 9, 2, 4); ctx.fillRect(x + 1, y - 5, 4, 2); ctx.fillRect(x + 3, y - 8, 2, 4); }
   function mHill(x, y, r, c, d, top) { shape([x - r, y, x - r * 0.35, y - r * 0.85, x, y - r * 1.2, x + r * 0.4, y - r * 0.7, x + r, y], c, d, 1.2); shape([x, y - r * 1.2, x + r * 0.4, y - r * 0.7, x + r, y, x + r * 0.15, y], 'rgba(40,34,40,0.2)'); if (top) shape([x - r * 0.3, y - r * 0.8, x, y - r * 1.2, x + r * 0.32, y - r * 0.8, x + r * 0.08, y - r * 0.68, x - r * 0.1, y - r * 0.8], top); }
   function mPool(x, y, rx, ry, c, d) { blot(x, y, rx, ry, c || '#7fb6cf', d || '#5a8ea8', 1); }
   function mReed(x, y) { ctx.strokeStyle = '#5a6e36'; ctx.lineWidth = 1.2; for (var i = -1; i <= 1; i++) ln2(x + i * 2, y, x + i * 3, y - 7 - (i ? 0 : 2), '#5a6e36', 1.2); }
-  function mBirch(x, y, r) { ctx.fillStyle = '#f6f3ea'; ctx.fillRect(x - 1.2, y - r * 1.3, 2.4, r * 1.4); ctx.fillStyle = '#3a3734'; ctx.fillRect(x - 1.2, y - r * 0.4, 1.4, 1); ctx.fillRect(x, y - r * 0.8, 1.2, 1); circle(x, y - r * 1.8, r * 0.9, r > 6 ? '#c8b03a' : '#8aae4a', '#586c26', 1); circle(x - r * 0.3, y - r * 2, r * 0.38, 'rgba(255,255,210,0.4)'); }
-  function mShroom(x, y, r, c) { var C = [['#7a4a9a', '#3a1e50'], ['#2f8a86', '#123c3e'], ['#b8483a', '#54140e']][c % 3]; ctx.fillStyle = '#e6dcc4'; ctx.fillRect(x - r * 0.2, y - r * 1.1, r * 0.4, r * 1.1); ctx.beginPath(); ctx.arc(x, y - r * 1.0, r * 0.85, Math.PI, 0, false); ctx.closePath(); ctx.fillStyle = C[0]; ctx.fill(); ctx.strokeStyle = C[1]; ctx.lineWidth = 1; ctx.stroke(); circle(x - r * 0.3, y - r * 1.3, r * 0.14, '#fff'); circle(x + r * 0.28, y - r * 1.45, r * 0.12, '#fff'); }
+  function mBirch(x, y, r) { if (onRoad(x, y)) return; ctx.fillStyle = '#f6f3ea'; ctx.fillRect(x - 1.2, y - r * 1.3, 2.4, r * 1.4); ctx.fillStyle = '#3a3734'; ctx.fillRect(x - 1.2, y - r * 0.4, 1.4, 1); ctx.fillRect(x, y - r * 0.8, 1.2, 1); circle(x, y - r * 1.8, r * 0.9, r > 6 ? '#c8b03a' : '#8aae4a', '#586c26', 1); circle(x - r * 0.3, y - r * 2, r * 0.38, 'rgba(255,255,210,0.4)'); }
+  function mShroom(x, y, r, c) { if (onRoad(x, y)) return; var C = [['#7a4a9a', '#3a1e50'], ['#2f8a86', '#123c3e'], ['#b8483a', '#54140e']][c % 3]; ctx.fillStyle = '#e6dcc4'; ctx.fillRect(x - r * 0.2, y - r * 1.1, r * 0.4, r * 1.1); ctx.beginPath(); ctx.arc(x, y - r * 1.0, r * 0.85, Math.PI, 0, false); ctx.closePath(); ctx.fillStyle = C[0]; ctx.fill(); ctx.strokeStyle = C[1]; ctx.lineWidth = 1; ctx.stroke(); circle(x - r * 0.3, y - r * 1.3, r * 0.14, '#fff'); circle(x + r * 0.28, y - r * 1.45, r * 0.12, '#fff'); }
   function mTenement(x, y, w, h, wall, roof) { rr2(x - w / 2, y - h, w, h, wall, '#3a2c28', 1); shape([x - w / 2 - 1.5, y - h, x - w * 0.34, y - h - 5, x + w * 0.34, y - h - 5, x + w / 2 + 1.5, y - h], roof, '#2a2024', 1); rr2(x - w / 2 - 1, y - h - 0.5, w + 2, 1.6, '#fff6e4'); for (var i = 0; i < Math.floor(h / 5.5); i++) for (var j = -1; j <= 1; j += 2) rr2(x + j * w * 0.24 - 1.2, y - h + 3 + i * 5, 2.4, 3, i || j > 0 ? '#ffe28a' : '#8fc0dc'); rr2(x - 1.4, y - 4.5, 2.8, 4.5, '#4a2c1c'); }
   function mGrave(x, y) { rr2(x - 2.6, y - 6, 5.2, 6, '#b4b6ae', '#4a4c46', 0.9); circle(x, y - 6, 2.6, '#b4b6ae', '#4a4c46', 0.9); ctx.fillStyle = '#b4b6ae'; ctx.fillRect(x - 2, y - 6, 4, 3); }
-  function mDead(x, y) { ln2(x, y, x, y - 11, '#4a4234', 2); ln2(x, y - 6, x - 5, y - 11, '#4a4234', 1.4); ln2(x, y - 8, x + 4, y - 13, '#4a4234', 1.4); }
+  function mDead(x, y) { if (onRoad(x, y)) return; ln2(x, y, x, y - 11, '#4a4234', 2); ln2(x, y - 6, x - 5, y - 11, '#4a4234', 1.4); ln2(x, y - 8, x + 4, y - 13, '#4a4234', 1.4); }
   function mHouse(x, y, w, h, wall, roof, snow) { // domek: ściana, dwuspadowy dach, drzwi i okno
     rr2(x - w / 2, y - h, w, h, wall, '#4a3420', 1); shape([x - w / 2 - 1.5, y - h, x - w * 0.22, y - h - w * 0.55, x + w * 0.22, y - h - w * 0.55, x + w / 2 + 1.5, y - h], roof, '#3a2414', 1);
     if (snow) shape([x - w * 0.36, y - h - w * 0.3, x - w * 0.22, y - h - w * 0.55, x + w * 0.22, y - h - w * 0.55, x + w * 0.36, y - h - w * 0.3], '#fff');
@@ -4842,8 +4860,12 @@
   function mRow(list, fn) { for (var i = 0; i < list.length; i++) fn(list[i][0], list[i][1], i); }
   // Zabudowania i znaki krain, (0, 0) = miejsce na mapie; drogi dochodzą do środka, podpis jest pod spodem
   var MAP_PLACE = {
+    mruczki: function () { mRow([[-18, -2], [1, -7], [19, -1], [-9, 15], [12, 15]], function (x, y, i) { mHouse(x, y, 12, 8, ['#f4dfb0', '#eccf98'][i % 2], ['#c8743a', '#a85a2c'][i % 2]); shape([x - 7, y - 14, x - 5.5, y - 18.5, x - 2.6, y - 14.6], '#c8743a', '#3a2414', 0.8); shape([x + 7, y - 14, x + 5.5, y - 18.5, x + 2.6, y - 14.6], '#c8743a', '#3a2414', 0.8); }); circle(27, 11, 3, '#d8584a', '#6a1a12', 0.9); },
+    borsukowo: function () { mFir(-28, 3, 7); mFir(28, 2, 7); mHouse(-13, -3, 14, 9, '#f2f0e8', '#5a6a78'); mHouse(12, -4, 16, 11, '#f2f0e8', '#4a5a68'); mPool(0, 13, 19, 6.5, '#7fd8e0', '#e8e4d8'); mRow([[-8, 11], [6, 14]], function (x, y) { circle(x, y - 1, 2.6, '#f6f4ee', '#26262c', 0.9); ln2(x - 1.2, y - 3, x - 1, y, '#26262c', 0.9); ln2(x + 1.2, y - 3, x + 1, y, '#26262c', 0.9); }); for (var i = -1; i <= 1; i++) { ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(i * 9, 9); ctx.quadraticCurveTo(i * 9 + 4, 4, i * 9, 0); ctx.quadraticCurveTo(i * 9 - 4, -4, i * 9 + 1, -8); ctx.stroke(); } },
+    mewieskaly: function () { crag(ctx, -18, 1, 11, 0.21, ROCK_PAL.grey); crag(ctx, 18, 2, 12, 0.5, ROCK_PAL.grey); crag(ctx, 1, -8, 13, 0.4, ROCK_PAL.grey); mRow([[-19, -15], [3, -27], [22, -16]], function (x, y) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - 5, y - 2); ctx.quadraticCurveTo(x - 2.5, y - 6, x, y); ctx.quadraticCurveTo(x + 2.5, y - 6, x + 5, y - 2); ctx.stroke(); ctx.strokeStyle = '#333'; ctx.lineWidth = 1.2; ctx.stroke(); }); },
+    biala: function () { mShip(-40, 8, 0.7, '#2f6fb0', '#ffffff'); mTower(-20, -5, 7, 22, '#fdfdfa', '#2f6fb0'); circle(-20, -23, 2.2, '#ffe28a', '#6a4a10', 0.8); mRow([[-6, -5], [9, -8], [23, -3], [-11, 13], [5, 14], [20, 13]], function (x, y, i) { mHouse(x, y, 12, 9, '#fdfdfa', ['#2f6fb0', '#3f86c4'][i % 2]); }); mFlag(9, -24, 7, '#ffd34d'); },
     swiniary: function () { mRow([[-17, -3], [2, -8], [19, -2]], function (x, y) { mHut(x, y, 8, '#f2c8bc', '#c98a4a'); }); mFence(-24, -4, 13); blot(12, 12, 13, 5, '#8a6238', '#5a3a1c', 1); mRow([[8, 10], [17, 12]], function (x, y) { blot(x, y, 4.4, 3.2, '#f2a7b3', '#8a4a58', 0.9); circle(x + 3, y - 1, 1.6, '#e88a9c', '#8a4a58', 0.6); }); },
-    szpakowo: function () { mTree(-14, -2, 11, '#5f9044', '#2f5222'); mTree(15, -4, 11, '#4f8038', '#2f5222'); mRow([[-16, -9], [13, -11], [21, -5]], function (x, y) { rr2(x - 3.4, y - 6, 6.8, 7, '#b98548', '#4a2e12', 0.9); shape([x - 5, y - 6, x, y - 10.5, x + 5, y - 6], '#a8402e', '#4a1a10', 0.9); circle(x, y - 3, 1.4, '#1c120a'); }); mHut(0, 13, 7, '#f0e2c2', '#8a6a3a'); mRow([[-5, -20], [6, -24]], function (x, y) { ln2(x - 4, y - 2, x, y, '#26323e', 1.5); ln2(x, y, x + 4, y - 2, '#26323e', 1.5); }); },
+    szpakowo: function () { mTree(-15, -10, 10, '#5f9044', '#2f5222'); mTree(15, -11, 10, '#4f8038', '#2f5222'); mRow([[-18, -14], [12, -16], [22, -6]], function (x, y) { rr2(x - 3.4, y - 6, 6.8, 7, '#b98548', '#4a2e12', 0.9); shape([x - 5, y - 6, x, y - 10.5, x + 5, y - 6], '#a8402e', '#4a1a10', 0.9); circle(x, y - 3, 1.4, '#1c120a'); }); mHut(0, 13, 7, '#f0e2c2', '#8a6a3a'); mRow([[-5, -20], [6, -24]], function (x, y) { ln2(x - 4, y - 2, x, y, '#26323e', 1.5); ln2(x, y, x + 4, y - 2, '#26323e', 1.5); }); },
     lesnowo: function () { mFir(-24, 0, 7); mFir(25, 1, 7); mTree(0, -10, 7, '#4f8040', '#2c5022'); mRow([[-11, 4], [12, 3], [0, 16]], function (x, y, i) { ctx.beginPath(); ctx.arc(x, y, 8, Math.PI, 0, false); ctx.closePath(); ctx.fillStyle = ['#6f9a4a', '#7fa856', '#6f9a4a'][i]; ctx.fill(); ctx.strokeStyle = '#33501e'; ctx.lineWidth = 1.1; ctx.stroke(); circle(x, y - 2.6, 2.6, '#8a5a30', '#3a2410', 0.9); }); },
     zlotkowo: function () { mRow([[-18, -2], [1, -7], [19, -1]], function (x, y) { mHouse(x, y, 13, 9, '#fbeab4', '#e0a82a'); }); mTree(-21, 15, 6, '#7fa83e', '#4c6a1e'); mTree(21, 15, 6, '#7fa83e', '#4c6a1e'); circle(-23, 7, 1.4, '#ffd34d'); circle(20, 8, 1.4, '#ffd34d'); mHouse(0, 14, 10, 7, '#fbeab4', '#e0a82a'); circle(1, -20, 3, '#ffd34d', '#8a6a10', 0.9); },
     kurhany: function () { mRow([[-17, 1, 13], [14, -3, 16], [2, 15, 10]], function (x, y, i) { var r = [13, 16, 10][i]; ctx.beginPath(); ctx.arc(x, y, r, Math.PI, 0, false); ctx.closePath(); ctx.fillStyle = '#8a9a68'; ctx.fill(); ctx.strokeStyle = '#4a5436'; ctx.lineWidth = 1.2; ctx.stroke(); rr2(x - 4, y - 6, 8, 6, '#2c2a24', '#8a8a7c', 1.4); }); mDead(-28, 12); mDead(27, 13); },
@@ -4942,43 +4964,65 @@
     jajo: function () { mHill(0, 13, 25, '#8f948a', '#454a42', null); blot(0, -13, 12, 4.5, '#8a6238', '#4a3018', 1.2); ctx.save(); drawEgg(0, -20, 0.55, 0); ctx.restore(); ln2(-11, -13, 9, -11, '#a87c48', 1.6); ln2(-8, -10, 11, -14, '#a87c48', 1.4); }
   };
   var MAP_FIRE = { drzewo: [[-19, -10], [14, 4]], oboz: [[0, 4]], jagodkowo: [[-16, -11], [20, -5]] }; // miejsca, gdzie coś płonie
-  var MAP_SMOKE = { podgrodzie: [[-10, -14], [20, 0]], golcowka: [[2, -16]], lisiahuta: [[10, -27]], barbarzyncy: [[-9, -15]], kretowisko: [[8, -27]], pociag: [[-2, 7]] };
-  // Nazwy krain: wielkie, półprzezroczyste litery w tle mapy. Dla każdej krainy szukamy miejsca, gdzie napis jest duży, mieści się w granicach i nie wchodzi na zabudowania
-  var mapLabels = [];
-  function spaced(str, size) { var w = 0, i; ctx.font = 'bold ' + size + 'px ' + FONT; for (i = 0; i < str.length; i++) w += ctx.measureText(str[i]).width + size * 0.14; return w - size * 0.14; }
-  function placeLabel(n, roads) {
-    var S = STAGES[n], name = S.L.name.toUpperCase(), words = name.split(' '), g = mapIds, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, i, j, best = null, atSea = S.key === 'morze', V = [[name]], boxes = [], pts = [];
-    if (words.length > 1) V.push([words[0], words.slice(1).join(' ')]);
-    for (j = 0; j < g.h; j += 2) for (i = 0; i < g.w; i += 2) if (rootOf(g.id[j * g.w + i]) === n) { x0 = Math.min(x0, i); x1 = Math.max(x1, i); y0 = Math.min(y0, j); y1 = Math.max(y1, j); }
-    x0 = MAP.x0 + x0 * MAP_CELL; x1 = MAP.x0 + x1 * MAP_CELL; y0 = MAP.y0 + y0 * MAP_CELL; y1 = MAP.y0 + y1 * MAP_CELL;
-    STAGES.forEach(function (s) { if (!s || s.talk || (s.wide && !MAP_PLACE[s.key])) return; boxes.push([s.x - 36, s.y - 32, s.x + 36, s.y + 20]); if (s.in) { var hw = s.L.name.length * 2.9 + 3; boxes.push([s.x - hw, s.y + 18, s.x + hw, s.y + 45]); } });
-    roads.forEach(function (P) { P.forEach(function (p, q) { if (q % 2 === 0 && p.x > x0 && p.x < x1 && p.y > y0 && p.y < y1) pts.push(p); }); });
-    function inside(x, y) { var c = Math.floor((x - MAP.x0) / MAP_CELL), r = Math.floor((y - MAP.y0) / MAP_CELL); return c >= 8 && r >= 8 && c < g.w - 8 && r < g.h - 8 && rootOf(g.id[r * g.w + c]) === n && mapSea(x, y) === atSea; }
-    V.forEach(function (lines) {
-      for (var size = 38; size >= 20; size -= 3) {
-        var hw = 0, hh = lines.length * size * 0.56, x, y, a, b, k, cost; lines.forEach(function (l) { hw = Math.max(hw, spaced(l, size) / 2); });
-        for (y = y0 + hh; y <= y1 - hh; y += 8) for (x = x0 + hw; x <= x1 - hw; x += 8) {
-          cost = Math.sqrt(dist2(x, y, S.x, S.y)) * 0.045; if (best && size - cost <= best.v) continue;
-          for (k = 0; k < boxes.length; k++) if (x + hw > boxes[k][0] && x - hw < boxes[k][2] && y + hh > boxes[k][1] && y - hh < boxes[k][3]) break;
-          if (k < boxes.length) continue;
-          if (y + hh > -470 && y - hh < -385) cost += 7; // pasmo gór
-          for (a = -4, k = 0; a <= 4 && k < 8; a++) for (b = -1; b <= 1; b++) if (!inside(x + hw * a / 4, y + hh * b)) k++;
-          if (k >= 8) continue; // małe krainy: napis może trochę wystawać za granicę
-          cost += k * 2.2; if (best && size - cost <= best.v) continue;
-          for (k = 0; k < pts.length; k++) if (Math.abs(pts[k].x - x) < hw && Math.abs(pts[k].y - y) < hh) cost += 0.35;
-          if (!best || size - cost > best.v) best = { v: size - cost, x: x, y: y, size: size, lines: lines, hw: hw, hh: hh };
+  var MAP_SMOKE = { podgrodzie: [[-10, -14], [20, 0]], golcowka: [[2, -16]], borsukowo: [[0, 2]], lisiahuta: [[10, -27]], barbarzyncy: [[-9, -15]], kretowisko: [[8, -27]], pociag: [[-2, 7]] };
+  // Nazwy krain: półprzezroczyste litery w tle mapy, ułożone po łuku i rozciągnięte na całą krainę. placeLabel szuka środka, nachylenia, wygięcia i rozstrzelenia,
+  // przy których napis jest duży i długi, a mimo to mieści się w granicach i nie wchodzi na zabudowania
+  var mapLabels = [], LAB = 6; // LAB: oczko siatki, na której sprawdzamy miejsce
+  function labelBlocks(roads) { // wspólne dla wszystkich krain: 9 = zabudowania i podpisy, 1 = droga, 2 = pasmo gór
+    var w = Math.ceil(MAP.w / LAB), h = Math.ceil(MAP.h / LAB), t = new Uint8Array(w * h);
+    function box(x0, y0, x1, y1) { for (var j = Math.floor((y0 - MAP.y0) / LAB); j <= (y1 - MAP.y0) / LAB; j++) for (var i = Math.floor((x0 - MAP.x0) / LAB); i <= (x1 - MAP.x0) / LAB; i++) if (i >= 0 && j >= 0 && i < w && j < h) t[j * w + i] = 9; }
+    for (var j = 0; j < h; j++) { var y = MAP.y0 + j * LAB; if (y > -470 && y < -385) for (var i = 0; i < w; i++) t[j * w + i] = 2; }
+    roads.forEach(function (P) { P.forEach(function (p) { t[Math.floor((p.y - MAP.y0) / LAB) * w + Math.floor((p.x - MAP.x0) / LAB)] = 1; }); });
+    STAGES.forEach(function (s) { if (!s || s.talk || s.off || (s.wide && !MAP_PLACE[s.key])) return; box(s.x - 34, s.y - 30, s.x + 34, s.y + 18); if (s.in) { var hw = s.L.name.length * 2.7; box(s.x - hw, s.y + 18, s.x + hw, s.y + 40); } });
+    box(728, 387, 832, 491); // kompas
+    return { w: w, h: h, t: t, box: box };
+  }
+  function letterWidths(str) { ctx.font = 'bold 100px ' + FONT; return str.split('').map(function (c) { return ctx.measureText(c).width / 100; }); }
+  function placeLabel(n, B) {
+    var S = STAGES[n], name = S.L.name.toUpperCase(), W = letterWidths(name), len = W.length, sum = 0, g = mapIds, sea = S.key === 'morze', own = new Uint8Array(B.w * B.h), i, j, x, y, best = null, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, us = [];
+    W.forEach(function (q) { sum += q; });
+    for (j = 2; j < B.h - 2; j++) for (i = 2; i < B.w - 2; i++) { // punkty tej krainy
+      x = MAP.x0 + (i + 0.5) * LAB; y = MAP.y0 + (j + 0.5) * LAB;
+      if (rootOf(g.id[Math.floor((y - MAP.y0) / MAP_CELL) * g.w + Math.floor((x - MAP.x0) / MAP_CELL)]) !== n || mapSea(x, y) !== sea) continue;
+      own[j * B.w + i] = 1; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    }
+    var STEP = x1 - x0 > 420 ? 18 : 12; // w dużej krainie wystarczy rzadsza siatka
+    var tall = y1 - y0 > (x1 - x0) * 4, A = tall ? [-90, -80, 80, 90] : [-40, -30, -20, -10, 0, 10, 20, 30, 40]; // wąska, wysoka kraina: napis pionowo
+    for (var size = 40; size >= 8; size -= size > 20 ? 4 : 2) for (var gap = 1; gap > 0.1; gap -= 0.17) {
+      var half = size * (sum + gap * (len - 1)) / 2, at = -half; if (half * 0.85 > Math.max(x1 - x0, y1 - y0) / 2) continue;
+      var worth = size + half * 0.1; if (best && worth <= best.v) continue;
+      for (i = 0; i < len; i++) { us[i] = (at + W[i] * size / 2) / half; at += (W[i] + gap) * size; }
+      for (var ai = 0; ai < A.length; ai++) for (var bow = tall ? -0.06 : -0.22; bow < 0.25; bow += tall ? 0.12 : 0.11) {
+        var ang = A[ai]; if (Math.abs(bow) < 0.05 || tall && bow > 0.1) continue; // zawsze łuk
+        var v0 = worth - (tall ? 0 : Math.abs(ang) * 0.22); if (best && v0 <= best.v) continue;
+        var ca = Math.cos(ang * Math.PI / 180), sa = Math.sin(ang * Math.PI / 180), P = [], k, m;
+        for (i = 0; i < len; i++) if (name[i] !== ' ') for (m = -1; m <= 1; m++) { var px = us[i] * half, py = -bow * half * (0.5 - us[i] * us[i]) + m * size * 0.62; P.push([px * ca - py * sa, px * sa + py * ca]); }
+        for (y = y0 + 4; y <= y1; y += STEP) for (x = x0 + 4; x <= x1; x += STEP) {
+          if (!own[Math.floor((y - MAP.y0) / LAB) * B.w + Math.floor((x - MAP.x0) / LAB)]) continue;
+          var v = v0 - Math.sqrt(dist2(x, y, S.x, S.y)) * 0.03;
+          for (k = 0; k < P.length && !(best && v <= best.v) && v > -20; k++) {
+            i = Math.floor((x + P[k][0] - MAP.x0) / LAB); j = Math.floor((y + P[k][1] - MAP.y0) / LAB);
+            if (i < 5 || j < 5 || i >= B.w - 5 || j >= B.h - 5) { v = -99; break; }
+            m = B.t[j * B.w + i]; if (m === 9) v -= 9; else if (m) v -= m === 1 ? 0.7 : 0.45;
+            if (!own[j * B.w + i]) v -= 7;
+          }
+          if (k === P.length && v > -20 && (!best || v > best.v)) best = { v: v, cx: x, cy: y, size: size, half: half, bow: bow, a: ang * Math.PI / 180, us: us.slice() };
         }
       }
-    });
-    return best || { x: S.x, y: S.y + 32, size: 20, lines: [name], hw: spaced(name, 20) / 2, hh: 11 };
+    }
+    if (!best) { size = 9; half = size * (sum + 0.14 * (len - 1)) / 2; at = -half; for (i = 0; i < len; i++) { us[i] = (at + W[i] * size / 2) / half; at += (W[i] + 0.14) * size; } best = { cx: S.x, cy: S.y + 30, size: size, half: half, bow: 0.15, a: 0, us: us }; }
+    best.name = name; best.dense = /forest|maples|berrywood/.test((MAP_LOOK[S.key] || [])[1]); var mid = labelPoint(best, 0), left = labelPoint(best, us[0]); best.x = mid.x; best.y = mid.y; best.lx = left.x; best.ly = left.y;
+    us.forEach(function (q, k) { if (name[k] === ' ') return; var p = labelPoint(best, best.us[k]), r = best.size * 0.5; B.box(p.x - r, p.y - r, p.x + r, p.y + r); }); // następne napisy omijają ten
+    return best;
+  }
+  function labelPoint(B, u) { // miejsce i nachylenie litery: u od -1 (początek napisu) do 1
+    var px = u * B.half, py = -B.bow * B.half * (0.5 - u * u), c = Math.cos(B.a), s = Math.sin(B.a);
+    return { x: B.cx + px * c - py * s, y: B.cy + px * s + py * c, a: B.a + Math.atan(2 * B.bow * u) };
   }
   function paintLabel(B) {
-    B.lines.forEach(function (l, i) {
-      var x = B.x - spaced(l, B.size) / 2, y = B.y + (i - (B.lines.length - 1) / 2) * B.size * 1.08, k;
-      ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-      for (k = 0; k < l.length; k++) { ctx.strokeStyle = 'rgba(255,250,225,0.3)'; ctx.lineWidth = B.size * 0.16; ctx.strokeText(l[k], x, y); ctx.fillStyle = 'rgba(44,38,22,0.5)'; ctx.fillText(l[k], x, y); x += ctx.measureText(l[k]).width + B.size * 0.14; }
-      ctx.lineJoin = 'miter';
-    });
+    ctx.font = 'bold ' + B.size + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = B.size * 0.16; ctx.strokeStyle = B.dense ? 'rgba(255,250,225,0.62)' : 'rgba(255,250,225,0.3)'; ctx.fillStyle = B.dense ? 'rgba(38,40,18,0.72)' : 'rgba(44,38,22,0.5)'; // w gęstym lesie mocniej
+    for (var i = 0; i < B.name.length; i++) { var p = labelPoint(B, B.us[i]); ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.strokeText(B.name[i], 0, 0); ctx.fillText(B.name[i], 0, 0); ctx.restore(); }
+    ctx.lineJoin = 'miter';
   }
   function paintMap() { // tło mapy: rysowane raz
     mapCv = newCanvas(MAP.w * MAP_Z, MAP.h * MAP_Z); mapIds = mapGrid(); mapGlow = {};
@@ -4992,17 +5036,17 @@
     for (n = 1; n < STAGES.length; n++) rgb[n] = rgb[rootOf(n)]; // lokacje mają kolor swojej krainy
     for (j = 0; j < g.h; j++) for (i = 0; i < g.w; i++) { // kolory krain i morza
       k = j * g.w + i; var c = rgb[g.id[k]], sea = mapSea(wx(i), wy(j)), q = (sr() - 0.5) * 7;
-      if (sea) c = wx(i) < -985 + Math.sin(wy(j) * 0.02) * 22 ? [104, 155, 190] : mapSea(wx(i) + 12, wy(j)) && mapSea(wx(i), wy(j) + 10) && mapSea(wx(i), wy(j) - 10) ? [142, 190, 214] : [176, 214, 226];
+      if (sea) c = wx(i) < -985 + Math.sin(wy(j) * 0.02) * 22 || wx(i) > 1062 + Math.sin(wy(j) * 0.02) * 8 ? [104, 155, 190] : mapSea(wx(i) + (wx(i) > 0 ? -12 : 12), wy(j)) && mapSea(wx(i), wy(j) + 10) && mapSea(wx(i), wy(j) - 10) ? [142, 190, 214] : [176, 214, 226];
       im.data[k * 4] = c[0] + q; im.data[k * 4 + 1] = c[1] + q; im.data[k * 4 + 2] = c[2] + q; im.data[k * 4 + 3] = 255;
     }
     tc.putImageData(im, 0, 0);
     mapRoads(function (a, b) { var len = roadLen(a, b), P = [], d; for (d = 0; d <= len; d += 4) P.push(roadPoint(a, b, d)); P.push(roadPoint(a, b, len)); roads.push(P); });
-    function near(x, y, tight) { // nie zasłaniaj miejsc, podpisów ani dróg
-      var s, p, R = tight ? 17 : 13;
-      for (s = 1; s < STAGES.length; s++) if ((!STAGES[s].wide || MAP_PLACE[STAGES[s].key]) && Math.abs(x - STAGES[s].x) < (STAGES[s].key === 'wawoz' ? 40 : 50) && y > STAGES[s].y - 40 && y < STAGES[s].y + 52) return true;
-      for (s = 0; s < roads.length; s++) for (p = 0; p < roads[s].length; p += 2) if (Math.abs(x - roads[s][p].x) < R + (tight ? 14 : 0) && y > roads[s][p].y - 9 && y < roads[s][p].y + (tight ? 26 : 20)) return true;
-      return false;
-    }
+    var NC = 3, nw = Math.ceil(MAP.w / NC), nh = Math.ceil(MAP.h / NC), busy = [new Uint8Array(nw * nh), new Uint8Array(nw * nh), new Uint8Array(nw * nh)]; // zajęte miejsca: 0 = dla drzew, 1 = dla gór (większy odstęp), 2 = same drogi
+    function fill(t, x0, y0, x1, y1) { for (var r = Math.max(0, Math.round((y0 - MAP.y0) / NC)), r1 = Math.min(nh, Math.round((y1 - MAP.y0) / NC)); r < r1; r++) busy[t].fill(1, r * nw + Math.max(0, Math.round((x0 - MAP.x0) / NC)), r * nw + Math.min(nw, Math.round((x1 - MAP.x0) / NC))); }
+    STAGES.forEach(function (s, n) { if (!s || offMap(n) || s.wide && !MAP_PLACE[s.key] || /^(las|jeleniowylas|jagodkowylas)$/.test(s.key)) return; var r = s.key === 'wawoz' ? 40 : 50; for (var t = 0; t < 2; t++) fill(t, s.x - r, s.y - 40, s.x + r, s.y + 52); });
+    roads.forEach(function (P) { P.forEach(function (p, q) { if (q % 2) return; fill(0, p.x - 15, p.y - 7, p.x + 15, p.y + 27); fill(1, p.x - 33, p.y - 9, p.x + 33, p.y + 38); fill(2, p.x - 7, p.y - 4, p.x + 7, p.y + 12); }); });
+    mapRoadAt = function (x, y) { return !!busy[2][Math.floor((y - MAP.y0) / NC) * nw + Math.floor((x - MAP.x0) / NC)]; };
+    function near(x, y, tight) { return !!busy[tight ? 1 : 0][Math.floor((y - MAP.y0) / NC) * nw + Math.floor((x - MAP.x0) / NC)]; } // nie zasłaniaj miejsc, podpisów ani dróg
     function plant(x, y, kind) { // jeden rysunek krainy
       var q = sr(), r = 4.5 + sr() * 2.5;
       if (kind === 'forest') return q < 0.75 ? function () { mTree(x, y, r + 1, q < 0.4 ? '#4f7f3a' : '#5f9044', '#2f5222'); } : function () { mFir(x, y, r); };
@@ -5027,21 +5071,30 @@
       if (kind === 'beach') return q < 0.3 ? function () { mPalm(x, y, r + 1); } : function () { circle(x, y, 1, 'rgba(150,120,60,0.7)'); circle(x + 5, y - 3, 1, 'rgba(150,120,60,0.7)'); };
       return q < 0.55 ? function () { mHill(x, y, r + 5, '#a39c8e', '#5f594e', '#c6c0b2'); } : function () { mTree(x, y, r - 1, '#8a9a5a', '#56643a'); };
     }
-    var DENSE = { forest: 0.95, maples: 0.95, hills: 0.6, snow: 0.6, peaks: 0.5, meadow: 0.55, canyon: 0.6, rocks: 0.5, under: 0.45, pinewood: 0.8, birch: 0.8, berrywood: 0.85, shroom: 0.75 };
-    for (j = 0; j < MAP.h / 21; j++) for (i = 0; i < MAP.w / 21; i++) {
-      x = MAP.x0 + (i + sr()) * 21; y = MAP.y0 + (j + sr()) * 21; k = sr();
+    var DENSE = { forest: 0.95, maples: 0.95, berrywood: 0.9, hills: 0.17, snow: 0.16, peaks: 0.2, meadow: 0.15, canyon: 0.25, rocks: 0.15, under: 0.18, pinewood: 0.2, birch: 0.3, shroom: 0.3, crags: 0.15, orchard: 0.15, savanna: 0.15 }, STEP = 14; // lasy gęste, reszta krain prawie bez drzew
+    for (j = 0; j < MAP.h / STEP; j++) for (i = 0; i < MAP.w / STEP; i++) {
+      x = MAP.x0 + (i + sr()) * STEP; y = MAP.y0 + (j + sr()) * STEP; k = sr();
       if (x < MAP.x0 + 25 || y < MAP.y0 + 30 || x > MAP.x0 + MAP.w - 25 || y > MAP.y0 + MAP.h - 22 || near(x, y)) continue;
-      if (mapSea(x, y)) { if (k < 0.16 && mapSea(x + 14, y) && mapSea(x - 14, y)) decor.push([y, wave(x, y)]); continue; }
+      if (mapSea(x, y)) { if (k < 0.07 && mapSea(x + 14, y) && mapSea(x - 14, y)) decor.push([y, wave(x, y)]); continue; }
       if (mapSea(x + 9, y) || mapSea(x - 9, y) || mapSea(x, y - 8) || mapSea(x, y + 5)) continue;
-      var look = MAP_LOOK[STAGES[regionAt(x, y)].key]; if (!look || k > (DENSE[look[1]] || 0.5)) continue;
+      var look = MAP_LOOK[STAGES[regionAt(x, y)].key]; if (!look || k > (DENSE[look[1]] || 0.2)) continue;
       decor.push([y, plant(x, y, look[1])]);
     }
     function wave(x, y) { return function () { ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(x - 7, y); ctx.quadraticCurveTo(x - 3.5, y - 4, x, y); ctx.quadraticCurveTo(x + 3.5, y - 4, x + 7, y); ctx.stroke(); }; }
     function ridge(x, y, gh, snow) { if (!near(x, y, true) && !mapSea(x, y) && !mapSea(x - gh, y)) decor.push([y, function () { mHill(x, y, gh, '#9c958c', '#5f584e', snow ? '#fff' : '#c2bbae'); }]); }
-    for (i = 0; i < 3; i++) for (x = -770 + i * 18; x < 1070; x += 38) ridge(x + sr() * 8, -442 + i * 20 + sr() * 8, 15 + sr() * 11, true); // pasmo gór w poprzek mapy
+    for (i = 0; i < 3; i++) for (x = -770 + i * 18; x < 850; x += 38) ridge(x + sr() * 8, -442 + i * 20 + sr() * 8, 15 + sr() * 11, true); // pasmo gór w poprzek mapy
     for (y = -940; y < 215; y += 24) for (i = 0; i < 3; i++) ridge(325 + clamp((-70 - y) / 330, 0, 1) * 105 + Math.sin(y * 0.011) * 14 + (i - 1) * 34 + (sr() - 0.5) * 12, y + i * 9, 15 + sr() * 12, y < -300); // góry Egalii: od Orlej Przełęczy daleko na północ
-    decor.sort(function (a, b) { return a[0] - b[0]; });
     var RIVER = [[-262, -190], [-306, -125, -272, -75, -285, -36], [-296, 80, -298, 212, -648, 146]];
+    function byRiver(x, y) { for (var t = 0; t <= 1; t += 0.04) { var u = 1 - t, q = RIVER[2], rx = u * u * u * -285 + 3 * u * u * t * q[0] + 3 * u * t * t * q[2] + t * t * t * q[4], ry = u * u * u * -36 + 3 * u * u * t * q[1] + 3 * u * t * t * q[3] + t * t * t * q[5]; if (Math.abs(x - rx) < 22 && y > ry - 6 && y < ry + 30) return true; } return false; }
+    var PEAKS = []; [[8, 17], [8, 70], [3, 61]].forEach(function (Q) { // pasma gór na granicach: Złota Dolina i Góry Borsucze, Złota Dolina i Mewie Skały, Zagórski Las i Dolina Kurhanów
+      for (j = 0; j < g.h - 2; j += 2) for (i = 0; i < g.w - 2; i += 2) {
+        var r0 = rootOf(g.id[j * g.w + i]), r1 = rootOf(g.id[j * g.w + i + 2]), r2 = rootOf(g.id[(j + 2) * g.w + i]);
+        if (!(r0 === Q[0] && (r1 === Q[1] || r2 === Q[1]) || r0 === Q[1] && (r1 === Q[0] || r2 === Q[0]))) continue;
+        x = wx(i); y = wy(j); if (PEAKS.some(function (p) { return dist2(x, y, p[0], p[1]) < 23 * 23; })) continue;
+        PEAKS.push([x, y]); for (k = -1; k <= 1; k++) { var hx = x + k * 21 + (sr() - 0.5) * 10, hy = y - k * 9 + (sr() - 0.5) * 8; if (!byRiver(hx, hy)) ridge(hx, hy, 15 + sr() * 11, true); }
+      }
+    });
+    decor.sort(function (a, b) { return a[0] - b[0]; });
     function river(w, col) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(RIVER[0][0], RIVER[0][1]); ctx.bezierCurveTo.apply(ctx, RIVER[1]); ctx.bezierCurveTo.apply(ctx, RIVER[2]); ctx.stroke(); ctx.lineCap = 'butt'; }
     function drawRoads(w, col, dash) { // po lądzie ubita droga, po morzu szlak z kresek
       roads.forEach(function (P) {
@@ -5064,14 +5117,16 @@
       }
       river(8, '#6fa3bf'); river(5.5, '#9accE0');
       drawRoads(8, '#8a6a3c'); drawRoads(5.6, '#ecd6a2'); drawRoads(2, 'rgba(255,255,255,0.9)', true);
-      var BR = STAGES[16]; // jedyny most na Rzeczce Jeleniówce: schodzą się na nim wszystkie drogi
+      var BR = STAGES[16]; // jedyny most na Jeleniówce
       ctx.save(); ctx.translate(BR.x, BR.y + 2);
       rr2(-17, -7, 34, 14, '#b98548', '#4a2e12', 1.2); for (i = -4; i <= 4; i++) ln2(i * 3.8, -7, i * 3.8, 7, '#6a4520', 1); ln2(-19, -8, 19, -8, '#4a2e12', 2.4); ln2(-19, 8, 19, 8, '#4a2e12', 2.4);
       for (i = -1; i <= 1; i += 2) for (k = -1; k <= 1; k += 2) circle(i * 18, k * 8, 2.4, '#8a5a30', '#3a2410', 1);
       ctx.restore();
       decor.forEach(function (d) { d[1](); });
-      for (n = 1; n < STAGES.length; n++) if (!STAGES[n].in && !STAGES[n].talk) { mapLabels[n] = placeLabel(n, roads); paintLabel(mapLabels[n]); }
-      for (n = 1; n < STAGES.length; n++) if (MAP_PLACE[STAGES[n].key]) { ctx.save(); ctx.translate(STAGES[n].x, STAGES[n].y); MAP_PLACE[STAGES[n].key](); ctx.restore(); }
+      var blocks = labelBlocks(roads), size = [], order = []; for (n = 0; n < mapIds.id.length; n += 7) { var rt = rootOf(mapIds.id[n]); size[rt] = (size[rt] || 0) + 1; }
+      for (n = 1; n < STAGES.length; n++) if (!STAGES[n].in && !offMap(n)) order.push(n);
+      order.sort(function (a, b) { return (size[a] || 0) - (size[b] || 0); }).forEach(function (q) { mapLabels[q] = placeLabel(q, blocks); paintLabel(mapLabels[q]); }); // małe krainy wybierają miejsce pierwsze
+      for (n = 1; n < STAGES.length; n++) if (MAP_PLACE[STAGES[n].key] && !offMap(n)) { ctx.save(); ctx.translate(STAGES[n].x, STAGES[n].y); mapAt = STAGES[n]; MAP_PLACE[STAGES[n].key](); mapAt = null; ctx.restore(); }
       ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 10; ctx.strokeRect(MAP.x0 + 5, MAP.y0 + 5, MAP.w - 10, MAP.h - 10);
       ctx.strokeStyle = '#d8bc84'; ctx.lineWidth = 2; ctx.strokeRect(MAP.x0 + 14, MAP.y0 + 14, MAP.w - 28, MAP.h - 28);
       x = 780; y = 440; // róża wiatrów
@@ -5093,9 +5148,10 @@
     if (isPlace(n)) {
       ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,246,220,0.9)'; ctx.font = 'bold ' + size + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.strokeText(S.L.name, S.x, S.y + 28); ctx.lineJoin = 'miter';
       text(S.L.name, S.x, S.y + 28, size, here ? '#b02a08' : S.L.home ? '#1f3f8a' : '#5a3a1a', 'center', false);
-    } else { tx = B.x; ty = B.y + B.hh; if (S.wide) { fx = B.x - B.hw - 8; fy = B.y + 8; } }
+    } else { tx = B.x; ty = B.y; if (S.wide) { fx = B.lx - B.size * 0.5 - 8; fy = B.ly + 8; } }
     if (v !== undefined && !S.L.home) { // pod nazwą: na jakim poziomie trudności ukończona
-      ctx.font = 'bold 7px ' + FONT; k = ctx.measureText(DIFF[v].name).width + 8; rr2(tx - k / 2, ty, k, 9.5, 'rgba(52,32,16,0.86)'); text(DIFF[v].name, tx, ty + 5.2, 7, DIFF[v].col, 'center', false);
+      ctx.font = 'bold 7px ' + FONT; k = ctx.measureText(DIFF[v].name).width + 8; ctx.save(); ctx.translate(tx, ty); if (!isPlace(n)) { ctx.rotate(B.a); ctx.translate(0, B.size * 0.55 + 2); }
+      rr2(-k / 2, 0, k, 9.5, 'rgba(52,32,16,0.86)'); text(DIFF[v].name, 0, 5.2, 7, DIFF[v].col, 'center', false); ctx.restore();
     }
     if (v !== undefined) { ln2(fx, fy + 3, fx, fy - 19, '#3a2412', 2); shape([fx, fy - 19, fx + 16, fy - 14, fx, fy - 9], DIFF[v].col, '#3a2412', 1.3); }
   }
@@ -5133,7 +5189,7 @@
     ctx.scale(MAP_Z, MAP_Z); ctx.translate(-x0, -y0);
     ctx.globalAlpha = 0.75 + 0.25 * Math.sin(time * 4); ctx.drawImage(regionGlow(here), MAP.x0, MAP.y0, mapIds.w * MAP_CELL, mapIds.h * MAP_CELL); ctx.globalAlpha = 1;
     var seen = [];
-    for (i = 1; i < STAGES.length; i++) { S = STAGES[i]; if (!S.talk && S.x > x0 - 60 && S.x < x0 + vw + 60 && S.y > y0 - 50 && S.y < y0 + vh + 60) seen.push(i); }
+    for (i = 1; i < STAGES.length; i++) { S = STAGES[i]; if (!offMap(i) && S.x > x0 - 60 && S.x < x0 + vw + 60 && S.y > y0 - 50 && S.y < y0 + vh + 60) seen.push(i); }
     seen.forEach(function (n) {
       var S2 = STAGES[n], q;
       (MAP_FIRE[S2.key] || []).forEach(function (f) { flame(S2.x + f[0], S2.y + f[1], 11); });
@@ -5165,7 +5221,7 @@
     var k = 0.075, mw = MAP.w * k, mh = MAP.h * k, x0 = W - mw - 12, y0 = 12, i;
     ctx.globalAlpha = 0.93; ctx.drawImage(mapMini, x0, y0, mw, mh); ctx.globalAlpha = 1;
     ctx.strokeStyle = '#5a3a1e'; ctx.lineWidth = 3; ctx.strokeRect(x0, y0, mw, mh);
-    for (i = 1; i < STAGES.length; i++) { var s = STAGES[i], v = done[s.key]; if (!s.talk && !s.wide) circle(x0 + (s.x - MAP.x0) * k, y0 + (s.y - MAP.y0) * k, s.boss ? 3.6 : s.in ? 2.3 : 3.4, v !== undefined ? '#2e8b3a' : (s.boss ? '#c0301a' : s.L.home ? '#2a6ad0' : '#5a3a1e'), '#fff3d6', 1); }
+    for (i = 1; i < STAGES.length; i++) { var s = STAGES[i], v = done[s.key]; if (!offMap(i) && !s.wide) circle(x0 + (s.x - MAP.x0) * k, y0 + (s.y - MAP.y0) * k, s.boss ? 3.6 : s.in ? 2.3 : 3.4, v !== undefined ? '#2e8b3a' : (s.boss ? '#c0301a' : s.L.home ? '#2a6ad0' : '#5a3a1e'), '#fff3d6', 1); }
     raids.forEach(function (R) { var s = STAGES[R.n]; circle(x0 + (s.x - MAP.x0) * k, y0 + (s.y - MAP.y0) * k, 5 + Math.sin(time * 7) * 1.4, '#ff2a1a', '#fff', 1.5); });
     if (Math.floor(time * 3) % 2) circle(x0 + (px - MAP.x0) * k, y0 + (py - MAP.y0) * k, 5, '#ffe066', '#000', 1.5);
   }
@@ -8520,7 +8576,9 @@
       for (var i = -4; i <= 4; i++) { var a = i * 0.27, l = 23 - Math.abs(i) * 1.2; ln2(x + Math.sin(a) * 6, y - 7, x + Math.sin(a) * l, y - 7 - Math.cos(a) * l, '#143c2e', 5); ln2(x + Math.sin(a) * 6, y - 7, x + Math.sin(a) * l, y - 7 - Math.cos(a) * l, i % 2 ? '#2f9a8a' : '#3aa85a', 3.2); circle(x + Math.sin(a) * l, y - 7 - Math.cos(a) * l, 1.7, i % 2 ? '#d8a83a' : '#a8402e'); }
       ln2(x - 9, y - 7, x + 9, y - 7, '#6a4a10', 5); ln2(x - 9, y - 7, x + 9, y - 7, '#e0b040', 3.2); circle(x, y - 7, 2.4, '#a8402e', '#4a140c', 0.9); },
     say: ['Woda spływa ze szczytu piramidy dla każdego.', 'Woda pamięta każdy dobry uczynek.', 'Zanurzcie łapki w źródle, przestaną boleć.', 'Kropla do kropli i będzie jezioro.', 'Niech was niesie spokojna fala.'] }];
-  function priestsOf() { return PRIESTS[CITY.theme || 'home'] || []; }
+  PRIESTS.gull = [{ name: 'Latarnik Mewa', k: 26, x: 330, cl: '#2f6fb0', robe: robeOf('#fafcfd', '#4a78a8', '#ffd34d'), deco: function (x, y) { blot(x, y - 8, 9.6, 3, '#2f6fb0', '#16365a', 1.2); shape([x - 7, y - 9, x, y - 19, x + 7, y - 9], '#fafcfd', '#4a78a8', 1.3); circle(x, y - 12, 2, '#ffd34d'); },
+    say: ['Wiatr niesie tego, kto rozłoży skrzydła.', 'Światło nad portem świeci dla każdego.', 'Weźcie piórko na szczęście.', 'Kto odlatuje, ten zawsze może wrócić.', 'Dobrego wiatru, wędrowcy!'] }];
+  function priestsOf() { return PRIESTS[CITY.own || CITY.theme || 'home'] || []; }
   function priestTalk(P, n, y0) { // co teraz mówi: nowe zdanie co 7 sekund, dwie kapłanki na zmianę
     var t = time / 7 + n * 0.5 + 0.1, k = Math.floor(t); return t - k < (priestsOf().length > 1 ? 0.45 : 0.72) ? P.say[(k * 7 + n) % P.say.length] : '';
   }
@@ -9447,7 +9505,7 @@
   var KEEPER = { // karczmarz każdego miasta: gatunek z drawFolk, tusza, kolor ubrania
     home: { name: 'Gruby Szop', k: 10, fat: 1.45, v: 1 }, sand: { name: 'Żółw', k: 4, fat: 1.1, v: 1 }, fox: { name: 'Biały Wilk', k: 11, fat: 1.05, v: 5 },
     snow: { name: 'Niedźwiedź Bruno', k: 7, fat: 1.25, v: 7 }, mole: { name: 'Pani Kretowa', k: 3, fat: 1.12, v: 4 }, pond: { name: 'Ropucha Kunegunda', k: 15, fat: 1.35, v: 5 },
-    coast: { name: 'Kapitan Wyderko', k: 19, fat: 1.25, v: 2 }, golc: { name: 'Babcia Golcowa', k: 20, fat: 1.2, v: 4 }
+    coast: { name: 'Kapitan Wyderko', k: 19, fat: 1.25, v: 2 }, golc: { name: 'Babcia Golcowa', k: 20, fat: 1.2, v: 4 }, gull: { name: 'Ciotka Mewa', k: 26, fat: 1.25, v: 3 }
   };
   var SAY = 4.4; // sekundy: jedna wypowiedź
   var JUICE = [['#e0483a', 'Sok malinowy, proszę!'], ['#f39a1e', 'Sok marchewkowy, świeżutki!'], ['#8fc83a', 'Sok z jabłek z naszego sadu!'], ['#8a4ab8', 'Sok z jagód, uwaga, barwi język!'], ['#f4d03a', 'Sok gruszkowy, prosto z piwnicy!']];
@@ -9526,7 +9584,7 @@
     drawStool(q.x, q.y); drawFolk({ id: q.t * 2 + q.side, k: q.k, v: q.v, x: q.x, y: q.y - 4, r: 12, face: q.side < 0 ? 0.45 : Math.PI - 0.45, walk: 0, wait: 1, say: talking ? '.' : '' });
   }
   function drawKeeper(f) {
-    var th = CITY.theme || 'home', K = KEEPER[th], S = 1.28, away = Math.sin(f.face) < -0.45, tx = f.x + (away ? 0 : 25 * (Math.cos(f.face) < -0.3 ? -1 : 1)), ty = f.y - (away ? 12 : 3), J = JUICE[f.dish % 5][0];
+    var th = CITY.theme || 'home', K = KEEPER[CITY.own || th], S = 1.28, away = Math.sin(f.face) < -0.45, tx = f.x + (away ? 0 : 25 * (Math.cos(f.face) < -0.3 ? -1 : 1)), ty = f.y - (away ? 12 : 3), J = JUICE[f.dish % 5][0];
     if (away && f.carry) tray();
     ctx.save(); ctx.translate(f.x, f.y); ctx.scale(S * K.fat, S);
     drawFolk({ id: 3, k: K.k, v: K.v, x: 0, y: 0, r: 12, face: f.face, walk: f.walk, wait: f.wait, say: '', keeper: true });
