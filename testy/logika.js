@@ -37,6 +37,15 @@ try { new vm.Script(gameSrc); ok(true, 'game.js: składnia'); } catch (e) { ok(f
   ok(Object.keys(M.THEMES).length === 23 && !bad.length, 'muzyka: melodie krain (' + Object.keys(M.THEMES).length + ') ' + bad.join(', '));
 })();
 
+// 0b. Obrazki malowane raz muszą się odtworzyć po resecie karty graficznej (repaintAll)
+(function () {
+  var body = (gameSrc.match(/function repaintAll\(\) \{[\s\S]*?\n {2}\}/) || [''])[0], names = {}, m, re = /\b([a-zA-Z]+(?:Cv|Pics|Mini|Glow))(?:\[[^\]]*\])?(?: = [a-zA-Z]+\[[^\]]*\])? = (?:newCanvas|document\.createElement|null|\{\})/g;
+  while ((m = re.exec(gameSrc))) names[m[1]] = 1;
+  delete names.darkCv; delete names.townMini; // darkCv rysuje się co klatkę, a townMini razem z tłem
+  var lost = Object.keys(names).filter(function (n) { return !new RegExp('\\b' + n + '\\b').test(body); });
+  ok(/contextrestored/.test(gameSrc) && /paintLand\(bgRes, bg\)/.test(body) && Object.keys(names).length >= 9 && !lost.length, 'po resecie karty graficznej wszystkie obrazki się odtwarzają (' + Object.keys(names).length + ') ' + lost.join(', '));
+})();
+
 // 1. Żadnych odwołań do przeglądarki (poza komentarzami i napisami)
 var code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '').replace(/'(?:[^'\\\n]|\\.)*'/g, "''");
 var BROWSER = ['window', 'document', 'navigator', 'localStorage', 'canvas', 'ctx', 'AudioContext', 'setTimeout', 'setInterval', 'requestAnimationFrame', 'location', 'WebSocket'];
@@ -358,7 +367,7 @@ try {
     if (G.wave !== n || G.waveState === 'travel') { ok(false, 'wejście do krainy ' + n); break; }
     tap('r2'); if (G.diff !== d1) ok(false, 'trudność w trakcie krainy ' + n);
     if (G.stagePart !== (vilg ? -1 : legs ? 1 : 0)) ok(false, 'pierwsza część krainy ' + n);
-    visited[G.land.name] = 1;
+    visited[G.STAGES[G.wave].key] = 1;
     var t = 0, outcome = 'limit czasu';
     while (t < (legs ? 160 : 90)) {
       godMode();
@@ -416,7 +425,7 @@ try {
   // Podgrodzie na mapie: X wraca do miasta
   G.state = 'play'; G.goToMap(1); wait(60); ok(G.travelLand() === 1 && G.mapNeighbor(73, 0, -1) === 30 && G.mapNeighbor(73, 0, 1) === 44 && G.mapNeighbor(73, 1, 0) === 2 && G.mapNeighbor(G.HOME_NO, 1, 0) === 73 && G.landDef(73).name === 'Wielkie Mysiary' && G.landDef(44).name === 'Chomiczówka' && G.STAGES[1].lvl === 1 && G.STAGES[2].lvl === 4, 'mapa: Podgrodzie w środku, na prawo Wielkie Mysiary, z nich w górę Króliczówka, w dół Chomiczówka');
   // krainy i lokacje: teren dookoła lokacji należy do krainy, a jej misja zaczyna się tylko przy zabudowaniach
-  var inn = [[1, '21,29,30,44,58,73,82'], [16, '20,57'], [13, '47,49'], [14, '15,48'], [74, '31,41'], [51, '22,59,77'], [53, '32,54'], [55, '19,40,56,75'], [7, '9'], [8, '42,60'], [33, '18,34'], [3, '4,5,38'], [10, '11,12,37,78'], [85, '86,87'], [79, '80'], [27, '28,68'], [17, '69'], [70, '71'], [61, '62,63'], [50, '35,36'], [52, '76'], [64, '2,65,88'], [66, '25,26,39'], [67, '6']].filter(function (q) {
+  var inn = [[1, '21,29,30,44,58,73,82'], [16, '20,57'], [13, '47,49'], [14, '15,48'], [74, '31,41'], [51, '22,59,77'], [53, '32,54'], [55, '19,40,56,75'], [7, '9'], [8, '42,60'], [33, '18,34'], [3, '4,5,38'], [10, '11,12,37,78'], [85, '86,87'], [79, '80'], [27, '28,68'], [17, '69'], [70, '71'], [61, '62,63'], [50, '35,36'], [52, '76'], [64, '2,65,88,89,90'], [66, '25,26,39'], [67, '6']].filter(function (q) {
     return G.isPlace(q[0]) || G.placesIn(q[0]).join() !== q[1] || !G.placesIn(q[0]).every(function (m) { if (G.offMap(m)) return true; var s = G.STAGES[m], a, bad = 0; for (a = 0; a < 6.2; a += 0.2) if (G.isPlace(G.regionAt(s.x + Math.cos(a) * (G.TOWN_R + 2), s.y + Math.sin(a) * (G.TOWN_R + 2)))) bad++; return G.regionAt(s.x, s.y) === m && G.rootOf(m) === q[0] && bad < 9; });
   });
   ok(!inn.length && G.regionAt(100, 40) === 1 && G.landDef(17).name === 'Góry Borsucze' && G.landDef(20).name === 'Królewski Zamek' && G.landDef(7).maples, 'mapa: lokacje leżą w swoich krainach ' + inn.map(function (q) { return q[0]; }));
@@ -628,14 +637,41 @@ try {
   // Mubia: składy fal, Faraon, Złoty Golem i irbis
   var mK = {}; [85, 86, 87].forEach(function (n) { mK[n] = {}; for (i = 0; i < 6; i++) { G.diff = 2; G.buildWave(n, 1).forEach(function (k) { mK[n][k] = 1; }); } });
   var wantT = 'hippo,irbis,jackal,mummy,scarab'; ok([85].every(function (n) { return Object.keys(mK[n]).sort().join() === wantT; }) && G.bossTypeFor(86) === 'pharaoh' && G.bossTypeFor(87) === 'goldgolem' && G.gladesOf(86) === 3 && G.gladesOf(87) === 3 && G.landDef(86).dark && G.stageLinks(85).indexOf(37) >= 0, 'Mubia: mumie, szakale, skarabeusze, hipopotamy i irbisy; Piramida i Mastaba po trzy polany ' + Object.keys(mK[85]));
-  function bossRun(n, type, frames) { // zapisuje, co boss zrobił z bliska i z daleka
+  function bossRun(n, type, frames, away) { // away: daleki gracz staje po przeciwnej stronie planszy
+    // zapisuje, co boss zrobił z bliska i z daleka
     var S = {}, B, v; G.done = {}; G.state = 'play'; G.diff = 2; G.enterStage(n); G.beginStage(); G.stagePart = 0; G.waveState = 'fight'; B = G.makeEnemy(type, 600, 300); B.spawnT = 0; B.hp = B.maxhp = 999; v = G.players[0]; G.enemies = [B];
-    for (var f = 0; f < frames; f++) { G.spawnTimer = 9; G.bossT = 99; v.hp = 5; v.down = false; v.inv = 0; if (f % 500 < 300) { v.x = 200; v.y = 300; } else { v.x = B.x - 40; v.y = B.y; } if (f === Math.floor(frames / 2)) B.hp = 400; step({}); S[B.mode] = 1; if (B.atk) S[B.atk] = 1; G.hazards.forEach(function (q) { S['h_' + q.kind] = 1; }); G.projectiles.forEach(function (q) { S['p_' + q.kind] = 1; }); if (G.enemies.length > 1) S.help = 1; if (isNaN(B.x + B.y)) S.nan = 1; if (f % 200 === 0) checkSync(); }
+    for (var f = 0; f < frames; f++) { G.spawnTimer = 9; G.bossT = 99; v.hp = 5; v.down = false; v.inv = 0; if (f % 500 < 300) { if (!away) v.x = 200; else if (f % 500 === 0) v.x = B.x > 480 ? 120 : 840; v.y = 300; } else { v.x = B.x - 40; v.y = B.y; } if (f === Math.floor(frames / 2)) B.hp = 400; step({}); S[B.mode] = 1; if (B.atk) S[B.atk] = 1; G.hazards.forEach(function (q) { S['h_' + q.kind] = 1; }); G.projectiles.forEach(function (q) { S['p_' + q.kind] = 1; }); if (G.enemies.length > 1) S.help = 1; if (isNaN(B.x + B.y)) S.nan = 1; if (f % 200 === 0) checkSync(); }
     G.enemies = []; return S;
   }
   var phS = bossRun(86, 'pharaoh', 2600), ggS = bossRun(87, 'goldgolem', 2600);
   ok(!phS.nan && phS.sun && phS.bolts && phS.raise && phS.ring && phS.h_sun && phS.p_sunball && phS.help, 'Faraon: słupy słońca, kule, pierścień i wołanie mumii ' + Object.keys(phS));
   ok(!ggS.nan && ggS.slam && ggS.coins && ggS.roll && ggS.dizzy && ggS.p_coin, 'Złoty Golem: uderzenie, monety, toczenie i zawroty głowy ' + Object.keys(ggS));
+  // Orla Perć i Kamienna Świątynia: składy fal, latanie i bossowie
+  (function () {
+    function kinds(n, part) { var o = {}, k; G.enterStage(n, part); for (k = 0; k < 12; k++) G.buildWave(n).forEach(function (t) { o[t] = 1; }); return Object.keys(o).sort().join(); }
+    ok([1, 2, 3].every(function (k) { return kinds(89, k) === 'cormorant,falcon,owl' && G.flight; }) && [1, 2, 3].every(function (k) { return kinds(90, k) === 'gargoyle,stonegolem' && !G.flight; }) && G.gladesOf(89) === 3 && G.gladesOf(90) === 3 && G.bossTypeFor(89) === 'greendragon' && G.bossTypeFor(90) === 'skorpena', 'Orla Perć: sokoły, sowy i kormorany; Świątynia: golemy i gargulce');
+    ok(G.stageLinks(65).indexOf(89) >= 0 && G.stageLinks(89).indexOf(90) >= 0 && G.mapNeighbor(65, 0, -1) === 89 && G.mapNeighbor(89, 0, -1) === 90 && G.STAGES[90].y < G.STAGES[89].y && G.STAGES[89].y < G.STAGES[65].y && [89, 90].every(function (n) { return G.regionAt(G.STAGES[n].x, G.STAGES[n].y) === n; }), 'nowe lokacje leżą na północ od Skalnego Gniazda');
+    var P, x0, d0, y1, y2, o;
+    function air() { G.done = {}; G.state = 'play'; G.diff = 2; G.enterStage(89, 1); G.beginStage(); G.waveState = 'fight'; G.spawnQueue = ['owl']; G.enemies = []; G.marks = []; G.flight.items = []; G.slows = []; P = G.players[0]; G.players.length = 1; P.x = 300; P.y = 250; P.vz = 0; P.inv = 0; P.hp = P.maxhp; }
+    function fly(n, inp) { for (var f = 0; f < n; f++) { G.spawnTimer = 9; step(inp || {}); } }
+    air(); fly(30); y1 = P.y; fly(1, { dash: true }); fly(20); y2 = P.y;
+    ok(y1 > 265 && y2 < y1 - 40, 'latawiec opada, a kółko go wznosi (' + Math.round(y1) + ' → ' + Math.round(y2) + ')');
+    fly(2); fly(1, { dash: true }); y1 = P.y; fly(6); fly(1, { dash: true }); fly(12); ok(P.y < y1 - 35, 'kółko działa raz za razem, bez czekania');
+    air(); fly(400); ok(P.y <= G.ARENA.y1 - P.r && P.hp === P.maxhp, 'nad doliną latawiec odbija się od koron drzew i nie rani');
+    air(); G.flight.items = [o = { kind: 'peak', x: 420, h: 300, w: 140, v: 0.5, scroll: true }]; d0 = G.flight.dist; G.DIFF[2].soft0 = G.DIFF[2].soft; G.DIFF[2].soft = 0; fly(90); G.DIFF[2].soft = G.DIFF[2].soft0; delete G.DIFF[2].soft0;
+    ok(P.hp < P.maxhp && o.x < 420 && Math.abs(420 - o.x - (G.flight.dist - d0)) < 0.01, 'plansza jedzie w lewo, a zderzenie ze szczytem boli');
+    x0 = [0, 1].map(function (k) { air(); if (k) G.slows = [{ kind: 'cloud', x: 330, y: 250, r: 200, v: 0.5 }]; fly(20, { mx: 1 }); return P.x - 300; });
+    ok(x0[0] > 40 && x0[1] < x0[0] * 0.5, 'chmury spowalniają (' + x0.map(Math.round) + ')');
+    air(); G.flight.items = [{ kind: 'peak', x: 470, h: 330, w: 150, v: 0.5, scroll: true }]; G.shoot(300, 300, 1, 0, 300, 'bolt', 1); G.projectiles[0].y = 420; fly(40); ok(!G.projectiles.length, 'góry zatrzymują strzały');
+    air(); G.players.push(o = G.newPlayer('drugi', 1)); o.x = 320; o.y = 260; P.down = true; P.hp = 0; for (i = 0; i < 400 && P.down; i++) { o.hp = 5; o.x = P.x + 20; o.y = P.y; fly(1); } ok(!P.down, 'powalonego można podnieść w powietrzu'); G.players.length = 1;
+    air(); G.spawnQueue = []; fly(260); ok(G.stagePart === 2, 'po etapie wiatr sam niesie do następnego'); 
+    var gg = G.makeEnemy('gargoyle', 500, 300), h1; gg.spawnT = 0; gg.hp = 100; gg.maxhp = 100; G.enterStage(90, 2); G.enemies = [gg]; G.damageEnemy(gg, 10, 400, 300, 0, null); h1 = 100 - gg.hp; gg.mode = 'walk'; gg.hp = 100; G.damageEnemy(gg, 10, 400, 300, 0, null);
+    ok(gg.type === 'gargoyle' && h1 < 5 && 100 - gg.hp === 10, 'gargulec jako posąg jest twardy, a w locie nie');
+    G.enterStage(90, 1); G.beginStage(); G.waveState = 'fight'; G.spawnQueue = []; gg = G.makeEnemy('gargoyle', 700, 300); gg.spawnT = 0; G.enemies = [gg]; o = {}; for (i = 0; i < 700; i++) { G.players[0].hp = 5; G.players[0].down = false; G.spawnTimer = 9; step({}); o[gg.mode] = 1; } ok(o.statue && o.walk && o.wind && o.dive, 'gargulec budzi się, lata i nurkuje ' + Object.keys(o));
+  })();
+  var gdS = bossRun(89, 'greendragon', 3000), skS = bossRun(90, 'skorpena', 3000, true);
+  ok(!gdS.nan && gdS.balls && gdS.charge && gdS.back && gdS.breath && gdS.p_poison && gdS.help, 'Zielony Smok: kule jadu, szarża, ogień i wołanie ptaków ' + Object.keys(gdS));
+  ok(!skS.nan && skS.cuts && skS.whirl && skS.blades && skS.dash && skS.p_sabre && skS.help, 'Skorpena: cztery cięcia, wir, ostrza i szarża ' + Object.keys(skS));
   G.enterStage(85); G.beginStage(); G.waveState = 'fight'; G.spawnQueue = []; var ir = G.makeEnemy('irbis', 500, 300), mu = G.makeEnemy('mummy', 520, 330), irH = 0, irG = 0; ir.spawnT = mu.spawnT = 0; ir.hp = mu.hp = 999; G.enemies = [ir, mu]; vh = G.players[0];
   for (i = 0; i < 900; i++) { G.spawnTimer = 9; if (i < 450 || ir.mode !== 'wind') { vh.x = ir.x > 600 ? ir.x - 240 : ir.x + 240; vh.y = 300; if (i >= 450) vh.x = ir.x - 90; } vh.hp = 5; vh.down = false; step({}); if (mu.hasteT > 0) irH = 1; if (i >= 450 && vh.kx * vh.kx + vh.ky * vh.ky > 90000) irG = 1; } ok(irH && irG, 'irbis przyspiesza sojuszników i odpycha bohaterów ' + irH + irG); G.enemies = [];
   // Bezczynność: minuta bez żadnego przycisku i gracz odchodzi; ostatni na wyprawie dostaje pauzę; leżący i komputer zostają
@@ -1077,7 +1113,7 @@ try {
   ok(sizes.length > 50 && !syncBad, 'stan gry przechodzi do gościa bez zmian (' + sizes.length + ' paczek, różnych: ' + syncBad + ')');
   sizes.sort(function (a, b) { return a - b; });
   console.log('      rozmiar paczki: mediana ' + sizes[sizes.length >> 1] + ' B, największa ' + sizes[sizes.length - 1] + ' B');
-  var fights = G.STAGES.filter(function (s) { return s && !s.L.home && !s.L.quest; }).length; // bez miast i przygód
+  var fights = G.STAGES.filter(function (s) { return s && !s.L.home && !s.L.quest && !s.off; }).length; // bez miast, przygód i krain zdjętych z mapy
   ok(PART || Object.keys(visited).length === fights, 'odwiedzone krainy: ' + Object.keys(visited).length + ' z ' + fights);
   ok(fx.snd > 100 && fx.burst > 100 && fx.land >= N, 'logika zgłasza efekty przez FX: ' + JSON.stringify(fx));
   // pauza i koniec gry

@@ -334,6 +334,34 @@ Wrogowie walczą z głową: szybcy zachodzą od tyłu i odskakują od ciosów, t
 | Dżinn (boss, Oaza) | krokodyl od pasa w górę, wir dymu od pasa w dół; magia ognia i wody | rzuca kulami ognia, zapala ziemię pod bohaterami, wzywa gejzery i rozsyła dookoła pierścień wody. Z bliska kłapie paszczą (czerwony krąg) albo znika i pojawia się gdzie indziej. W połowie życia woła pomoc i przyspiesza |
 | Pradawny Wąż (boss, Jaskinia Skarbów) | ogon i jad | ogromny; trafić można w każdą część ciała. **Z bliska** zamiata ogonem dookoła (czerwony krąg: odskoczcie!). **Z daleka** pluje kulami jadu w zaznaczone miejsca, a tam zostają **trujące kałuże** na 8 sekund |
 
+## Orla Perć: walka w powietrzu
+
+Bohaterowie wiszą na latawcach, a plansza sama jedzie w lewo.
+
+- Latawiec cały czas **opada**. **Kółko** wznosi go w górę i działa raz za razem, bez czekania. Uniku tu nie ma.
+- Gałka w dół: szybkie nurkowanie. Gałka w górę: wolniejsze opadanie.
+- **Szczyty gór i drzewa** ranią przy zderzeniu, ale zatrzymują też strzały. Od koron drzew w dolinie latawiec tylko się odbija.
+- **Chmury spowalniają** i was, i ptaki.
+- Powalony bohater wisi w powietrzu, więc można do niego dolecieć i go podnieść.
+- Gdy etap jest czysty, wiatr sam niesie drużynę dalej.
+
+| Wróg | Broń | Co robi |
+|---|---|---|
+| Sokół | włócznia | krąży i nurkuje prosto na bohatera; czerwona linia pokazuje, którędy |
+| Sowa | toporek | podlatuje blisko i tnie |
+| Kormoran | kusza | strzela z daleka, zostawia strzały |
+| Zielony Smok (boss) | jad, ogień | pluje kulami jadu, zieje zielonym ogniem i szarżuje przez całą planszę czerwonym pasem. W połowie życia woła ptaki |
+
+## Kamienna Świątynia
+
+Droga na szczyt prowadzi przez Kamienne Schody, Dziedziniec Gargulców i Salę Posągów.
+
+| Wróg | Broń | Co robi |
+|---|---|---|
+| Kamienny golem | pięści | powolny, ale twardy i silny; młoty i maczugi biją go mocniej |
+| Gargulec | pazury | udaje posąg i jest wtedy bardzo twardy. Budzi się, gdy ktoś podejdzie, potem lata i nurkuje |
+| Skorpena (boss) | cztery miecze | pół kobieta, pół wąż. Z bliska tnie mieczami po kolei albo wiruje, z daleka rzuca ostrzami i sunie do ataku. Po wirowaniu jest zmęczona: wtedy atakujcie! W połowie życia budzi gargulce |
+
 ## Wrogowie: Mubia (Piramida, Mastaba)
 
 | Wróg | Uzbrojenie | Jak walczy |
@@ -442,7 +470,7 @@ Wszystkie drogi są otwarte od początku. Im dalej od Podgrodzia, tym wrogowie s
 | **Dolina Kurhanów** (na prawo od Sawann) | szkielety i zombie | **Cmentarzysko** (nocna horda i Lisz), **Krypta Smoka** (Kościany Smok) |
 | **Czerwone Piaski** (na południe od Sawann) | gekony, węże i krokodyle | **Oaza** (Dżinn), **Jaskinia Skarbów** (Pradawny Wąż), **Castelvetrano**, **Selinunte** (port jaszczurek nad Morzem Gwiazd) |
 | **Mubia** (piaski, piramidy i stare grobowce; na zachód od Castelvetrano, za rzeką Mil) | mumie, szakale, skarabeusze, hipopotamy i irbisy | **Mastaba** (Złoty Golem), **Piramida** (Faraon) |
-| **Egalia**, Księstwo Orła (niebieska kraina otoczona wysokimi górami, z zielonymi dolinkami w środku) | hieny i knury razem | **Orla Przełęcz** (świnie i strzelcy za murkami), **Skalne Gniazdo** (miasto orłów tuż nad Orlą Przełęczą; czasem trzeba je obronić przed oblężeniem) |
+| **Egalia**, Księstwo Orła (niebieska kraina otoczona wysokimi górami, z zielonymi dolinkami w środku) | hieny i knury razem | **Orla Przełęcz** (świnie i strzelcy za murkami), **Skalne Gniazdo** (miasto orłów tuż nad Orlą Przełęczą; czasem trzeba je obronić przed oblężeniem), a na północ od niego **Orla Perć** (walka w powietrzu na latawcach, Zielony Smok) i **Kamienna Świątynia** (golemy, gargulce i Skorpena) |
 | **Zagórski Las** (na prawo za Orlą Przełęczą) | świnie i knury | **Lisia Huta** (miasto), **Pole Bitwy**, **Białe Drzewo** |
 | **Słoneczne Wybrzeże** (cała prawa krawędź mapy, nad morzem) | świnie i knury na plaży | **Ruiny Zamku** (Guziec Dwa Kły) |
 | **Zarzecze** (za rzeczką Jeleniówką, na zachód od Królewskich Łąk) | hieny | **Królewski Zamek** (obrona zamku), **Świniary** (wioska dobrych świnek na rozstaju dróg) |
@@ -511,7 +539,7 @@ Do lokacji z bossem i do najazdu na wioskę można ruszyć tylko na takim poziom
 Do wielu lokacji z potworami i bossami trzeba najpierw dojść: po drodze są **dwie polany, a przed bossem trzy**. Gdy polana jest czysta, wstają ranni, a po prawej pokazują się strzałki: wystarczy, że jeden bohater podejdzie do wyjścia. Na każdej polanie wraca trochę serc, a przed samym celem wszystkie. Po przegranej zaczyna się od pierwszej polany.
 
 - **Dwie polany**: Orla Przełęcz, Zamarznięte Jezioro, a także Oaza, Ruiny Roju i Pajęcza Sieć (z bossami).
-- **Trzy polany i boss**: Ruiny Zamku, Czerwony Zamek, Jaskinia Skarbów, Ruiny Bazyliszka, Krecie Wybrzeże, Lodowe Kolce, Pościg, Podziemia Uldahar, Krypta Smoka, Cmentarzysko, Piramida, Mastaba. Przed Chatką Wiedźmy są dwie: bagno i grzybowa polana.
+- **Trzy polany i boss**: Ruiny Zamku, Czerwony Zamek, Jaskinia Skarbów, Ruiny Bazyliszka, Krecie Wybrzeże, Lodowe Kolce, Pościg, Podziemia Uldahar, Krypta Smoka, Cmentarzysko, Piramida, Mastaba, Orla Perć (trzy etapy lotu), Kamienna Świątynia. Przed Chatką Wiedźmy są dwie: bagno i grzybowa polana.
 
 W Ruinach Bazyliszka pierwsza polana jest na bagnach. Gdy jest czysta, otwiera się krata i po schodach schodzi się do ciemnych lochów, takich samych jak sala Bazyliszka. Ostatnia polana Cmentarzyska to nocna horda. Ruiny Uldahar i Podziemia Uldahar to jeden loch: po piątym krysztale drużyna od razu schodzi na dół. Po przegranej w podziemiach nie trzeba zbierać kryształów jeszcze raz.
 
