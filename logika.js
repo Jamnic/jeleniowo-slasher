@@ -290,6 +290,8 @@ function gameStep(dt) {
   eachSource(function (s) { if (pressed(s, 'r2')) changeDiff(1); else if (pressed(s, 'l2')) changeDiff(-1); });
   updateIdle(dt);
   if (state === 'lobby') updateLobby(dt);
+  else if (state === 'title') updateTitle(dt);
+  else if (state === 'pick') updatePick(dt);
   else if (state === 'test') updateTest();
   else if (state === 'play') updatePlay(dt);
   else if (state === 'pause') updatePause();
@@ -324,7 +326,7 @@ function eachSource(fn) { for (var k in sources) if (sources.hasOwnProperty(k) &
 // ---------------------------------------------------------------------------
 // Stan gry
 // ---------------------------------------------------------------------------
-var state = 'lobby'; // lobby (Jeleniowo, kraina 0) | test | play | pause | gameover
+var state = 'lobby'; // title i pick (menu na początku) | lobby (Jeleniowo, kraina 0) | test | play | pause | gameover
 var players = [];
 var enemies = [], projectiles = [], pickups = [], marks = [];
 var nextId = 1; // numery wrogów i legionistów (gość gry przez internet płynnie ich przesuwa)
@@ -676,7 +678,7 @@ function showBanner(text, sub, tip) { banner.text = text; banner.sub = sub || ''
 function clearField() {
   dropBots(); // bohaterowie komputera są tylko na arenie
   enemies = []; projectiles = []; pickups = []; marks = []; heroShots = []; hazards = []; spawnQueue = []; spells = []; FX.clear();
-  castleLost = false; kingLost = false; king = null; cartLost = ''; villageLost = false; tut = null;
+  scene = null; castleLost = false; kingLost = false; king = null; cartLost = ''; villageLost = false; tut = null;
 }
 function startGame() { // z bramy miasta: drużyna staje na mapie wyprawy przy tym mieście
   var at = land.home && landNo ? landNo : HOME_NO;
@@ -698,7 +700,7 @@ function goToMap(n, center) { // center: na środku krainy, przy zabudowaniach
   waveState = 'travel'; travelT = 0; travelBuilt = false; travelHold = 0; travelWalk = false;
   if (STAGES[n].wide) { if (travelLand() !== n) { var ws = wideSpot(n); travelFrom = ws[0]; travelSel = ws[1]; travelPos = ws[2]; } }
   else if (center || travelLand() !== n) { travelSel = travelFrom = n; travelPos = 0; } // po walce drużyna stoi tam, gdzie weszła do krainy
-  travelGo = false; travelWant = false; travelOutT = 0; travelDir = Math.PI / 2;
+  travelGo = false; travelWant = false; travelOutT = 0; travelDir = Math.PI / 2; storyNews();
 }
 function leaveStage() { // przerwanie krainy albo przegrana: z powrotem na mapę
   clearField();
@@ -712,7 +714,9 @@ var stagePart = 0, gladeOut = 0; // gladeOut: 0 = polana jeszcze nie oczyszczona
 function gladesOf(n) { return STAGES[n].glades ? STAGES[n].glades[1] : 0; }
 function atOf(n) { return STAGES[n].at || n; } // miejsce na mapie, z którego wchodzi się do n
 function lastOf(n) { return STAGES[n].next || n; } // ostatnia część połączonych lochów: po niej miejsce jest ukończone
-function missionAt(n) { // co zaczyna X w miejscu n: Cezarea to najpierw walka w porcie, a po zebraniu kryształów w Uldaharze zaczyna się już od podziemi
+function missionAt(n) {
+  if (story && n === KING_AT) { var KG = storyGoal(); if (KG.at !== 'zamek') return TRON_NO; } // w opowieści Królewski Zamek to Sala Tronowa, a bitwa o mury jest tylko w swoim rozdziale
+  // co zaczyna X w miejscu n: Cezarea to najpierw walka w porcie, a po zebraniu kryształów w Uldaharze zaczyna się już od podziemi
   if (STAGES[n].next && done[STAGES[n].key] !== undefined && done[STAGES[lastOf(n)].key] === undefined) return lastOf(n);
   if (n === TOWN_NO) return done.jeleniowo === undefined || raidOn(n) ? n : DAY_NO; // po odparciu nocnego napadu Jeleniowo to spokojne miasto z warsztatem
   if (n === EYRIE_NO) return raidOn(n) ? SIEGE_NO : n;
@@ -721,6 +725,7 @@ function missionAt(n) { // co zaczyna X w miejscu n: Cezarea to najpierw walka w
 // Bossa i wioskę można robić najwyżej na takim poziomie, na jakim pokonano krainę, w której leżą
 function gateOf(n) { // numer tej krainy; 0 = bez ograniczeń
   var S = STAGES[n], L = S.L; if (!S.in || L.home || S.talk || S.off) return 0;
+  if (story && !S.boss && !STAGES[lastOf(n)].boss) return 0; // w opowieści o wioskach i porcie decyduje król
   return S.boss || STAGES[lastOf(n)].boss || L.settle || L.village || L === TOWN_LAND || n === PORT_NO || n === SIEGE_NO ? S.in : 0;
 }
 function gateLevel(n) { var g = gateOf(n), v = g ? done[STAGES[g].key] : DIFF.length - 1; return v === undefined ? -1 : v; } // najwyższy dostępny poziom; -1 = najpierw kraina
@@ -779,6 +784,7 @@ function beginStage() { // wrogowie ruszają
   ship = land.ship ? makeShip() : null;
   town = land.town && !castle ? makeTown(spawnQueue) : null;
   if (town) spawnQueue = [];
+  if (land.quest === 'throne') { waveState = 'fight'; banner.t = 0; return; }
   if (tut) showBanner('SZKOLENIE', land.name, land.tip);
   else if (land.uldahar) showBanner('ŻELAZNA STRAŻ!', land.name, 'Znajdźcie w ciemnym zamku 5 kryształów!');
   else if (flight && stagePart > 0) showBanner('ETAP ' + stagePart + ' z ' + gladesOf(wave), land.name, land.tip);
@@ -804,7 +810,7 @@ function beginStage() { // wrogowie ruszają
 // Doświadczenie drużyny: za krainę tyle punktów, na jakim najwyższym poziomie ją ukończono (bardzo łatwy 1 … bardzo trudny 5).
 // Liczy się wprost z zapisu 'done', więc za ten sam poziom nie da się dostać punktów drugi raz.
 var XP_LEVEL = 40, LEVEL_POWER = 0.03;
-function stageXp(n) { var v = done[STAGES[n].key]; return STAGES[n].L.home || v === undefined ? 0 : v + 1; }
+function stageXp(n) { var v = done[STAGES[n].key]; return STAGES[n].L.home || n === TRON_NO || v === undefined ? 0 : v + 1; }
 function xpGainFor(n) { return STAGES[n].L.home ? 0 : Math.max(0, diff + 1 - stageXp(n)); } // ile jeszcze da ta kraina na wybranym poziomie
 function teamXp() { var n = 0; for (var i = 1; i < STAGES.length; i++) n += stageXp(i); return n; }
 function teamLevel() { return Math.min(10, Math.floor(teamXp() / XP_LEVEL)); } // najwyższy jest poziom 10
@@ -814,7 +820,7 @@ function heroPower() { return 1 + LEVEL_POWER * teamLevel(); } // każdy poziom:
 var DEBUG = false; // włącza game.js, gdy gra działa z dysku albo z komputera w domu
 function townMissing(n) {
   var need = STAGES[n].need || [], out = [], i;
-  if (DEBUG) return out; // wersja lokalna: wszystkie miasteczka otwarte
+  if (DEBUG || story) return out; // wersja lokalna: wszystkie miasteczka otwarte; w opowieści krainy otwiera król (storyOpen)
   for (i = 1; i < STAGES.length; i++) if (need.indexOf(STAGES[i].key) >= 0 && done[STAGES[i].key] === undefined && !(STAGES[i].was && done[STAGES[i].was] !== undefined)) out.push(i);
   return out;
 }
@@ -822,7 +828,7 @@ function markDone() { // zapamiętuje najwyższy poziom trudności, na którym u
   var k = STAGES[wave].key, gain = xpGainFor(wave), lvl = teamLevel(), hp = heroMaxHp(), i;
   if (done[k] === undefined || done[k] < diff) done[k] = diff;
   var PC = chiefHint(wave), prizeFree = !!PC && PC.free, prize = chiefPrize();
-  saveSetting('jeleniowo_done', JSON.stringify(done));
+  storyWin(); saveProgress();
   hp = heroMaxHp() - hp;
   for (i = 0; i < players.length; i++) { players[i].maxhp = heroMaxHp(players[i]); if (hp && !players[i].down) players[i].hp += hp; }
   if (prize) { addText(players[0] ? players[0].x : W / 2, players[0] ? players[0].y - 60 : H / 2, prizeFree ? 'Skarb zdobyty!' : 'Zadanie sołtysa wykonane!', '#ffe066', 18); return prize; }
@@ -830,14 +836,19 @@ function markDone() { // zapamiętuje najwyższy poziom trudności, na którym u
   return '+' + gain + ' dośw.' + (teamLevel() > lvl ? '   POZIOM ' + teamLevel() + '! Mocniejsze ciosy' + (hp ? ' i +1 serce!' : '!') : '');
 }
 function loadDone(s) { // z localStorage; złe dane pomija
-  var o = null, i;
+  var o = null, k;
   try { o = JSON.parse(s); } catch (e) {}
-  if (!o || typeof o !== 'object') return;
+  o = cleanDone(o); for (k in o) done[k] = o[k];
+}
+function cleanDone(o) {
+  var done = {}, i;
+  if (!o || typeof o !== 'object') return done;
   for (i = 1; i < STAGES.length; i++) ['', 'raid_', 'fire_', 'sol_', 'was'].forEach(function (pre) { var k = pre === 'was' ? STAGES[i].was : pre + STAGES[i].key, v = o[k]; if (k && typeof v === 'number' && v % 1 === 0 && v >= 0 && v < DIFF.length) done[k] = v; }); // was: dawny klucz lokacji
   if (done.orlegniazdo !== undefined) { if (done.oblezenie === undefined) done.oblezenie = done.orlegniazdo; delete done.orlegniazdo; } // Skalne Gniazdo jest teraz miastem, a dawna obrona zamku to najazd
+  return done;
 }
-function stageCount() { var n = 0; for (var i = 1; i < STAGES.length; i++) if (!STAGES[i].L.home && !STAGES[i].off && i !== SIEGE_NO) n++; return n; } // ile krain da się ukończyć
-function doneCount() { var n = 0; for (var i = 1; i < STAGES.length; i++) if (done[STAGES[i].key] !== undefined && !STAGES[i].L.home && !STAGES[i].off && i !== SIEGE_NO) n++; return n; }
+function stageCount() { var n = 0; for (var i = 1; i < STAGES.length; i++) if (!STAGES[i].L.home && !STAGES[i].off && i !== SIEGE_NO && i !== TRON_NO) n++; return n; } // ile krain da się ukończyć
+function doneCount() { var n = 0; for (var i = 1; i < STAGES.length; i++) if (done[STAGES[i].key] !== undefined && !STAGES[i].L.home && !STAGES[i].off && i !== SIEGE_NO && i !== TRON_NO) n++; return n; }
 
 // --- szkolenie na Królewskich Łąkach: każdy bohater po kolei ćwiczy ruch, cios, strzał, unik i ult, potem kilka hien
 var tut = null; // { step, t, ok: { slot: true } }
@@ -881,6 +892,7 @@ var MAP_SPEED = 95, TOWN_R = 40; // TOWN_R: tak blisko lokacji X zaczyna jej mis
 function mapNeighbor(n, mx, my) { // numer miejsca połączonego drogą z n, najbliżej kierunku (mx, my), albo 0
   var bestN = 0, bd = 0.55, m = Math.sqrt(mx * mx + my * my) || 1, L = stageLinks(n);
   for (var i = 0; i < L.length; i++) {
+    if (!storyOpen(L[i])) continue; // tam król jeszcze nie wysłał drużyny
     var c = roadDot(n, L[i], mx / m, my / m);
     if (c > bd) { bd = c; bestN = L[i]; }
   }
@@ -1038,7 +1050,7 @@ function updateMap(dt, fresh) {
   if (!travelWant) return;
   travelWant = false;
   var n = missionAt(travelLand());
-  if (townMissing(n).length || gateShut(n)) { SND.block(); return; } // miasteczko jeszcze zamknięte
+  if (!storyOpen(n) || townMissing(n).length || gateShut(n)) { SND.block(); return; } // miasteczko jeszcze zamknięte
   travelWalk = false;
   if (STAGES[n].L.home) { goHome(n === HOME_NO ? 0 : n); SND.select(); return; } // miasto: sklepy zamiast walki
   travelWant = travelGo = true; travelOutT = 0; SND.wave();
@@ -1330,7 +1342,7 @@ function hurtPlayer(p, dmg, fx, fy) {
     return;
   }
   if (D.hard && !(p.guardT > 0) && Math.random() < D.hard) dmg++;
-  p.hp -= dmg;
+  p.hp -= dmg; p.regT = 0;
   if (quest) questHurt(p);
   p.inv = 1.0;
   var a = Math.atan2(p.y - fy, p.x - fx);
@@ -1431,7 +1443,14 @@ function useWeapons(p, inp, aiming, moving) { // cios, strzał, czar i ult
     startUlt(p, aiming);
   }
 }
+var REGEN_T = 40; // co ile sekund bez obrażeń wraca jedno serce
+function regen(p, dt) { // bardzo powolne leczenie; każde trafienie zaczyna odliczanie od nowa, a na arenie bohater przeciw bohaterowi go nie ma
+  if (p.down || p.hp >= p.maxhp || duelOn()) { p.regT = 0; return; }
+  p.regT = (p.regT || 0) + dt;
+  if (p.regT >= REGEN_T) { p.regT = 0; p.hp = Math.min(p.maxhp, p.hp + 1); addText(p.x, p.y - 34, '♥', '#ff7a90', 18); }
+}
 function updatePlayer(p, dt) {
+  regen(p, dt);
   var s = p.cpu ? botInput(p, dt) : sources[p.src];
   var inp = (s && s.connected) ? s : NULL_SRC;
   p.atkT = Math.max(0, p.atkT - dt); p.atkCd = Math.max(0, p.atkCd - dt);
@@ -2217,10 +2236,11 @@ function talkChiefs(dt) { // odwiedziny we wiosce: przy sołtysie X to rozmowa, 
     p = players[i];
     if (!nearChief(p)) { p.askT = 0; continue; }
     p.askT = Math.max(0, (p.askT || 0) - dt);
+    if (pressed(sources[p.src], 'atk') && mayorGoal()) { p.face = Math.atan2(c.y - p.y, c.x - p.x); p.askT = 0; mayorTalk(); return; } // w opowieści sołtys najpierw mówi o zadaniu od króla
     if (pressed(sources[p.src], 'atk')) {
       p.askT = 9; p.face = Math.atan2(c.y - p.y, c.x - p.x); v = done['sol_' + C.at]; B = done[STAGES[lastOf(stageNo(C.boss))].key];
       if (v !== 1) { // kto już wcześniej wygrał na trudnym, dostaje nagrodę od razu
-        done['sol_' + C.at] = B !== undefined && B >= CHIEF_DIFF ? 1 : 0; saveSetting('jeleniowo_done', JSON.stringify(done));
+        done['sol_' + C.at] = B !== undefined && B >= CHIEF_DIFF ? 1 : 0; saveProgress();
         if (done['sol_' + C.at] === 1) { burst(p.x, p.y - 8, 24, '#ffe066', 190, 5); SND.clear(); } else SND.select();
       } else SND.select();
     }
@@ -2246,8 +2266,8 @@ function updateRaids(dt) {
   raidT -= dt;
   if (raidT > 0 || waveState !== 'travel' || travelGo) return; // nowy najazd ogłasza się na mapie
   raidT = rand(70, 130);
-  if (raids.length >= RAID_MAX) return;
-  for (i = 1; i < STAGES.length; i++) if ((STAGES[i].L.settle || i === CEZAREA_NO && done.port !== undefined || i === TOWN_NO && done.jeleniowo !== undefined || i === EYRIE_NO && !townMissing(i).length) && !raided(i) && gateLevel(i === CEZAREA_NO ? PORT_NO : i === EYRIE_NO ? SIEGE_NO : i) >= 0) free.push(i); // na port w Cezarei też, gdy już raz go obroniono
+  if (raids.length >= RAID_MAX || story && story.ch < 2) return; // na początku opowieści nikt nie przeszkadza
+  for (i = 1; i < STAGES.length; i++) if ((STAGES[i].L.settle || i === CEZAREA_NO && done.port !== undefined || i === TOWN_NO && done.jeleniowo !== undefined || i === EYRIE_NO && !townMissing(i).length) && storyOpen(i) && i !== goalNo() && !raided(i) && gateLevel(i === CEZAREA_NO ? PORT_NO : i === EYRIE_NO ? SIEGE_NO : i) >= 0) free.push(i); // na port w Cezarei też, gdy już raz go obroniono
   if (!free.length) return;
   i = pick(free); startRaid(i, STAGES[i].L.settle && Math.random() < 0.4 ? 'fire' : ''); SND.screech();
 }
@@ -5444,6 +5464,7 @@ function updateLobby(dt) {
   });
   if (state !== 'lobby') return;
   autoPlayer();
+  if (scene) { updateFolk(dt); updateScene(dt); return; }
   for (i = 0; i < players.length; i++) {
     p = players[i];
     if (p.auto) continue;
@@ -5456,6 +5477,7 @@ function updateLobby(dt) {
       if (pressed(s, 'atk')) { talkHost(p, host); if (state !== 'lobby') return; }
       p.atkCd = Math.max(p.atkCd, 0.15);
     }
+    if (s && nearMayor(p)) { if (pressed(s, 'atk')) { p.face = Math.atan2(mayorSpot().y - p.y, mayorSpot().x - p.x); mayorTalk(); return; } p.atkCd = Math.max(p.atkCd, 0.15); }
     updatePlayer(p, dt);
     p.ammo = MAXAMMO; // w domu strzał nie brakuje
   }
@@ -5575,6 +5597,7 @@ function updatePause() {
     if (state !== 'pause') return;
     if (pressed(s, 'test')) state = 'test';
     else if (pressed(s, 'opt') || pressed(s, 'atk')) state = land.home ? 'lobby' : 'play';
+    else if (pressed(s, 'dash') && land.home && String(s.id).indexOf('neti') !== 0) openTitle(); // z miasta do menu głównego
     else if (pressed(s, 'tri')) {
       if (land.home) { // gracz, który to nacisnął, odchodzi z gry (ostatni zostaje)
         var me = playerBySrc(s.id);
@@ -5607,6 +5630,7 @@ function updatePlay(dt) {
     if (pressed(s, 'opt') && (!s.isPad || playerBySrc(s.id))) state = 'pause';
   });
   if (state !== 'play') return;
+  if (scene && (waveState !== 'travel' || travelT >= 0.8)) { FX.tick(dt); updateScene(dt, fresh); return; }
 
   updateRaids(dt);
   // Wyprawa: mapa, na której drużyna chodzi drogami, a X w każdej chwili zaczyna walkę w krainie, w której stoi
@@ -5860,7 +5884,7 @@ function updatePlay(dt) {
         showBanner('KRÓL OCALONY!', 'Dziękuję, dzielni rycerze!', '+50 dla każdego bohatera');
         for (i = 0; i < players.length; i++) players[i].score += 50;
         for (i = 0; i < 4; i++) dropPickup(king.x, king.y, i % 2 ? 'coin' : 'heart');
-      } else if (tut) showBanner('SZKOLENIE UKOŃCZONE!', 'Teraz wybierzcie drogę na mapie', 'Im dalej od Podgrodzia, tym trudniej.');
+      } else if (tut) showBanner('SZKOLENIE UKOŃCZONE!', story ? 'Król Raul Ojro będzie zadowolony' : 'Teraz wybierzcie drogę na mapie', story ? 'Wróćcie do niego z dobrą nowiną!' : 'Im dalej od Podgrodzia, tym trudniej.');
       else if (isBoss(wave)) showBanner('BOSS POKONANY!', land.name, 'Poziom: ' + DIFF[diff].name);
       else showBanner('KRAINA UKOŃCZONA!', land.name, 'Poziom: ' + DIFF[diff].name);
       banner.xp = xpText;
@@ -6909,6 +6933,7 @@ var JELENIOWO_LAND = { name: 'Jeleniowo', ground: [150, 156, 140], town: true, h
 var GULLROCK_LAND = { name: 'Mewie Skały', ground: [150, 156, 146], coast: true, gulls: true, rocks: 7, bushes: 2, deco: 'stone', border: 'coast', icon: 'rocks', tip: 'Mewi rozbójnicy na skalistym brzegu. Fale spowalniają i spychają!' };
 var BIALA_LAND = { name: 'Biała Przystań', ground: [150, 164, 132], town: true, home: true, map: BIALA, icon: 'biala', tip: 'Miasteczko mew. Dwie szable, szpada, szabla i trójząb, magia powietrza, strój muszkietera i płaszcz kapitana.' };
 var SUN_LAND = { name: 'Słoneczne Wybrzeże', pigs: true, coast: true, ground: [226, 206, 146], palms: 4, rocks: 2, bushes: 2, deco: 'sand', border: 'coast', icon: 'wave', tip: 'Plaża zamiast wakacji: świnie i knury! Fale spowalniają i spychają.' };
+var THRONEROOM_LAND = { name: 'Sala Tronowa', ground: [150, 96, 70], quest: 'throne', icon: 'castle', tip: 'Tu mieszka Król Raul Ojro. Opowiedzcie mu o swoich przygodach i wysłuchajcie nowych rozkazów.' };
 var BALL_LAND = { name: 'Złoty Zamek', ground: [150, 96, 70], quest: 'ball', icon: 'ball', tip: 'Bal u Księżniczki Wioletki! Ktoś z gości ukradł jej koronę. Znajdźcie ślady i wskażcie złodzieja!' };
 var GIANT_LAND = { name: 'Śpiący Olbrzym', ground: [104, 160, 74], quest: 'giant', icon: 'giant', tip: 'Zabierzcie trzy klucze i nie obudźcie olbrzyma!' };
 var FAIR_LAND = { name: 'Turniej', ground: [112, 172, 80], quest: 'fair', icon: 'fair', tip: 'Porozmawiajcie z Marszałkiem Nosorożcem na rynku w Podgrodziu!' };
@@ -7030,12 +7055,14 @@ var STAGES = [null,
   { key: 'oblezenie', L: EYRIE_LAND, x: 0, y: 0, d: 3, in: 64, at: 65 }, // najazd na Skalne Gniazdo: walka przed murami miasta
   // na północ od Skalnego Gniazda: podniebny szlak i świątynia na szczycie
   { key: 'orlaperc', L: ORLA_LAND, glades: [[FLY_VALE_LAND, FLY_RIDGE_LAND, FLY_CLOUD_LAND], 3], x: 400, y: -345, par: 65, d: 4, in: 64, boss: 'greendragon' },
-  { key: 'swiatynia', L: TEMPLE_LAND, glades: [[TEMPLE_PATH_LAND, TEMPLE_GATE_LAND, TEMPLE_HALL_LAND], 3], x: 428, y: -505, par: 89, d: 5, in: 64, boss: 'skorpena' }
+  { key: 'swiatynia', L: TEMPLE_LAND, glades: [[TEMPLE_PATH_LAND, TEMPLE_GATE_LAND, TEMPLE_HALL_LAND], 3], x: 428, y: -505, par: 89, d: 5, in: 64, boss: 'skorpena' },
+  { key: 'tron', L: THRONEROOM_LAND, x: 0, y: 0, d: 0, in: 16, at: 20 }
 ];
 (function () {
   function far(s) { return s.d !== undefined ? s.d : s.par ? far(STAGES[s.par]) + 1 : 0; }
   for (var i = 1; i < STAGES.length; i++) { var s = STAGES[i]; s.d = far(s); s.lvl = 1 + s.d * 3; }
 })();
+var TRON_NO = 91; // Sala Tronowa w Królewskim Zamku (opowieść)
 var HOME_NO = 29; // numer Podgrodzia w STAGES
 var KITCHEN_NO = 45; // numer Kuchni Szopa: zaczyna się rozmową w karczmie
 var TOWN_NO = 21, DAY_NO = 82; // Jeleniowo: nocny napad i spokojne miasto z warsztatem
@@ -7705,7 +7732,7 @@ var SYNC_VARS = [
   'heroShots', 'castleLost', 'king', 'kingLost', 'cart', 'cartLost', 'allies', 'village', 'villageLost', 'town', 'landNo',
   'obstacles', 'stream', 'land', 'slows', 'sea', 'seaT', 'castle', 'pools', 'islands', 'travelT', 'travelBuilt',
   'travelSel', 'travelFrom', 'travelPos', 'travelHold', 'travelWalk', 'travelGo', 'travelWant', 'travelOutT', 'travelDir', 'folk', 'gateT', 'roomT', 'chase', 'flight', 'storm', 'hamlet', 'raids', 'raidT', 'quest', 'ship', 'spells',
-  'stagePart', 'gladeOut', 'mapDiff'
+  'stagePart', 'gladeOut', 'mapDiff', 'story', 'menu', 'scene'
 ];
 function syncEnemies() { // w mieście goście dostają tylko wrogów z ekranu i okolicy (resztę pokazuje plan: town.gangs)
   if (!land || !land.town) return enemies;
@@ -7782,7 +7809,10 @@ function getSyncState() {
     spells: spells,
     stagePart: stagePart,
     gladeOut: gladeOut,
-    mapDiff: mapDiff
+    mapDiff: mapDiff,
+    story: story,
+    menu: menu,
+    scene: scene
   };
 }
 function setSyncState(o) {
@@ -7853,9 +7883,305 @@ function setSyncState(o) {
   spells = o.spells;
   stagePart = o.stagePart;
   gladeOut = o.gladeOut;
-  mapDiff = o.mapDiff;
+  mapDiff = o.mapDiff; story = o.story; menu = o.menu; scene = o.scene;
 }
-var CONST_ROOTS = [FLY_VALE_LAND, FLY_RIDGE_LAND, FLY_CLOUD_LAND, ORLA_LAND, TEMPLE_PATH_LAND, TEMPLE_GATE_LAND, TEMPLE_HALL_LAND, TEMPLE_LAND, MUBIA_LAND, PYRAMID_GATE_LAND, PYRAMID_LAND, STONES_LAND, GORGE_LAND, MASTABA_GATE_LAND,
+
+// ---------------------------------------------------------------------------
+// Opowieść (od v0.9): menu na początku, Sala Tronowa Króla Raula Ojro i rozdziały, które po kolei otwierają krainy.
+// story = null to wolna wyprawa (wszystkie krainy otwarte, dawny zapis 'jeleniowo_done'). Opowieść ma własny zapis 'jeleniowo_fabula' z własnym done.
+// story: { ch: rozdział (-1 = nowy bohater, którego król jeszcze nie zna), g: który cel rozdziału, v: wioska z pierwszej misji, n: 1 = goniec ma wieści }
+// Gdy wszystkie cele są spełnione, drużyna wraca do króla: słucha on relacji i zaczyna następny rozdział.
+// ---------------------------------------------------------------------------
+var story = null, menu = null, scene = null, SAVES = { story: null, free: {} };
+var KING_AT = 20; // Królewski Zamek: tam jest Sala Tronowa
+// Rozdziały: open: numery krain (otwierają się z lokacjami) albo pojedynczych lokacji z LATE; king: co mówi król na początku, end: relacja po powrocie.
+// goals: k 'win' = ukończyć lokację at, 'talk' = porozmawiać z sołtysem albo burmistrzem w at; news: co mówi goniec, gdy ten cel się zaczyna.
+// W tekstach: # = imiona drużyny, @ = wioska z pierwszej misji, {jeden|wielu} = słowo zależnie od liczby graczy.
+// Kto mówi: K król, M Marszałek, W Księżniczka Wioletka, H bohater, B burmistrz albo sołtys, G goniec
+var LATE = { 65: 1, 88: 1, 89: 1, 90: 1 }; // lokacje Egalii, które otwiera dopiero ostatni rozdział
+var CHAPTERS = [
+  { t: 'Szkolenie na Królewskich Łąkach', open: [1],
+    king: [['M', 'Wasza Królewska Mość! Marszałek Nosorożec melduje się w Sali Tronowej.'], ['M', '{Mam zaszczyt przedstawić nowego bohatera królestwa. Oto #!|Mam zaszczyt przedstawić nowych bohaterów królestwa. Oto #!}'],
+      ['K', 'Witam w moim zamku! Jestem Raul Ojro, król Jeleniowa. Marszałek dawno nie był tak dumny.'], ['H', 'Do usług, Wasza Królewska Mość!'],
+      ['K', 'Wspaniale! Takiej odwagi nam trzeba. Ale każdy bohater zaczyna od treningu.'], ['K', '{Ruszaj|Ruszajcie} na Królewskie Łąki. Kilka hien kręci się tam przy drodze. A potem {wróć|wróćcie} i {opowiedz|opowiedzcie} mi wszystko!']],
+    goals: [{ k: 'win', at: 'laki' }],
+    end: [['H', 'Szkolenie ukończone! Hieny uciekły z Królewskich Łąk.'], ['K', 'Brawo! Marszałek miał rację.']] },
+  { t: 'Wioska w potrzebie', open: [1],
+    king: [['K', 'Mam dla {ciebie|was} pierwszą prawdziwą misję. @ woła o pomoc!'], ['M', 'Porywacze wynoszą mieszkańców prosto z ulicy. Uderzony porywacz wypuszcza jeńca.'], ['K', '{Biegnij|Biegnijcie}, liczy się każda chwila!']],
+    goals: [{ k: 'win', at: '@' }, { k: 'win', at: 'jeleniowo', news: [['G', 'Na pomoc! Na pomoc! Bandyci napadli nocą na Jeleniowo!'], ['G', 'Król prosi, żeby nie czekać na rozkazy. {Ratuj|Ratujcie} miasto!']] }],
+    end: [['H', '@ jest bezpieczna, a bandyci uciekli z Jeleniowa.'], ['K', 'Słyszałem, jak całe miasto wiwatuje! Mieszkańcy śpią spokojnie.'], ['M', 'Jeden z bandytów zgubił mapę. Prowadzi do Hienowego Lasu, Wasza Królewska Mość.']] },
+  { t: 'Czerwony Zamek', open: [7],
+    king: [['K', 'A więc ktoś tymi bandytami rządzi. Otwieram {ci|wam} drogę do Hienowego Lasu.'], ['K', 'Tuż przy lesie leży Szpakowo. {Zgłoś się|Zgłoście się} do tamtejszego sołtysa, on wie najwięcej.']],
+    goals: [{ k: 'talk', at: 'szpakowo', say: [['B', 'Fiu! Nareszcie ktoś od króla!'], ['B', 'W Czerwonym Zamku, w środku lasu, siedzi Sęp Czarnoksiężnik. To on płaci bandytom.'], ['B', 'Najpierw {oczyść|oczyśćcie} Hienowy Las, a potem {przepędź|przepędźcie} Sępa z jego sali tronowej!']] },
+      { k: 'win', at: 'las' }, { k: 'win', at: 'czerwonyzamek' }],
+    end: [['H', 'Sęp Czarnoksiężnik pokonany! W jego sali leżał list z pieczęcią. Na pieczęci jest wąż.'], ['K', 'Wąż? Nie znam takiego herbu…'], ['M', 'Ani ja. Ale każę strażom mieć oczy otwarte.']] },
+  { t: 'Jad na bagnach', open: [52, 13, 14],
+    king: [['K', 'Z Żabich Bagien i Czarnych Moczarów od tygodni nie ma wieści.'], ['K', '{Idź|Idźcie} przez Jeleniowy Las do miasta Kumaki i {pomów|pomówcie} z burmistrzem.']],
+    goals: [{ k: 'talk', at: 'kumaki', who: 'Burmistrz Kumak', say: [['B', 'Kum, kum! Witam w Kumakach. Dobrze, że król o nas pamięta.'], ['B', 'W ruinach za Czarnymi Moczarami obudził się Bazyliszek. Jego wzrok zamienia w kamień!'], ['B', '{Oczyść|Oczyśćcie} Żabie Bagna i Czarne Moczary, a potem {zejdź|zejdźcie} do ruin.']] },
+      { k: 'win', at: 'bagna' }, { k: 'win', at: 'moczary' }, { k: 'win', at: 'bazyliszek' }],
+    end: [['H', 'Bazyliszek już nikogo nie zamieni w kamień. Nosił obrożę ze znakiem węża!'], ['K', 'Znowu ten wąż. Ktoś daje potworom rozkazy.']] },
+  { t: 'Bal Księżniczki Wioletki', open: [16, 8],
+    king: [['W', 'Tatusiu, tatusiu! A mój bal? Obiecałeś!'], ['K', 'Prawda, Wioletko. {Zadbaj|Zadbajcie}, proszę, żeby nic nie zakłóciło balu w Złotym Zamku.'], ['K', 'Droga wiedzie przez Zarzecze do Złotej Doliny. {Zapytaj|Zapytajcie} po drodze sołtysa Złotkowa, czy jest spokojnie.']],
+    goals: [{ k: 'talk', at: 'zlotkowo', say: [['B', 'Hi, hi! Goście od króla! Spokojnie? Skądże!'], ['B', 'W Złotej Dolinie grasują potwory, a sam król właśnie tamtędy jedzie na bal. {Ochroń|Ochrońcie} go!'], ['B', 'I {miej|miejcie} oko na gości w Złotym Zamku. Ktoś obcy wypytywał o koronę.']] },
+      { k: 'win', at: 'dolina' }, { k: 'win', at: 'bal' }],
+    end: [['W', 'Moja korona wróciła! To był najlepszy bal na świecie!'], ['H', 'Złodziej miał sakiewkę ze znakiem węża.'], ['K', 'Najpierw bandyci, teraz mój własny zamek. Robi się poważnie.']] },
+  { t: 'Wiwerna nad sawanną', open: [27],
+    king: [['K', 'Nad Sawannami Burz krąży Wiwerna. Koty z Mruczek boją się wyjść na słońce.'], ['K', '{Zgłoś się|Zgłoście się} tam do sołtysa. A ja objadę sawannę na białym koniu i dodam ludziom otuchy.']],
+    goals: [{ k: 'talk', at: 'mruczki', say: [['B', 'Miau! Ciszej, bo usłyszy!'], ['B', 'Wiwerna poluje na każdego, kto jedzie konno. A król wybrał się przecież na koniu!'], ['B', '{Przepędź|Przepędźcie} hieny z sawanny i {jedź|jedźcie} za królem. Konie czekają.']] },
+      { k: 'win', at: 'sawanny' }, { k: 'win', at: 'poscig' }],
+    end: [['K', 'Uff! Tej jazdy nie zapomnę do końca życia. {Uratowano mnie dzięki tobie|Uratowano mnie dzięki wam}!'], ['H', 'Na szyi Wiwerny wisiał medalion z wężem.'], ['K', 'Za ratunek mianuję {cię|was} do Królewskiej Straży!']] },
+  { t: 'Kości w kurhanach', open: [61],
+    king: [['M', 'Wasza Królewska Mość, w Dolinie Kurhanów umarli wychodzą z grobów!'], ['K', 'Sołtys Chomiczówki pisał, że depczą mu zboże. {Porozmawiaj|Porozmawiajcie} z nim najpierw.']],
+    goals: [{ k: 'talk', at: 'chomiczowka', say: [['B', 'Mam pełne policzki strachu!'], ['B', 'Lisz z Cmentarzyska budzi szkielety. A w Krypcie Smoka coś klekocze, wielkie jak stodoła.'], ['B', '{Uspokój|Uspokójcie} Dolinę Kurhanów, Cmentarzysko i kryptę. Damy {ci|wam} za to worek ziarna!']] },
+      { k: 'win', at: 'kurhany' }, { k: 'win', at: 'cmentarzysko' }, { k: 'win', at: 'krypta' }],
+    end: [['H', 'Lisz i Kościany Smok śpią na dobre. Lisz szeptał o swojej pani, która ma cztery ręce.'], ['K', 'Cztery ręce i znak węża… Kto to może być?']] },
+  { t: 'Za Orlą Przełęczą', open: [64, 3, 67],
+    king: [['K', 'Lisy z Lisiej Huty kują nam najlepsze miecze. Od miesiąca nie dotarł ani jeden wóz.'], ['K', 'Otwieram Orlą Przełęcz. {Idź|Idźcie} do Zagórskiego Lasu i {pomów|pomówcie} z burmistrzem Lisiej Huty.']],
+    goals: [{ k: 'talk', at: 'lisiahuta', who: 'Burmistrz Rudzik', say: [['B', 'Chytry lis zawsze ma plan, ale na Guźca Dwa Kły planu nam brakło!'], ['B', 'Zajął Ruiny Zamku nad morzem i łupi nasze wozy. Jego świnie pilnują całego Słonecznego Wybrzeża.'], ['B', '{Przegoń|Przegońcie} je z plaży, a potem {rozpraw się|rozprawcie się} z Guźcem!']] },
+      { k: 'win', at: 'slonce' }, { k: 'win', at: 'ruinyzamku' }],
+    end: [['H', 'Guziec Dwa Kły pokonany. Wozy z Lisiej Huty znowu jadą.'], ['M', 'A z nimi nowe miecze dla straży! Na jednej ze skrzyń ktoś wypalił węża.']] },
+  { t: 'Wiatr od morza', open: [74, 55, 17],
+    king: [['K', 'Kretowie z Kretonii skarżą się na wichury, które zrywają dachy. To nie jest zwykła pogoda.'], ['K', '{Jedź|Jedźcie} przez Krecie Wzgórza do Kretowiska. Burmistrz już czeka.']],
+    goals: [{ k: 'talk', at: 'kretowisko', who: 'Burmistrz Kretosław', say: [['B', 'Uszanowanie! Cylinder trzymam obiema rękami, tak wieje.'], ['B', 'To Arcymewa. Zagnieździła się na Krecim Wybrzeżu i dmucha, kiedy chce.'], ['B', '{Przepędź|Przepędźcie} mewy z Kretonii, a potem {ucisz|uciszcie} ich królową!']] },
+      { k: 'win', at: 'kretonia' }, { k: 'win', at: 'wybrzeze' }],
+    end: [['H', 'Arcymewa odleciała bez piór w ogonie. W gnieździe leżało zielone, wężowe jajo.'], ['K', 'Brr. Marszałku, proszę zamknąć je w najgłębszej piwnicy.']] },
+  { t: 'Sieć w Jagódkowym Lesie', open: [51],
+    king: [['W', 'Tatusiu, dlaczego nie ma jagodzianek?'], ['K', 'Bo Jagódkowy Las oplotła pajęczyna, kochanie. {Pomóż|Pomóżcie} owcom z Jagódkowa, sołtys powie, co i jak.']],
+    goals: [{ k: 'talk', at: 'jagodkowo', say: [['B', 'Beee! To znaczy: dzień dobry!'], ['B', 'Pampa, wielka pajęczyca, oplotła nasze krzaki. Kto idzie po jagody, ten nie wraca.'], ['B', '{Oczyść|Oczyśćcie} las i {rozplącz|rozplączcie} Pajęczynę!']] },
+      { k: 'win', at: 'jagodkowylas' }, { k: 'win', at: 'pajeczyna' }],
+    end: [['W', 'Mniam! Jagodzianki wróciły!'], ['H', 'Pampa plotła z sieci wielki obraz: kobietę z ogonem węża.'], ['M', 'Pół kobieta, pół wąż… Czytałem o niej w starej księdze. Muszę ją odszukać.']] },
+  { t: 'Zima, która nie mija', open: [23, 66],
+    king: [['K', 'Z północy schodzi mróz. Barbarzyńcy to dumny lud, a mimo to proszą o pomoc.'], ['K', '{Ubierz się|Ubierzcie się} ciepło! Za Śnieżnymi Szczytami {znajdź|znajdźcie} ich wioskę i wodza.']],
+    goals: [{ k: 'talk', at: 'barbarzyncy', who: 'Wódz Ragnar', say: [['B', 'Ha! Południowcy bez kożuchów! Odważni albo szaleni.'], ['B', 'Lodowy Smok zamroził jezioro, ryby i mojego dziadka. Dziadek już odtajał, ale jest zły.'], ['B', '{Pokaż|Pokażcie} siłę w Krainie Północy, a potem {idź|idźcie} na Lodowe Kolce, do jego gniazda.']] },
+      { k: 'win', at: 'polnoc' }, { k: 'win', at: 'kolce' }],
+    end: [['H', 'Lodowy Smok pokonany, śnieg już topnieje.'], ['M', 'A ja znalazłem księgę! Ta wężowa pani nazywa się Skorpena. Dawno temu zamknięto ją w kamiennej świątyni.'], ['K', 'I ktoś ją wypuścił…']] },
+  { t: 'Golem spod Uldaharu', open: [50],
+    king: [['M', 'Księga mówi, że Skorpenę uwięziono pięcioma kryształami. Leżały w zamku Uldahar.'], ['K', '{Sprawdź|Sprawdźcie}, czy jeszcze tam są. Borsuki z Borsukowa-Zdroju znają stare przejścia. {Zapytaj|Zapytajcie} ich sołtysa.']],
+    goals: [{ k: 'talk', at: 'borsukowo', say: [['B', 'Szklankę wody zdrojowej? Nie? No to do rzeczy.'], ['B', 'Pod Ruinami Uldaharu chodzi Magiczny Golem. Od jego kroków mętnieją nam źródła.'], ['B', 'Do ruin idzie się przez Stary Las. {Zbierz|Zbierzcie} kryształy, a przejście samo się otworzy.']] },
+      { k: 'win', at: 'brzozowylas' }, { k: 'win', at: 'podziemia', t: 'Zejdźcie pod Ruiny Uldahar i pokonajcie Magicznego Golema' }],
+    end: [['H', 'Golem rozbity, ale kryształy były już puste. Ich moc ktoś zabrał na południe.'], ['K', 'Na południe? Tam jest tylko pustynia.']] },
+  { t: 'Skarb pustyni', open: [10],
+    king: [['K', 'Otwieram drogę do Czerwonych Piasków. W Castelvetrano rządzi mądry wezyr.'], ['K', '{Zapytaj|Zapytajcie} go o moc kryształów. I {weź|weźcie} dużo wody!']],
+    goals: [{ k: 'talk', at: 'castelvetrano', who: 'Wezyr Jaszczur', say: [['B', 'Niech słońce {ci|wam} sprzyja, {gościu|goście}!'], ['B', 'Widziałem karawanę ze skrzynią, która świeciła na zielono. Poszła do Oazy.'], ['B', 'Pilnuje jej Dżinn. A w Jaskini Skarbów śpi Pradawny Wąż, sługa Skorpeny. {Pokonaj|Pokonajcie} obu!']] },
+      { k: 'win', at: 'piaski' }, { k: 'win', at: 'oaza' }, { k: 'win', at: 'jaskinia' }],
+    end: [['H', 'Dżinn i Pradawny Wąż pokonani. Skrzynia odpłynęła jednak statkiem z Cezarei!'], ['K', 'Zatem trzeba nam okrętu.']] },
+  { t: 'Potwór z głębin', open: [53, 33, 70, 79, 81],
+    king: [['K', 'Cezarea ma najlepszych żeglarzy, ale jej port zajęli bandyci.'], ['K', '{Odbij|Odbijcie} port, a burmistrz na pewno da {ci|wam} statek.']],
+    goals: [{ k: 'win', at: 'port', t: 'Odbijcie port w Cezarei' }, { k: 'talk', at: 'cezarea', who: 'Burmistrz Wydra', say: [['B', 'Port wolny! Statek jest {twój|wasz}, z żaglami i sucharami.'], ['B', 'Tylko uwaga: na Morzu Księżycowym grasują Morskie Szczury, a w Głębinie czeka Kraken.'], ['B', 'To on zabrał skrzynię na dno. Pomyślnych wiatrów!']] },
+      { k: 'win', at: 'morze' }, { k: 'win', at: 'glebina' }],
+    end: [['H', 'Kraken pokonany, ale skrzynia była już pusta. Skorpena odzyskała swoją moc.'], ['M', 'Wasza Królewska Mość! Dym na horyzoncie! Wielka armia idzie na nasz zamek!']] },
+  { t: 'Oblężenie Królewskiego Zamku', open: [],
+    king: [['K', 'Skorpena uderza prosto w serce królestwa. Nie oddamy jej tego zamku!'], ['K', 'Najpierw {przegoń|przegońcie} jej zwiadowców z Zarzecza. A potem {wróć|wróćcie} na mury.'], ['M', 'Żołnierze czekają na dziedzińcu. {Zabierz|Zabierzcie} ich ze sobą na posterunki!']],
+    goals: [{ k: 'win', at: 'rzeczka' }, { k: 'win', at: 'zamek', t: 'Obrońcie Królewski Zamek', news: [['G', 'Wrogowie stoją pod murami Królewskiego Zamku!'], ['G', 'Drabiny już idą w górę. {Biegnij|Biegnijcie} bronić flagi!']] }],
+    end: [['K', 'Flaga wciąż powiewa! Tego dnia nie zapomni nikt w królestwie.'], ['H', 'Jeńcy mówią, że Skorpena wysłała sługi do starych grobowców. Szukają tam broni.']] },
+  { t: 'Grobowce Mubii', open: [85],
+    king: [['K', 'Nie możemy jej na to pozwolić. {Rusz|Ruszcie} do Mubii, za rzekę Mil.'], ['K', 'Jaszczurki z portu Selinunte handlują z Mubią od wieków. {Zapytaj|Zapytajcie} ich sołtysa o drogę.']],
+    goals: [{ k: 'talk', at: 'selinunte', say: [['B', 'Te kolumny pamiętają czasy faraonów. A ostatnio znowu drżą!'], ['B', 'W Piramidzie obudził się Faraon, a w Mastabie Złoty Golem. Słuchają kogoś, kto syczy.'], ['B', 'Przez Castelvetrano i rzekę Mil {trafisz|traficie} prosto do Mubii. Powodzenia!']] },
+      { k: 'win', at: 'mubia' }, { k: 'win', at: 'mastaba' }, { k: 'win', at: 'piramida' }],
+    end: [['H', 'Faraon i Złoty Golem pokonani. Na ścianie Piramidy była mapa: kamienna świątynia stoi na szczycie góry w Egalii.'], ['M', 'Na północ od Skalnego Gniazda! Żaden zwiadowca stamtąd nie wrócił.']] },
+  { t: 'Skorpena', open: [65, 88, 89, 90],
+    king: [['K', 'A więc wiemy, gdzie jest Skorpena. To najtrudniejsza wyprawa ze wszystkich.'], ['K', 'Orły ze Skalnego Gniazda pokażą {ci|wam} podniebny szlak. {Porozmawiaj|Porozmawiajcie} z ich burmistrzem.'], ['W', '{Wróć|Wróćcie} cało! Upiekę jagodzianki.']],
+    goals: [{ k: 'talk', at: 'orlegniazdo', who: 'Burmistrz Orzeł', say: [['B', 'Skalne Gniazdo wita bohaterów, o których śpiewa całe królestwo.'], ['B', 'Do świątyni nie ma ścieżki. Damy {ci|wam} latawce. Nad Orlą Percią czuwa Zielony Smok.'], ['B', '{Oczyść|Oczyśćcie} Egalię, {przeleć|przelećcie} nad granią i {zakończ|zakończcie} to raz na zawsze!']] },
+      { k: 'win', at: 'egalia' }, { k: 'win', at: 'orlaperc' }, { k: 'win', at: 'swiatynia' }],
+    end: [['H', 'Skorpena pokonana! Potwory już nie mają komu służyć.'], ['K', 'Królestwo jest wolne! Marszałku, proszę zagrać na trąbach!'], ['M', 'Niech żyje #! Hip, hip…'], ['W', 'HURRA! Jagodzianki dla wszystkich!'],
+      ['K', '{Mianuję cię Obrońcą Królestwa|Mianuję was Obrońcami Królestwa}. Wszystkie drogi stoją przed {tobą|wami} otworem.']] }
+];
+var KING_LAST = ['Dzięki {tobie|wam} w królestwie panuje spokój. Wszystkie krainy są otwarte!', 'Sołtysi mają jeszcze niejedno zadanie, a Bóbr Benjamin puste stojaki w warsztacie.', 'Drzwi mojego zamku są dla {ciebie|was} zawsze otwarte.'];
+var VIOLA_SAY = ['Jak dorosnę, też pójdę na wyprawę!', 'Tatuś mówi, że Marszałek chrapie w zbroi.', 'Czy smoki lubią jagodzianki?', 'Mój pies potrafi salutować!'];
+
+function storyOver() { return !!story && story.ch >= CHAPTERS.length; }
+function goalKey(g) { return g.at === '@' ? story.v : g.at; }
+function storyGoal() { // co teraz trzeba zrobić; k 'king' = wrócić do króla, 'end' = opowieść skończona
+  if (!story) return null;
+  if (storyOver()) return { k: 'end' };
+  return story.ch >= 0 && CHAPTERS[story.ch].goals[story.g] || { k: 'king' };
+}
+function goalNo() { var g = storyGoal(); return !g || g.k === 'end' ? 0 : g.k === 'king' ? KING_AT : atOf(stageNo(goalKey(g))); } // miejsce na mapie, dokąd trzeba iść
+function goalText() {
+  var g = storyGoal(), n, S, B; if (!g) return '';
+  if (g.k === 'end') return 'Królestwo ocalone! Wszystkie krainy są otwarte';
+  if (g.k === 'king') return story.ch < 0 ? 'Przedstawcie się Królowi Raulowi Ojro' : 'Wróćcie do Króla Raula Ojro w Królewskim Zamku';
+  n = stageNo(goalKey(g)); S = STAGES[n]; B = STAGES[lastOf(n)].boss;
+  if (g.k === 'talk') return raided(n) ? 'Uratujcie najpierw: ' + S.L.name : (S.L.settle ? 'Porozmawiajcie z sołtysem: ' : 'Porozmawiajcie z burmistrzem: ') + S.L.name;
+  if (g.t) return g.t;
+  if (g.at === 'laki') return 'Ukończcie szkolenie na Królewskich Łąkach';
+  if (S.L.settle) return 'Uratujcie wioskę ' + S.L.name;
+  if (g.at === 'jeleniowo') return 'Uratujcie Jeleniowo przed bandytami';
+  if (g.at === 'bal') return 'Dopilnujcie balu w Złotym Zamku';
+  return B ? 'Pokonajcie bossa: ' + BOSS_NAMES[B] + ' (' + S.L.name + ')' : 'Oczyśćcie krainę ' + S.L.name;
+}
+function storyOpen(n) { // czy król otworzył już tę krainę albo lokację (n: miejsce na mapie)
+  var i, k, O; n = atOf(n);
+  if (!story || storyOver() || n === KING_AT) return true;
+  for (i = 0; i <= Math.max(0, story.ch); i++) for (O = CHAPTERS[i].open, k = 0; k < O.length; k++) if (O[k] === n || O[k] === rootOf(n) && !LATE[n]) return true;
+  return false;
+}
+function storyText(t) { // imiona, nazwa wioski i liczba graczy
+  var P = players.filter(function (p) { return !p.auto && !p.cpu; }), N = P.map(function (p) { return p.hero.short; });
+  t = t.replace(/\{([^|}]*)\|([^}]*)\}/g, function (m, a, b) { return P.length > 1 ? b : a; });
+  return t.replace(/#/g, N.length > 1 ? N.slice(0, -1).join(', ') + ' i ' + N[N.length - 1] : N[0] || 'nasz bohater').replace(/@/g, STAGES[stageNo(story && story.v || 'wioska')].L.name);
+}
+function saveProgress() { // opowieść i wolna wyprawa mają osobne zapisy
+  if (story) { SAVES.story = { ch: story.ch, g: story.g, v: story.v, done: done }; saveSetting('jeleniowo_fabula', JSON.stringify(SAVES.story)); }
+  else { SAVES.free = done; saveSetting('jeleniowo_done', JSON.stringify(done)); }
+}
+function loadStory(str) { // z localStorage; zepsuty zapis = nie ma opowieści
+  var o = null;
+  try { o = JSON.parse(str); } catch (e) {}
+  if (!o || typeof o !== 'object' || typeof o.ch !== 'number' || o.ch % 1 || o.ch < -1 || o.ch > CHAPTERS.length || typeof o.g !== 'number' || o.g % 1 || o.g < 0 || !stageNo(o.v)) return;
+  SAVES.story = { ch: o.ch, g: o.ch < 0 || o.ch >= CHAPTERS.length ? 0 : Math.min(o.g, CHAPTERS[o.ch].goals.length), v: o.v, done: cleanDone(o.done) };
+}
+function storySkip() { // spełnione cele (także wcześniej) odpadają; true = coś się zmieniło
+  var g, was = story.g;
+  while ((g = storyGoal()).k === 'win' && done[goalKey(g)] !== undefined) story.g++;
+  return story.g !== was;
+}
+function storyWin() { if (story && story.ch >= 0 && storySkip()) story.n = 1; } // po wygranej; goniec odezwie się na mapie
+// --- rozmowy: okno na dole ekranu, X pokazuje cały tekst, a potem następną kwestię. scene: { L: [[kto, tekst]], i, t, then: co po rozmowie, who, k: imię i gatunek burmistrza }
+var SCENE_CPS = 46;
+function startScene(L, then, who, k) { scene = { L: L.map(function (q) { return [q[0], storyText(q[1])]; }), i: 0, t: 0, then: then || '', who: who || '', k: k || 0 }; for (var i = 0; i < players.length; i++) { players[i].moving = false; players[i].charge = 0; players[i].askT = 0; } SND.select(); }
+function updateScene(dt, skip) {
+  var go = false, S = scene, then = S.then, had;
+  S.t += dt;
+  eachSource(function (s) { if (playerBySrc(s.id) && pressed(s, 'atk') && (skip || []).indexOf(s.id) < 0) go = true; });
+  if (!go || S.t < 0.15) return;
+  if (S.t * SCENE_CPS < S.L[S.i][1].length) { S.t = 99; return; }
+  if (S.i < S.L.length - 1) { S.i++; S.t = 0; SND.select(); return; }
+  scene = null;
+  for (var i = 0; i < players.length; i++) players[i].atkCd = Math.max(players[i].atkCd, 0.3);
+  if (!story || !then) return;
+  if (then === 'king') { // następny rozdział
+    story.ch++; story.g = 0; story.n = 0; storySkip(); saveProgress(); SND.clear();
+    if (storyOver()) showBanner('KRÓLESTWO OCALONE!', 'Koniec opowieści', 'Wszystkie krainy są już otwarte.');
+    else showBanner('ROZDZIAŁ ' + (story.ch + 1), CHAPTERS[story.ch].t, goalText());
+    banner.t = 4;
+  } else if (then === 'mayor') {
+    story.g++; had = storySkip(); saveProgress(); SND.clear();
+    if (had && storyGoal().k === 'king') startScene([['B', 'Zaraz… to już zrobione? Ale tempo! Dziękujemy!']], '', S.who, S.k);
+  }
+}
+function storyNews() { // goniec na mapie: nowe wieści po wygranej
+  if (!story || !story.n) return;
+  var g = storyGoal(); story.n = 0;
+  if (g.k === 'king') startScene([['G', 'Wspaniała robota! Król chce o wszystkim usłyszeć. {Wracaj|Wracajcie} do Sali Tronowej w Królewskim Zamku.']]);
+  else if (g.news) startScene(g.news);
+}
+function kingTalk() {
+  var g = storyGoal(), C = CHAPTERS[story.ch], N = CHAPTERS[story.ch + 1];
+  if (g.k === 'end') startScene([['K', pick(KING_LAST)]]);
+  else if (g.k !== 'king') startScene([['K', '{Pamiętaj|Pamiętajcie} o zadaniu!'], ['K', goalText() + '.']]);
+  else startScene((C ? C.end : []).concat(N ? N.king : []), 'king');
+}
+// --- sołtysi i burmistrzowie: w opowieści to oni mówią, kogo trzeba pokonać. W miastach burmistrz stoi przy rynku (M.mayor)
+function mayorGoal() { var g = storyGoal(); return g && g.k === 'talk' && atOf(landNo) === atOf(stageNo(goalKey(g))) ? g : null; }
+function mayorSpot() { return story && land.home && CITY.mayor || null; }
+function mayorName() { var i, j, G; for (i = 0; i < CHAPTERS.length; i++) for (G = CHAPTERS[i].goals, j = 0; j < G.length; j++) if (G[j].who && G[j].at === STAGES[landNo].key) return G[j].who; return 'Burmistrz'; }
+function nearMayor(p) { var m = mayorSpot(); return !!m && !p.shop && dist2(p.x, p.y, m.x, m.y) < 72 * 72; }
+function mayorTalk() {
+  var g = mayorGoal(), T = land.settle ? SETTLERS[land.settle] : null, who = T ? 'Sołtys, ' + land.name : mayorName(), k = T ? T.k || 0 : CITY.folk[0][0];
+  if (g) startScene(g.say, 'mayor', who, k);
+  else startScene([['B', 'Witam w naszym mieście! ' + (storyOver() ? 'Dla {ciebie|was} zawsze jest tu miejsce przy stole.' : 'Karczma, kuźnia i krawiec stoją otworem.')]], '', who, k);
+}
+(function () { // miejsce burmistrza w każdym mieście: blisko rynku, ale nie na niczym
+  STAGES.forEach(function (s, n) {
+    var M = s && s.L.map, O, k, x, y; if (!M || !s.L.home || n === HOME_NO || n === DAY_NO) return;
+    O = M.houses.concat(M.props);
+    for (k = 0; k < 60 && !M.mayor; k++) {
+      x = M.plaza.x + Math.cos(k * 0.7 + 0.4) * (95 + k * 3); y = M.plaza.y - 20 + Math.sin(k * 0.7 + 0.4) * (60 + k * 2);
+      if (!O.some(function (o) { return o.w ? Math.abs(o.x - x) < o.w / 2 + 34 && Math.abs(o.y - y) < o.h / 2 + 34 : dist2(o.x, o.y, x, y) < Math.pow((o.r || 14) + 40, 2); })) M.mayor = { x: x, y: y };
+    }
+    if (!M.mayor) M.mayor = { x: M.spawn.x + 90, y: M.spawn.y + 10 };
+  });
+})();
+// --- Sala Tronowa (kraina z quest 'throne'): król na tronie, Marszałek i Księżniczka Wioletka obok, drzwi na dole prowadzą na mapę
+var THRONE_FOLK = { king: [480, 190], marshal: [625, 222], viola: [345, 205] };
+function makeThrone() { return { t: 0, met: false }; }
+function throneNear(p) { var k, a, best = '', bd = 80 * 80, d; for (k in THRONE_FOLK) { a = THRONE_FOLK[k]; d = dist2(p.x, p.y, a[0], a[1] + 20); if (d < bd) { bd = d; best = k; } } return best; }
+function throneStep(q, dt) {
+  var i, p, k; q.t += dt;
+  if (story && story.ch < 0 && !q.met && q.t > 0.9) { q.met = true; for (i = 0; i < players.length; i++) players[i].face = -Math.PI / 2; kingTalk(); return; } // pierwsze spotkanie zaczyna Marszałek
+  for (i = 0; i < players.length; i++) {
+    p = players[i];
+    if (q.t > 1.2 && p.y > ARENA.y1 - p.r - 5 && Math.abs(p.x - W / 2) < 52) { SND.creak(); goToMap(KING_AT, true); return; }
+    k = throneNear(p); if (!k || !pressed(sources[p.src], 'atk')) continue;
+    p.face = Math.atan2(THRONE_FOLK[k][1] - p.y, THRONE_FOLK[k][0] - p.x);
+    if (!story) startScene([['K', 'Witam w moim zamku!']]);
+    else if (k === 'king') kingTalk();
+    else if (k === 'viola') startScene([['W', pick(VIOLA_SAY)]]);
+    else startScene([['M', storyGoal().k === 'king' ? 'Król czeka na relację. Proszę podejść do tronu!' : 'Rozkaz jest jasny. ' + goalText() + '!']]);
+    return;
+  }
+}
+QUESTS.throne = { make: makeThrone, step: throneStep, hands: function () { return true; }, clamp: function (o) { o.y = Math.max(o.y, 214); }, spot: function (p) { return [W / 2 + [-28, 28, -76, 76][p.slot], 452]; }, start: ['SALA TRONOWA', ''], end: function () { return ['', '', 0]; } };
+// --- menu na początku gry: state 'title' (kontynuacja, nowa gra, wolna wyprawa) i 'pick' (wybór bohatera)
+var PICK_COLS = 5;
+function openTitle() {
+  if (state === 'pick' || state === 'title') menu = null; else saveProgress();
+  story = null; done = {}; raids = []; goHome();
+  menu = { opts: [], sel: 0, ask: false, info: '', picks: [], t: 0 };
+  if (SAVES.story) { menu.opts.push('cont'); menu.info = SAVES.story.ch >= CHAPTERS.length ? 'opowieść ukończona' : SAVES.story.ch < 0 ? 'przed pierwszym spotkaniem z królem' : 'Rozdział ' + (SAVES.story.ch + 1) + ': ' + CHAPTERS[SAVES.story.ch].t; }
+  menu.opts.push('new');
+  for (var k in SAVES.free) { menu.opts.push('free'); break; } // dawny zapis: wszystkie krainy otwarte
+  state = 'title';
+}
+function menuDir(s) { // ruch gałki albo krzyżaka o jeden krok: [w bok, w pionie]
+  var x = s.mx > 0.5 ? 1 : s.mx < -0.5 ? -1 : 0, y = s.my > 0.5 ? 1 : s.my < -0.5 ? -1 : 0, o = [x !== s.heldX ? x : 0, y !== s.heldY ? y : 0];
+  s.heldX = x; s.heldY = y; return o;
+}
+function updateTitle(dt) {
+  FX.tick(dt); updateFolk(dt);
+  eachSource(function (s) {
+    if (state !== 'title') return;
+    var d = menuDir(s), M = menu, n = M.opts.length;
+    if (d[1] && !M.ask) { M.sel = (M.sel + d[1] + n) % n; SND.select(); }
+    if (M.ask && pressed(s, 'dash')) { M.ask = false; SND.select(); return; }
+    if (!pressed(s, 'atk')) return;
+    var o = M.opts[M.sel];
+    if (o === 'new') {
+      if (SAVES.story && !M.ask) { M.ask = true; SND.select(); return; } // druga opowieść zastąpi pierwszą
+      M.ask = false; M.picks = []; M.t = 0; state = 'pick'; addPick(s); SND.join();
+    } else resumeGame(o === 'cont', s);
+  });
+}
+function resumeGame(tale, s) {
+  var S = SAVES.story, k; menu = null; done = {}; story = null;
+  if (tale) story = { ch: S.ch, g: S.g, v: S.v, n: 0 };
+  for (k in (tale ? S.done : SAVES.free)) done[k] = (tale ? S.done : SAVES.free)[k];
+  if (story && story.ch >= 0) storySkip();
+  goHome(); joinHome(s); SND.join();
+}
+function pickTaken(h, me) { return menu.picks.some(function (q) { return q !== me && q.ok && q.h === h; }); }
+function addPick(s) {
+  if (menu.picks.length >= 4) return;
+  var h = (menu.picks.length * 1) % HEROES.length; while (pickTaken(h)) h = (h + 1) % HEROES.length;
+  menu.picks.push({ src: s.id, h: h, ok: false }); s.heldX = s.heldY = 0;
+}
+function updatePick(dt) {
+  FX.tick(dt); var P = menu.picks, N = HEROES.length, i, s;
+  for (i = P.length - 1; i >= 0; i--) { s = sources[P[i].src]; if (!s || !s.connected) P.splice(i, 1); }
+  eachSource(function (q) {
+    if (state !== 'pick') return;
+    var me = null, d, x, y; P.forEach(function (o) { if (o.src === q.id) me = o; });
+    if (!me) { if (pressed(q, 'atk')) { addPick(q); SND.join(); } return; }
+    d = menuDir(q);
+    if (!me.ok && (d[0] || d[1])) { x = (me.h % PICK_COLS + d[0] + PICK_COLS) % PICK_COLS; y = Math.floor(me.h / PICK_COLS) + d[1]; i = Math.ceil(N / PICK_COLS); me.h = Math.min(N - 1, (y + i) % i * PICK_COLS + x); SND.select(); }
+    if (pressed(q, 'atk') && !me.ok) { if (pickTaken(me.h, me)) SND.block(); else { me.ok = true; SND.join(); } }
+    else if (pressed(q, 'dash')) { if (me.ok) me.ok = false; else { P.splice(P.indexOf(me), 1); if (!P.length) openTitle(); } SND.select(); }
+  });
+  if (state !== 'pick') return;
+  if (!P.length) { openTitle(); return; }
+  menu.t = P.every(function (o) { return o.ok; }) ? menu.t + dt : 0;
+  if (menu.t > 1.1) beginStory(P);
+}
+function beginStory(P) { // nowa gra: czysty zapis i prosto do Sali Tronowej
+  var i, q; menu = null; done = {}; raids = []; players = []; folk = []; restoreDiff();
+  story = { ch: -1, g: 0, v: pick(['wioska', 'chomiczowka']), n: 0 };
+  state = 'play'; waveState = 'travel'; // jeszcze bez krainy: nowi gracze nie dokładają wrogów
+  for (i = 0; i < P.length; i++) { q = { src: P[i].src, slot: i }; gearBook[gearKey(q)] = { h: P[i].h, w: -1, s: -1, f: -1, c: i }; q = addPlayer(P[i].src); if (q) saveGear(q); }
+  saveProgress(); enterStage(TRON_NO); beginStage();
+}
+
+var CONST_ROOTS = [THRONEROOM_LAND, FLY_VALE_LAND, FLY_RIDGE_LAND, FLY_CLOUD_LAND, ORLA_LAND, TEMPLE_PATH_LAND, TEMPLE_GATE_LAND, TEMPLE_HALL_LAND, TEMPLE_LAND, MUBIA_LAND, PYRAMID_GATE_LAND, PYRAMID_LAND, STONES_LAND, GORGE_LAND, MASTABA_GATE_LAND,
   ARENA, COLORS, HEROES, ETYPES, BOSS_NAMES, DIFF, GULL_OF, INSECT_OF, LANDS, ROAD_LAND, NIGHT_LANDS, FIRE_LANDS, REDWALL_LAND, REDYARD_LAND, REDKEEP_LAND, THRONE_LAND, WEBWOOD_LAND, JAGODKOWO_LAND, TUNNEL_LAND, CELLAR_LAND, STAIRS_LAND, WEB_LAND, PIKE_LAND,
   MAJORKA_LAND, PICAFORT_LAND, SELINUNTE_LAND, JELENIOWO_LAND, JELENIOWO, STARSEA_LAND, MOLEHILL_LAND, GRABNO_LAND, HAMSTER_LAND, RABBIT_LAND, MICE_LAND, VIL_OBS, BATTLE_LAND, VILLAGE_LAND, RUINCASTLE_LAND, RUINS_LAND, CASTLE_LAND, TERRAIN_SLOW,
   NORTH_LAND, SUN_LAND, MRUCZKI_LAND, BORSUKOWO_LAND, GULLROCK_LAND, BIALA_LAND, BIALA, SWINIARY_LAND, SZPAKOWO_LAND, LESNOWO_LAND, ZLOTKOWO_LAND, KURHAN_LAND, CEMETERY_LAND, CRYPT_LAND, EGALIA_LAND, EYRIE_LAND, DEERWOOD_LAND, DUKE_LAND, KRET_LAND, CEZAREA_LAND, CEZAREA, GOLC_LAND, GOLCOWKA, DESERT_OF, DESERT_LAND, OASIS_LAND, CANYON_LAND, CAVE_LAND, TOWN_LAND, TOWN, HOME_LAND, HOME, SANDS_LAND, FOXTOWN_LAND, BARBAR_LAND, MOLETOWN_LAND, KUMAKI_LAND, ROJ_LAND, SHROOM_LAND, WITCH_LAND, BIRCH_LAND, BERRYWOOD_LAND, SAVANNA_LAND, CHASE_LAND, UNDER_LAND,

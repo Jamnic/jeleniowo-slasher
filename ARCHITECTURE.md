@@ -13,7 +13,7 @@ Zasady gry i sterowanie są w `README.md`; tutaj jest opisane, **jak to jest zbu
   - **Bez bibliotek, bez plików graficznych i dźwiękowych**: wszystko jest rysowane kodem na Canvas 2D,
     a dźwięki i muzyka są generowane przez WebAudio.
   - **Reset karty graficznej**: przeglądarka czyści wtedy wszystkie płótna. `repaintAll` (po zdarzeniu `contextrestored`) maluje od nowa tło i kasuje gotowe obrazki. Nowy obrazek malowany raz dopisz do tej funkcji; pilnuje tego test.
-  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=66`, także dla `logika.js`; ten sam numer przy `config.js` w `index.html` i `pad.html`).
+  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=67`, także dla `logika.js`; ten sam numer przy `config.js` w `index.html` i `pad.html`).
 
 ## Pliki
 
@@ -26,6 +26,7 @@ Zasady gry i sterowanie są w `README.md`; tutaj jest opisane, **jak to jest zbu
 | `logika.js`                | logika gry bez przeglądarki (~2400 linii, zmienne globalne): bohaterowie, wrogowie, fale, krainy, zderzenia, sterowanie w `sources` |
 | `game.js`                  | przeglądarka (~4700 linii, jedna funkcja IIFE): rysowanie, dźwięk, muzyka, pady/klawiatura/dotyk, sieć, pętla gry |
 | `testy/logika.js`          | `node testy/logika.js`: logika w pustym środowisku Node, bot przechodzi wszystkie krainy z mapy, sprawdza dźwięki i brak odwołań do przeglądarki |
+| `testy/fabula.js`          | `node testy/fabula.js` (kilka sekund): cała opowieść od menu do finału, prawdziwymi przyciskami; walki pomija, każdy cel musi być osiągalny otwartymi drogami |
 | `serwer.js`, `uruchom.bat` | wersja na komputer: serwer Node (tylko wbudowane moduły) na porcie 8080, bez cache, wypisuje adresy w sieci domowej, otwiera przeglądarkę; WebSocket `/ws` łączy grę z padami (też pokoje z kodem, jak przekaźnik) |
 | `pad.html`                 | strona pada dla telefonu / drugiego komputera (dotyk, klawiatura, pad; bez obrazu)  |
 | `README.md`                | instrukcja dla graczy: sterowanie, postacie, wrogowie, krainy                      |
@@ -119,7 +120,7 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
      `net<cid>` (z zatrzaskiem krótkich stuknięć). `netTick` co 0,3 s wysyła padom ich bohatera i życie (`info` → `me`).
      Bez serwera (GitHub Pages) ta część nic nie robi.
    - Sztuczka z `history.pushState`, żeby Kółko nie działało w przeglądarce PS4 jak „wstecz”.
-7. **Stan gry**: `state` przyjmuje wartości `lobby | test | play | pause | gameover`. `lobby` to Podgrodzie (dawniej Jeleniowo): kraina 0 (`HOME_LAND`, układ w `HOME`),
+7. **Stan gry**: `state` przyjmuje wartości `title | pick | lobby | test | play | pause | gameover` (`title` i `pick`: menu i wybór bohatera, ustawia je `openTitle` przy starcie `game.js`; sama logika zaczyna w `lobby`). `lobby` to Podgrodzie (dawniej Jeleniowo): kraina 0 (`HOME_LAND`, układ w `HOME`),
    do której wchodzi się przez `goHome()`; `land.home` rozpoznaje ją także w pauzie. `autoPlayer` stawia bohatera (`p.auto`), którego przejmuje pierwsze
    źródło (`joinHome`). Budynki: `HOME.shops`, `p.shop` = pokój, w którym jest gracz. Wnętrza (`roomOf`, `updateRoom`, `nearItem`, `takeItem`) leżą na planszy
    dokładnie tam, gdzie stoi budynek (wymiary: `ROOM_DIM`, ściany: `ROOM_WALL`, `ROOM_SIDE`, `ROOM_FRONT`, przejście: `ROOM_DOOR`). Dla reszty świata budynek to jedna przeszkoda `townhouse` z polem `shop`; przez próg przechodzi się
@@ -387,6 +388,10 @@ Starsze skrypty pomocnicze leżały w folderze tymczasowym sesji, poza repozytor
     **Mubia** (85) z Piramidą (86, `updatePharaoh`) i Mastabą (87, `updateGoldGolem`): kraina `tomb` w `buildWaveBase`, `updateIrbis` (podmuch i `hasteT`). Nagrody w `CHIEFS` z `free: true` nie potrzebują sołtysa. Skalne Gniazdo (65, `EYRIE_NO`) to miasto, a oblężenie (88, `SIEGE_NO`) jest tylko najazdem. Rzeka **Mil**: `MIL`, `milX(y)`, brzegi `MIL_WEST` / `MIL_EAST`, delta `inDelta`. Szlaki morskie zaczynają się na pomostach (`PIERS`, `seaLink`); wioska z `port` ma brzeg `shore`, pomosty `piers` i wyjścia `sea: true`.
     **Bezczynność**: `updateIdle` liczy `p.idleT`; po `IDLE_MAX` sekundach bez wejścia gracz odchodzi (`dropPlayer`), a ostatni na wyprawie dostaje pauzę. Pomija `auto`, `cpu` i leżących. Ostrzeżenie: `renderIdle`.
     **Morze Gwiazd** (81) i Majorka (79) z portem Can Picafort (80): `southShore(x)` to brzeg na południu, `isIsle` obrys wyspy. Szlaki wygina `ROAD_BOW`; test pilnuje, żeby nie szły po lądzie. Wioska z `port: true` w `VILLAGE_DEF` dostaje zatokę (`paintHarbor`, przeszkoda `harbor`, której nikt nie rysuje osobno). Dżinn: `updateDjinn`, `drawDjinn`, `hazards` `geyser` i `flame`.
+
+- **v0.9**: opowieść. Sekcja „Opowieść” w `logika.js`: `CHAPTERS` (co się otwiera, kwestie króla, cele, relacja), `story` = `{ch, g, v, n}` albo `null` (wolna wyprawa), `scene` = trwająca rozmowa (zatrzymuje grę w `updatePlay` i `updateLobby`), `menu` = stan `title`/`pick`; wszystkie trzy są w `SYNC_VARS`.
+  Zapis: `jeleniowo_fabula` z własnym `done`, a wolna wyprawa zostaje w `jeleniowo_done`; zapisuje je tylko `saveProgress`. `storyOpen(n)` zamyka krainy także przy `DEBUG`: pytają o nią `mapNeighbor`, `updateMap`, najazdy i rysowanie mapy (`mapFog`, `goalMark`). W opowieści `townMissing` nie działa, a `gateOf` pilnuje tylko bossów.
+  Sala Tronowa to miejsce 91 (`tron`, quest `throne`), wchodzi się tam przez `missionAt(20)`. Burmistrzowie: `CITY.mayor` w każdym mieście (wyliczany), tylko w opowieści; w wioskach mówi sołtys. Nowy rozdział = wpis w `CHAPTERS`, potem `node testy/fabula.js`.
 
 ## Znane problemy i plany
 

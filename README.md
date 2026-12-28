@@ -2,9 +2,44 @@
 
 Hack'n'slash dla 1–4 graczy na jednym ekranie, sterowany padami (PlayStation i Xbox 360 / One / Series), klawiaturą albo telefonem. Działa w przeglądarce (także na PS4).
 
-## Podgrodzie: tu zaczyna się gra (od wersji 0.5)
+## Opowieść (od wersji 0.9)
 
-Po otwarciu strony od razu stoisz w swoim **Podgrodziu**. Pierwszy ruch padem, klawiaturą albo telefonem przejmuje bohatera;
+Po otwarciu strony widać menu:
+
+- **Kontynuacja**: ciąg dalszy zapisanej opowieści, drużyna stoi w Podgrodziu.
+- **Nowa gra**: każdy gracz wybiera jednego z 20 bohaterów i opowieść zaczyna się w **Sali Tronowej Króla Raula Ojro**. Jeśli jest już zapisana opowieść, gra pyta, czy ją zastąpić.
+- **Wolna wyprawa**: gra bez fabuły, ze wszystkimi krainami. Pojawia się, gdy w przeglądarce są postępy ze starszej wersji; nowa gra ich nie rusza.
+
+Do menu wraca się z pauzy w mieście (kółko / B / K).
+
+Marszałek Nosorożec przedstawia bohaterów królowi, a król wysyła ich na szkolenie. Otwarte są tylko Królewskie Łąki, reszta mapy jest zasłonięta i zamknięta na kłódki.
+Po każdym rozdziale wraca się do Sali Tronowej (Królewski Zamek na mapie). Król słucha relacji i otwiera następne krainy. Tam najpierw trzeba zgłosić się do **sołtysa** w wiosce albo do **burmistrza** w mieście, a on mówi, którego bossa pokonać.
+Co teraz zrobić, mówi pasek na górze mapy, a miejsce pokazuje złoty wykrzyknik. Rozmowę przewija się atakiem (X / A / J).
+Od Czerwonego Zamku co jakiś czas pojawia się znak węża. Po ostatnim rozdziale wszystkie krainy zostają otwarte.
+
+| Rozdział | Tytuł | Cele |
+|---|---|---|
+| 1 | Szkolenie na Królewskich Łąkach | Królewskie Łąki |
+| 2 | Wioska w potrzebie | Króliczówka albo Chomiczówka, Jeleniowo |
+| 3 | Czerwony Zamek | rozmowa: Szpakowo, Hienowy Las, Czerwony Zamek |
+| 4 | Jad na bagnach | rozmowa: Kumaki, Żabie Bagna, Czarne Moczary, Ruiny Bazyliszka |
+| 5 | Bal Księżniczki Wioletki | rozmowa: Złotkowo, Złota Dolina, Złoty Zamek |
+| 6 | Wiwerna nad sawanną | rozmowa: Mruczki, Sawanny Burz, Pościg |
+| 7 | Kości w kurhanach | rozmowa: Chomiczówka, Dolina Kurhanów, Cmentarzysko, Krypta Smoka |
+| 8 | Za Orlą Przełęczą | rozmowa: Lisia Huta, Słoneczne Wybrzeże, Ruiny Zamku |
+| 9 | Wiatr od morza | rozmowa: Kretowisko, Kretonia, Krecie Wybrzeże |
+| 10 | Sieć w Jagódkowym Lesie | rozmowa: Jagódkowo, Jagódkowy Las, Pajęcza Sieć |
+| 11 | Zima, która nie mija | rozmowa: Wioska Barbarzyńców, Kraina Północy, Lodowe Kolce |
+| 12 | Golem spod Uldaharu | rozmowa: Borsukowo-Zdrój, Stary Las, Podziemia Uldahar |
+| 13 | Skarb pustyni | rozmowa: Castelvetrano, Czerwone Piaski, Oaza, Jaskinia Skarbów |
+| 14 | Potwór z głębin | Port w Cezarei, rozmowa: Cezarea, Morze Księżycowe, Głębina |
+| 15 | Oblężenie Królewskiego Zamku | Zarzecze, Królewski Zamek |
+| 16 | Grobowce Mubii | rozmowa: Selinunte, Mubia, Mastaba, Piramida |
+| 17 | Skorpena | rozmowa: Skalne Gniazdo, Egalia, Orla Perć, Kamienna Świątynia |
+
+## Podgrodzie
+
+Po wybraniu Kontynuacji albo Wolnej wyprawy stoisz w swoim **Podgrodziu**. Pierwszy ruch padem, klawiaturą albo telefonem przejmuje bohatera;
 kolejni gracze naciskają atak (X / A / J, na strzałkach num. 1). Po mieście się chodzi, a do budynku wchodzi się, po prostu idąc w drzwi (bez żadnego przycisku).
 Budynek stoi na ulicy w prawdziwej wielkości: gdy ktoś wejdzie, dach znika i widać ciasne wnętrze, a dookoła dalej toczy się życie miasta.
 W środku podejdź do bohatera, broni albo stroju i naciśnij atak. Wychodzi się przejściem na dole, prosto na ulicę. OPTIONS / Enter włącza pauzę, tak samo jak na ulicy.
@@ -24,6 +59,10 @@ Kto przez **minutę** nic nie naciśnie, sam odchodzi z gry (dziesięć sekund w
 
 Po ulicach chodzą mieszkańcy: owce, kangury, jaszczurki, krety, żółwie, ich dzieci i wiewiórki. Mówią, co im leży na sercu,
 i witają bohaterów po imieniu.
+
+## Regeneracja zdrowia
+
+Ranny bohater bardzo powoli zdrowieje: po każdych 40 sekundach bez obrażeń wraca mu jedno serce. Trafienie zaczyna odliczanie od nowa. Powalonego dalej musi podnieść kolega, a na arenie (bohater przeciw bohaterowi) regeneracji nie ma.
 
 ## Doświadczenie
 
