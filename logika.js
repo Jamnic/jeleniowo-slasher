@@ -450,7 +450,7 @@ function healTarget(p) { // najbliższa ranna postać: bohater, żołnierz albo 
   if (king) L.push(king);
   for (var i = 0; i < L.length; i++) {
     var q = L[i], d = dist2(p.x, p.y, q.x, q.y);
-    if (q === p || q.auto || (!q.down && q.hp >= q.maxhp) || d > bd || (q.king && q.down)) continue;
+    if (q === p || q.auto || duelOn() && (q.down || duelTeam(q) !== duelTeam(p)) || (!q.down && q.hp >= q.maxhp) || d > bd || (q.king && q.down)) continue;
     bd = d; best = q;
   }
   return best || (p.hp < p.maxhp ? p : null);
@@ -485,7 +485,7 @@ function castB(p) { // trójkąt
 function updateSpells(dt) {
   var i, j, s, e;
   for (i = spells.length - 1; i >= 0; i--) {
-    s = spells[i]; s.t -= dt;
+    s = spells[i]; s.t -= dt; if (duelOn()) duelAs(s.p);
     if (s.kind === 'flames' || s.kind === 'stones') { s.x = s.p.x; s.y = s.p.y; }
     if (s.kind === 'tornado') {
       s.x = clamp(s.x + Math.cos(s.a) * 75 * dt, ARENA.x0 + 20, ARENA.x1 - 20); s.y = clamp(s.y + Math.sin(s.a) * 75 * dt, ARENA.y0 + 20, ARENA.y1 - 20);
@@ -495,6 +495,7 @@ function updateSpells(dt) {
     }
     if (s.t <= 0) spells.splice(i, 1);
   }
+  if (duelOn()) duelAs(null);
   for (i = obstacles.length - 1; i >= 0; i--) if (obstacles[i].kind === 'spellwall') { obstacles[i].life -= dt; if (obstacles[i].life <= 0) { burst(obstacles[i].x, obstacles[i].y, 16, '#b07a42', 120, 4); obstacles.splice(i, 1); } }
 }
 function boomShot(hs) { // wielka kula ognia wybucha
@@ -651,7 +652,7 @@ function startGame() { // z bramy miasta: drużyna staje na mapie wyprawy przy t
 function goToMap(n, center) { // center: na środku krainy, przy zabudowaniach
   restoreDiff();
   if (STAGES[n].at) n = STAGES[n].at; // Port w Cezarei leży w samym mieście
-  if (STAGES[n].talk) { if (n === FAIR_NO) backToMarshal(); else backToTavern(); return; }
+  if (STAGES[n].talk) { if (n === KITCHEN_NO) backToTavern(); else backToHost(HOSTS.filter(function (k) { return hostNo(k) === n; })[0]); return; }
   if (STAGES[n].off) n = HOME_NO;
   waveState = 'travel'; travelT = 0; travelBuilt = false; travelHold = 0; travelWalk = false;
   if (STAGES[n].wide) { if (travelLand() !== n) { var ws = wideSpot(n); travelFrom = ws[0]; travelSel = ws[1]; travelPos = ws[2]; } }
@@ -1476,7 +1477,7 @@ function shakeFruit(t) { // owoc spada z drzewa i leczy jak serce
 }
 function updateHeroShots(dt) {
   for (var i = heroShots.length - 1; i >= 0; i--) {
-    var hs = heroShots[i], j;
+    var hs = heroShots[i], j; if (duelOn()) duelAs(hs.p);
     var hw = windSlow(hs.vx, hs.vy, WIND_SHOT);
     hs.x += hs.vx * dt * hw; hs.y += hs.vy * dt * hw; hs.life -= dt; hs.rot += dt * 22;
     if (hs.back) { // topór wraca do właściciela i po drodze trafia jeszcze raz
@@ -1515,6 +1516,7 @@ function updateHeroShots(dt) {
     if (gone && hs.boom) boomShot(hs);
     if (gone) heroShots.splice(i, 1);
   }
+  if (duelOn()) duelAs(null);
 }
 
 function clampToArena(o) {
@@ -1593,6 +1595,7 @@ function playerHits(p) {
 }
 
 function damageEnemy(e, dmg, fx, fy, kb, p) {
+  if (e.duel) { duelHurt(e.duel, dmg, fx, fy, kb, p); return; } // na arenie wrogiem jest inny bohater
   // wąż w złotej zbroi zasłania się tarczą przed ciosami z przodu (ale nie w trakcie własnego cięcia)
   if (SHIELDED[e.type] && e.mode !== 'strike' && p && Math.abs(angDiff(Math.atan2(fy - e.y, fx - e.x), e.face)) < 1.1 && Math.random() < SHIELDED[e.type]) {
     var ba = Math.atan2(e.y - fy, e.x - fx);
@@ -3004,6 +3007,7 @@ var HOME = {
   for (i = 0; i < H0.length; i++) { h = H0[i]; HOME.houses.push({ kind: 'townhouse', x: (h[0] + h[2]) / 2, y: (h[1] + h[3]) / 2, w: h[2] - h[0], h: h[3] - h[1], v: (i * 0.618 + 0.2) % 1 }); }
   for (i = 0; i < T0.length; i++) HOME.props.push({ kind: 'tree', x: T0[i][0], y: T0[i][1], r: 13, v: (i * 0.37) % 1 });
   HOME.marshal = { kind: 'marshal', x: HOME.plaza.x + 215, y: HOME.plaza.y - 14, r: 15 }; HOME.props.push(HOME.marshal); // Marszałek Nosorożec zaprasza na turniej
+  HOME.lion = { kind: 'lion', x: HOME.plaza.x - 215, y: HOME.plaza.y - 14, r: 15 }; HOME.bull = { kind: 'bull', x: HOME.plaza.x + 120, y: HOME.plaza.y + 190, r: 15 }; HOME.props.push(HOME.lion, HOME.bull); // Lew prowadzi arenę, Byk szranki
   HOME.props.push({ kind: 'fountain', x: HOME.plaza.x, y: HOME.plaza.y, r: 36 },
     { kind: 'pond', x: HOME.pond.x, y: HOME.pond.y, w: 200, h: 78 });
 })();
@@ -4978,19 +4982,27 @@ function talkKeeper(p) { // pierwszy X: szop prosi o pomoc w kuchni, drugi: cał
   if (!(p.askT > 0)) { p.askT = 9; p.face = -Math.PI / 2; SND.select(); return; }
   leaveHomeFor(KITCHEN_NO);
 }
-function nearMarshal(p) { return CITY === HOME && !p.shop && dist2(p.x, p.y, HOME.marshal.x, HOME.marshal.y) < 74 * 74; }
-function talkMarshal(p) { // tak samo: pierwszy X to rozmowa, drugi zaczyna turniej
-  if (!(p.askT > 0)) { p.askT = 9; p.face = Math.atan2(HOME.marshal.y - p.y, HOME.marshal.x - p.x); SND.select(); return; }
-  leaveHomeFor(FAIR_NO);
+// Kto na rynku w Podgrodziu zaprasza na zabawy: Marszałek na turniej, Lew na arenę, Byk w szranki
+var HOSTS = ['marshal', 'lion', 'bull'];
+function hostNo(k) { return k === 'lion' ? DUEL_NO : k === 'bull' ? JOUST_NO : FAIR_NO; }
+function nearHost(p) { // przy kim stoi bohater ('' = przy nikim)
+  if (CITY === HOME && !p.shop) for (var i = 0; i < HOSTS.length; i++) if (dist2(p.x, p.y, HOME[HOSTS[i]].x, HOME[HOSTS[i]].y) < 74 * 74) return HOSTS[i];
+  return '';
+}
+function nearMarshal(p) { return nearHost(p) === 'marshal'; }
+function talkHost(p, k) { // tak samo: pierwszy X to rozmowa, drugi zaczyna zabawę
+  if (!(p.askT > 0)) { p.askT = 9; p.face = Math.atan2(HOME[k].y - p.y, HOME[k].x - p.x); SND.select(); return; }
+  leaveHomeFor(hostNo(k));
 }
 function leaveHomeFor(n) { // cała drużyna idzie prosto z miasta na przygodę
   for (var i = players.length - 1; i >= 0; i--) { if (players[i].auto) players.splice(i, 1); else { players[i].shop = ''; players[i].askT = 0; } }
   folk = []; gateT = 0; state = 'play'; SND.wave();
   enterStage(n); beginStage();
 }
-function backToMarshal() { // po turnieju drużyna stoi znowu na rynku, przy Marszałku
+function backToHost(k) { // po zabawie drużyna stoi znowu na rynku, przy tym, kto na nią zaprosił
+  var M = HOME[k];
   goHome(); wave = HOME_NO;
-  for (var j = 0; j < players.length; j++) if (!players[j].auto) { var p = players[j]; p.x = HOME.marshal.x + (p.slot - 1.5) * 26; p.y = HOME.marshal.y + 50; p.face = -Math.PI / 2; p.atkCd = 0.4; pushOut(p); }
+  for (var j = 0; j < players.length; j++) if (!players[j].auto) { var p = players[j]; p.x = M.x + (p.slot - 1.5) * 26; p.y = M.y + 50; p.face = -Math.PI / 2; p.atkCd = 0.4; pushOut(p); }
 }
 function backToTavern() { // po gotowaniu drużyna stoi znowu w karczmie
   goHome(); wave = HOME_NO;
@@ -5078,9 +5090,10 @@ function updateLobby(dt) {
     if (p.shop) { updateRoom(p, dt); if (state !== 'lobby') return; continue; }
     s = sources[p.src]; r = shopNear(p);
     if (r >= 0 && s && s.my < -0.5 && p.y < CITY.shops[r].y + p.r + 4 && Math.abs(p.x - CITY.shops[r].x) < 26) { enterShop(p, r); continue; } // idzie w drzwi
-    p.askT = nearMarshal(p) ? Math.max(0, (p.askT || 0) - dt) : 0;
-    if (s && nearMarshal(p)) { // przy Marszałku X to rozmowa, a nie cios
-      if (pressed(s, 'atk')) { talkMarshal(p); if (state !== 'lobby') return; }
+    var host = nearHost(p);
+    p.askT = host ? Math.max(0, (p.askT || 0) - dt) : 0;
+    if (s && host) { // przy Marszałku, Lwie i Byku X to rozmowa, a nie cios
+      if (pressed(s, 'atk')) { talkHost(p, host); if (state !== 'lobby') return; }
       p.atkCd = Math.max(p.atkCd, 0.15);
     }
     updatePlayer(p, dt);
@@ -5255,7 +5268,8 @@ function updatePlay(dt) {
   }
 
   if (visiting() && waveState === 'fight') talkChiefs(dt);
-  for (i = 0; i < players.length; i++) updatePlayer(players[i], dt);
+  for (i = 0; i < players.length; i++) { if (duelOn()) duelAs(players[i]); updatePlayer(players[i], dt); }
+  if (duelOn()) duelAs(null);
   if (cart) updateCart(dt);
   if (chase) updateChase(dt);
   if (storm) updateStorm(dt);
@@ -5276,7 +5290,7 @@ function updatePlay(dt) {
   // Podnoszenie powalonych kolegów
   for (i = 0; i < players.length; i++) {
     var p = players[i];
-    if (!p.down) continue;
+    if (!p.down || duelOn()) continue; // na arenie powalony czeka na następną rundę
     var helper = null;
     for (j = 0; j < players.length; j++) {
       var q = players[j];
@@ -5503,7 +5517,7 @@ function updatePlay(dt) {
   }
 
   // Koniec gry, gdy wszyscy leżą
-  var allDown = players.length > 0;
+  var allDown = players.length > 0 && !duelOn();
   for (i = 0; i < players.length; i++) if (!players[i].down) allDown = false;
   if (allDown) {
     state = 'gameover'; overTimer = 0;
@@ -6047,7 +6061,185 @@ function eggNav(e) { // część potworów idzie do jaja leżącego na ziemi alb
   return goTo(e, q.x, q.y, 10);
 }
 
+// --- 7. Miejska arena: walka między bohaterami. Najpierw okno drużyn, potem rundy: wygrywa drużyna, która ostatnia stoi na nogach.
+// quest.pick[slot]: kolumna w oknie wyboru (2 = środek, czyli jeszcze bez drużyny); DUEL_TEAM: kolumna → numer drużyny
+var DUEL_TEAMS = [{ name: 'CZERWONI', col: '#ff5a4a', dark: '#7a1610' }, { name: 'NIEBIESCY', col: '#4aa2ff', dark: '#123e7a' }, { name: 'ŻÓŁCI', col: '#ffd23a', dark: '#7a5a08' }, { name: 'ZIELONI', col: '#5ad86a', dark: '#145a20' }];
+var DUEL_TEAM = [0, 1, -1, 2, 3], DUEL_WINS = 3, DUEL_TIME = 75;
+var DUEL_SPOTS = [[120, 300, 0], [840, 300, Math.PI], [480, 140, Math.PI / 2], [480, 480, -Math.PI / 2]]; // gdzie zaczyna która drużyna
+var DUEL_PILLARS = [[300, 200], [660, 200], [300, 400], [660, 400]];
+function makeDuel() { return { ph: 'pick', t: 0, pick: [2, 2, 2, 2], ready: [false, false, false, false], held: [0, 0, 0, 0], wins: [0, 0, 0, 0], ko: [0, 0, 0, 0], round: 0, last: -1, msg: '' }; }
+function duelTeam(p) { return DUEL_TEAM[quest.pick[p.slot]]; }
+function duelOn() { return !!quest && quest.kind === 'duel'; }
+function duelTeams(up) { // numery drużyn, które biorą udział (up: które mają kogoś na nogach)
+  var out = [], i, t; for (i = 0; i < players.length; i++) { t = duelTeam(players[i]); if (t >= 0 && !(up && players[i].down) && out.indexOf(t) < 0) out.push(t); } return out;
+}
+function duelSpot(p) { var t = duelTeam(p), n = 0, i, S; if (t < 0) return [120 + p.slot * 240, 300]; for (i = 0; i < players.length; i++) if (players[i].slot < p.slot && duelTeam(players[i]) === t) n++; S = DUEL_SPOTS[t]; n = [0, 72, -72, 130][n]; return t < 2 ? [S[0], S[1] + n] : [S[0] + n, S[1]]; }
+function duelRound(q) {
+  var i, p, s; q.ph = 'ready'; q.t = 3; q.round++; heroShots = []; spells = []; pickups = []; duelBodies = {};
+  for (i = obstacles.length - 1; i >= 0; i--) if (obstacles[i].kind === 'spellwall') obstacles.splice(i, 1);
+  for (i = 0; i < players.length; i++) { p = players[i]; s = p.score; resetPlayer(p); p.score = s; if (duelTeam(p) < 0) p.down = true; else p.face = DUEL_SPOTS[duelTeam(p)][2]; } // kto nie wybrał drużyny, ten kibicuje
+}
+function duelStep(q, dt) {
+  var i, p, T, n, best, bt, tie; if (!questOn()) return;
+  q.t -= dt;
+  if (q.ph === 'pick') {
+    n = 0; q.msg = '';
+    for (i = 0; i < players.length; i++) { p = players[i]; if (!sources[p.src] || !sources[p.src].connected) { q.pick[p.slot] = 2; q.ready[p.slot] = false; } else if (!q.ready[p.slot]) n++; }
+    T = duelTeams();
+    if (players.length < 2) q.msg = 'Czekamy na rywala: drugi gracz wciska X na swoim padzie'; else if (n) q.msg = 'Wybierzcie drużyny. Może być nawet dwóch na jednego!'; else if (T.length < 2) q.msg = 'Potrzebne są przynajmniej dwie drużyny!';
+    else { q.wins = [0, 0, 0, 0]; q.ko = [0, 0, 0, 0]; q.round = 0; q.last = -1; duelRound(q); SND.wave(); }
+    return;
+  }
+  if (q.ph !== 'over') for (i = 0; i < players.length; i++) if (duelTeam(players[i]) < 0) players[i].down = true; // kto dołączył w trakcie, kibicuje do następnego wyboru drużyn
+  if (q.ph === 'ready') { if (q.t <= 0) { q.ph = 'go'; q.t = DUEL_TIME; SND.roar(); } return; }
+  if (q.ph === 'go') {
+    for (i = 0; i < players.length; i++) if (players[i].ammo < MAXAMMO && !players[i].down) { p = players[i]; p.amT = (p.amT || 0) + dt; if (p.amT > 3) { p.amT = 0; p.ammo++; } } // strzały powoli wracają, bo nie ma skąd ich zbierać
+    T = duelTeams(true);
+    if (T.length > 1 && q.t > 0) return;
+    q.last = T.length === 1 ? T[0] : -1;
+    if (T.length > 1) for (best = 0, i = 0; i < 4; i++) { // koniec czasu: wygrywa drużyna, która ma więcej serc
+      for (bt = 0, n = 0; n < players.length; n++) if (duelTeam(players[n]) === i && !players[n].down) bt += players[n].hp;
+      if (bt > best) { best = bt; q.last = i; } else if (bt === best && bt) q.last = -1;
+    }
+    q.ph = 'end'; q.t = 3; if (q.last >= 0) q.wins[q.last]++; SND.clear(); fxShake(4); return;
+  }
+  if (q.ph === 'end' && q.t <= 0) {
+    if (q.last >= 0 && q.wins[q.last] >= DUEL_WINS) { q.ph = 'over'; q.t = 1; for (i = 0; i < players.length; i++) { p = players[i]; if (p.down) { p.down = false; p.hp = 2; } if (duelTeam(p) === q.last) p.score += 50; } SND.clear(); }
+    else if (duelTeams().length < 2) duelPick(q); else duelRound(q);
+  }
+}
+function duelPick(q) { q.ph = 'pick'; q.ready = [false, false, false, false]; for (var i = 0; i < players.length; i++) { players[i].down = false; players[i].hp = players[i].maxhp; } }
+function duelHands(p, inp) { // w oknie: gałka przenosi do innej drużyny, X potwierdza, kółko cofa
+  var q = quest, s = p.slot, d = inp.mx > 0.5 ? 1 : inp.mx < -0.5 ? -1 : 0;
+  if (q.ph === 'go') return false;
+  if (q.ph === 'pick') {
+    if (d && d !== q.held[s] && !q.ready[s]) { q.pick[s] = clamp(q.pick[s] + d, 0, 4); SND.select(); }
+    q.held[s] = d;
+    if (pressed(inp, 'atk') && q.pick[s] !== 2 && !q.ready[s]) { q.ready[s] = true; SND.join(); }
+    if (pressed(inp, 'dash')) q.ready[s] = false;
+  } else if (q.ph === 'over' && q.t <= 0) { if (pressed(inp, 'atk')) duelPick(q); else if (pressed(inp, 'dash')) q.done = true; }
+  return true;
+}
+// Każdy atak w grze szuka celu w tablicy enemies. Na arenie na czas ruchu bohatera (albo lotu jego strzały i działania czaru)
+// wchodzą do niej „ciała” zawodników z innych drużyn, a damageEnemy oddaje cios prawdziwemu bohaterowi (duelHurt).
+var duelBodies = {};
+function duelAs(p) { // p: czyj jest teraz ruch; null: koniec, wrogów znów nie ma
+  var i, v, b;
+  for (i = 0; i < enemies.length; i++) { // odepchnięcia i wciąganie przez tornado
+    b = enemies[i]; v = b.duel; if (!v || v.down) continue;
+    v.kx += b.kx; v.ky += b.ky; b.kx = b.ky = 0;
+    if (b.x !== b.x0 || b.y !== b.y0) { v.x += b.x - b.x0; v.y += b.y - b.y0; clampToArena(v); pushOut(v); }
+  }
+  enemies = [];
+  if (!p || quest.ph !== 'go') return;
+  for (i = 0; i < players.length; i++) {
+    v = players[i]; if (v.down || v === p || duelTeam(v) === duelTeam(p)) continue;
+    b = duelBodies[v.slot]; if (!b || b.duel !== v) b = duelBodies[v.slot] = { duel: v, type: 'duel', id: -1 - v.slot, hits: {}, kx: 0, ky: 0, mass: 1, hp: 9, maxhp: 9, spawnT: 0, dead: false, mode: '' };
+    b.x = b.x0 = v.x; b.y = b.y0 = v.y; b.r = v.r; b.face = v.face; b.air = dodging(v);
+    enemies.push(b);
+  }
+}
+function duelHurt(v, dmg, fx, fy, kb, p) { // zwykły cios zabiera serce, ciężki dwa
+  var n = dmg >= 2.5 ? 2 : 1, a = Math.atan2(v.y - fy, v.x - fx);
+  if (quest.ph !== 'go' || v.down || v.inv > 0 || dodging(v)) return;
+  if (v.guardT > 0 || p && dist2(fx, fy, p.x, p.y) > 30 * 30 && shieldBlocks(v, fx, fy)) { showBlock(v, (v.x + fx) / 2, (v.y + fy) / 2); v.inv = 0.25; return; }
+  v.hp -= n; v.inv = 0.6; kb = clamp(kb, 120, 420); v.kx += Math.cos(a) * kb; v.ky += Math.sin(a) * kb;
+  burst(v.x, v.y, 9, v.col.main, 170); addText(v.x, v.y - v.hero.top - 10, '-' + n, '#ff8a7a', 16); SND.hurt(); fxShake(n > 1 ? 5 : 3);
+  if (v.hp > 0) return;
+  v.hp = 0; v.down = true; v.revive = 0; v.atkT = v.spT = v.dashT = 0; v.frozenT = v.chillT = v.rootT = v.fallT = 0; v.toss = null;
+  if (p) { quest.ko[p.slot]++; p.score += 10; } addText(v.x, v.y - 34, 'POKONANY!', '#ffe066', 18); SND.down();
+}
+
+// --- 8. Szranki: turniej na kopie. Dwaj jeźdźcy pędzą na siebie po obu stronach płotu; X w rytm kopyt rozpędza konia,
+// gałka celuje kopią, która sama kołysze się na boki, a kwadrat ją naciąga (na chwilę, więc trzeba trafić w moment).
+var TILT = 4800, TILT_GAP = 150, TILT_BULL = 4; // długość toru; z jakiej odległości sięga kopia; numer Byka w tabeli punktów
+var TENSE_UP = 0.45, TENSE_HOLD = 0.8, TENSE_CD = 1.2;
+function makeJoust() { return { ph: 'wait', t: 0, pairs: [], n: 0, pass: 0, passes: 3, pts: [0, 0, 0, 0, 0], k: [], mid: 0, who: [] }; }
+function joustPairs(q) { // każdy z każdym; samotny gracz walczy z Bykiem
+  var i, j, P = players.map(function (p) { return p.slot; }); q.pairs = []; q.who = P.slice(); q.pts = [0, 0, 0, 0, 0]; q.n = 0; q.pass = 0; q.passes = P.length > 2 ? 2 : 3;
+  if (P.length < 2) { P.push(TILT_BULL); q.who.push(TILT_BULL); }
+  if (P.length === 4) q.pairs = [[0, 1], [2, 3], [0, 2], [1, 3], [0, 3], [1, 2]].map(function (o) { return [P[o[0]], P[o[1]]]; });
+  else for (i = 0; i < P.length; i++) for (j = i + 1; j < P.length; j++) q.pairs.push([P[i], P[j]]);
+}
+function joustSetup(q) { // jeźdźcy wracają na końce toru
+  var i, bull, C = q.pairs[q.n]; q.ph = 'ready'; q.t = 3.4; q.k = [];
+  for (i = 0; i < 2; i++) {
+    bull = C[i] === TILT_BULL;
+    q.k.push({ id: i, s: C[i], x: i ? TILT - 120 : 120, y: 0, sp: 0, ph: 0, bn: 0, lb: 0, fb: '', fbT: 0, ox: rand(-0.5, 0.5), oy: 0.5, ax: 0, ay: 0.5, sw: rand(0, 6), tt: -1, ten: 0, cd: 0, res: '', got: 0, broke: false, fell: false,
+      star: [rand(-0.2, 0.2), rand(-0.2, 0.25)], err: bull ? (Math.random() + Math.random() - 1) * [0.9, 0.7, 0.54, 0.4, 0.3][diff] : 0 }); // star: czuły punkt na tarczy rywala
+  }
+}
+function joustZone(x, y, star) { // w co trafia grot; środek tarczy to (0, 0), hełm jest nad nią
+  if (dist2(x, y, star[0], star[1]) < 0.2 * 0.2) return 'star';
+  if (dist2(x, y, 0, -0.68) < 0.23 * 0.23) return 'helm';
+  return Math.abs(x) < 0.44 - Math.max(0, y) * 0.4 && y > -0.42 && y < 0.62 ? 'shield' : 'miss';
+}
+function joustHit(q) {
+  var i, k, z, pow, o, tx; q.ph = 'hit'; q.t = 4; q.mid = (q.k[0].x + q.k[1].x) / 2;
+  for (i = 0; i < 2; i++) {
+    k = q.k[i]; o = q.k[1 - i]; z = joustZone(k.ax, k.ay, k.star); pow = k.sp * (0.55 + 0.45 * k.ten);
+    k.res = z === 'star' ? (k.sp >= 0.7 && k.ten >= 0.7 ? 'off' : 'shield') : z; k.broke = z !== 'miss' && pow >= 0.72;
+    k.got = { off: 3, helm: 2, shield: 1, miss: 0 }[k.res] + (k.broke ? 1 : 0); q.pts[k.s] += k.got;
+    if (k.res === 'off') o.fell = true;
+    tx = W / 2 + (i ? -26 : 26); if (z !== 'miss') burst(tx, 262, k.broke ? 26 : 10, k.broke ? '#e8c890' : '#ffe58a', 260, 4);
+  }
+  if (q.k[0].fell || q.k[1].fell) { SND.slam(); SND.neigh(); fxShake(9); } else if (q.k[0].got || q.k[1].got) { SND.block(); fxShake(5); } else SND.dash();
+  if (q.k[0].broke || q.k[1].broke) SND.wood();
+}
+function joustStep(q, dt) {
+  var i, k, P, v, g, p; if (!questOn()) return;
+  q.t -= dt;
+  if (q.ph === 'wait') { if (q.t <= 0) { joustPairs(q); joustSetup(q); } return; }
+  if (q.ph === 'over') return;
+  if (q.ph === 'ready') { if (q.t <= 0) { q.ph = 'go'; SND.wave(); SND.neigh(); } }
+  var go = q.ph === 'go', slow = q.ph === 'hit' && q.t > 3.3 ? 0.3 : 1; // chwila uderzenia w zwolnionym tempie
+  g = q.k[1].x - q.k[0].x - TILT_GAP;
+  v = q.k.map(function (o) { return 120 + 330 * o.sp; }); var tti = g / (v[0] + v[1]); q.tti = go ? Math.max(0, tti) : 99;
+  for (i = 0; i < 2; i++) {
+    k = q.k[i]; k.fbT = Math.max(0, k.fbT - dt); k.sw += dt;
+    if (go || q.ph === 'hit') k.x += (i ? -1 : 1) * v[i] * dt * slow;
+    if (go) {
+      P = 0.62 - 0.2 * k.sp; k.ph += dt / P;
+      if (k.ph >= 1) { k.ph -= 1; k.bn++; if (k.s === TILT_BULL) { k.sp = Math.min([0.55, 0.66, 0.78, 0.88, 0.96][diff], k.sp + rand(0.05, 0.12)); k.lb = k.bn; } else if (k.lb < k.bn - 1) k.sp = Math.max(0, k.sp - 0.03); }
+      if (k.s !== TILT_BULL) k.sp = Math.max(0, k.sp - dt * 0.05);
+      else if (k.tt < 0 && k.cd <= 0 && tti < 0.9 + k.err * 0.8) k.tt = 0;
+    }
+    if (q.ph !== 'hit') {
+      k.cd = Math.max(0, k.cd - dt);
+      if (k.tt >= 0) { k.tt += dt; k.ten = k.tt < TENSE_UP ? k.tt / TENSE_UP : k.tt < TENSE_UP + TENSE_HOLD ? 1 : Math.max(0, 1 - (k.tt - TENSE_UP - TENSE_HOLD) / 0.4); if (k.tt > TENSE_UP && k.ten <= 0) { k.tt = -1; k.cd = TENSE_CD; } }
+      if (k.s === TILT_BULL) { k.ox = k.star[0] + k.err; k.oy = k.star[1] + k.err * 0.6; }
+      k.ax = k.ox + (k.s === TILT_BULL ? 0.08 : 0.52) * (1 - 0.5 * k.ten) * Math.sin(k.sw * 2.7); k.ay = k.oy + 0.07 * Math.sin(k.sw * 1.9);
+    }
+  }
+  if (go && q.k[1].x - q.k[0].x <= TILT_GAP) joustHit(q);
+  if (q.ph === 'hit' && q.t <= 0) {
+    q.pass++; if (q.pass >= q.passes) { q.pass = 0; q.n++; }
+    if (q.n < q.pairs.length) { joustSetup(q); return; }
+    q.ph = 'over'; q.t = 1; g = joustBest(q); for (i = 0; i < players.length; i++) { p = players[i]; p.score += q.pts[p.slot] * 5; } SND.clear();
+  }
+}
+function joustBest(q) { var m = 0, i; for (i = 0; i < q.who.length; i++) m = Math.max(m, q.pts[q.who[i]]); return q.who.filter(function (s) { return q.pts[s] === m; }); } // kto ma najwięcej punktów (może być remis)
+function joustHands(p, inp, aiming, dt) {
+  var q = quest, k = null, i, b, d;
+  if (q.ph === 'over') { if (q.t <= 0) { if (pressed(inp, 'atk')) { q.ph = 'wait'; q.t = 0; } else if (pressed(inp, 'dash')) q.done = true; } return true; }
+  for (i = 0; i < q.k.length; i++) if (q.k[i].s === p.slot) k = q.k[i];
+  if (!k || q.ph !== 'go' && q.ph !== 'ready') return true;
+  var ax = Math.abs(inp.mx) + Math.abs(inp.my) > 0.2 ? inp.mx : inp.ax || 0, ay = Math.abs(inp.mx) + Math.abs(inp.my) > 0.2 ? inp.my : inp.ay || 0;
+  k.ox = clamp(k.ox + ax * 1.5 * dt, -0.9, 0.9); k.oy = clamp(k.oy + ay * 1.5 * dt, -0.9, 0.9);
+  if (q.ph !== 'go') return true;
+  if (pressed(inp, 'atk')) { // im bliżej uderzenia kopyt, tym lepiej; drugie wciśnięcie na to samo uderzenie tylko przeszkadza
+    b = k.bn + (k.ph > 0.5 ? 1 : 0); d = Math.min(k.ph, 1 - k.ph) * (0.62 - 0.2 * k.sp); k.fbT = 0.3;
+    if (b === k.lb || d > 0.16) { k.fb = 'bad'; k.sp = Math.max(0, k.sp - 0.07); SND.empty(); } else { k.lb = b; k.fb = d < 0.08 ? 'good' : 'ok'; k.sp = Math.min(1, k.sp + (d < 0.08 ? 0.12 : 0.07)); SND.wood(); }
+  }
+  if (pressed(inp, 'sp') && k.tt < 0 && k.cd <= 0) { k.tt = 0; SND.creak(); }
+  return true;
+}
+
 var QUESTS = {
+  duel: { make: makeDuel, step: duelStep, hands: duelHands, spot: duelSpot, pace: function () { return quest.ph === 'go' ? 1 : 0; }, start: ['MIEJSKA ARENA!', 'Wybierzcie drużyny i pokażcie, kto tu rządzi!'],
+    end: function (q) { return ['KONIEC WALK!', q.last >= 0 ? 'Mistrzowie areny: ' + DUEL_TEAMS[q.last].name : 'Lew zaprasza ponownie', 25]; } },
+  joust: { make: makeJoust, step: joustStep, hands: joustHands, spot: questPlaces(440, 300), pace: function () { return 0; }, start: ['TURNIEJ RYCERSKI!', 'X w rytm kopyt, gałka celuje, kwadrat naciąga kopię!'],
+    end: function (q) { var B = joustBest(q); return ['KONIEC TURNIEJU!', B.length > 1 ? 'Remis!' : 'Mistrz kopii: ' + (B[0] === TILT_BULL ? 'Byk' : playerBySlot(B[0]) ? playerBySlot(B[0]).hero.name : '') + '!', 25]; } },
   train: { make: makeTrain, step: trainStep, hands: trainHands, clamp: trainClamp, nav: trainNav, spot: function (p) { return carXY(trainPoses(TRACK.start)[2], (p.slot % 2) * 44 - 22, p.slot < 2 ? -12 : 12); }, pace: function (p) { return p.duck ? 0.3 : p.hold ? 0.85 : 1; },
     start: ['ODJAZD!', 'X: weź węgiel z tendra i zanieś do pieca. Kwadrat: schyl się pod skałą!'], end: function (q) { return ['STACJA KRETOWISKO!', 'Dowieźliście wagonów: ' + (3 - q.first) + ' z 3', (3 - q.first) * 25]; } },
   ball: { make: makeBall, step: ballStep, hands: ballHands, clamp: function (o) { if (quest.phase === 'talk') o.y = clamp(o.y, 172, 456); else o.y = Math.max(o.y, 126); }, spot: questPlaces(440, 340), start: ['KTOŚ UKRADŁ KORONĘ!', 'Podejdźcie do gości i wciśnijcie X. Zajrzyjcie też za zasłony, do wazy i pod tort!'], end: function () { return ['KORONA ODZYSKANA!', 'Księżniczka Wioletka może dalej tańczyć', 100]; } },
@@ -6212,6 +6404,8 @@ var SUN_LAND = { name: 'Słoneczne Wybrzeże', pigs: true, coast: true, ground: 
 var BALL_LAND = { name: 'Złoty Zamek', ground: [150, 96, 70], quest: 'ball', icon: 'ball', tip: 'Bal u Księżniczki Wioletki! Ktoś z gości ukradł jej koronę. Znajdźcie ślady i wskażcie złodzieja!' };
 var GIANT_LAND = { name: 'Śpiący Olbrzym', ground: [104, 160, 74], quest: 'giant', icon: 'giant', tip: 'Zabierzcie trzy klucze i nie obudźcie olbrzyma!' };
 var FAIR_LAND = { name: 'Turniej', ground: [112, 172, 80], quest: 'fair', icon: 'fair', tip: 'Porozmawiajcie z Marszałkiem Nosorożcem na rynku w Podgrodziu!' };
+var DUEL_LAND = { name: 'Miejska Arena', ground: [214, 184, 128], quest: 'duel', icon: 'fair', tip: 'Porozmawiajcie z Lwem na rynku w Podgrodziu!' };
+var JOUST_LAND = { name: 'Szranki', ground: [112, 172, 80], quest: 'joust', icon: 'fair', tip: 'Porozmawiajcie z Bykiem na rynku w Podgrodziu!' };
 var KITCHEN_LAND = { name: 'Kuchnia Szopa', ground: [176, 128, 84], quest: 'kitchen', icon: 'kitchen', tip: 'Porozmawiajcie z Grubym Szopem w karczmie w Podgrodziu!' };
 var EGG_LAND = { name: 'Smocze Jajo', ground: [138, 146, 128], quest: 'egg', deco: 'stone', border: 'rocks', icon: 'egg', tip: 'Zanieście jajo do gniazda. Podawajcie je sobie, bo niosący nie walczy!' };
 var CASTLE_LAND = { name: 'Królewski Zamek', ground: [96, 158, 70], town: true, castle: true, icon: 'castle', tip: 'Kwadrat przy żołnierzach: idą z wami. Drugi raz: zostają na straży. Zrzucajcie drabiny!' };
@@ -6318,7 +6512,9 @@ var STAGES = [null,
   { key: 'majorka', L: MAJORKA_LAND, x: -1062, y: 312, par: 80, d: 4 },
   { key: 'canpicafort', L: PICAFORT_LAND, x: -955, y: 282, par: 56, also: [54, 71, 78], d: 4, in: 79 }, // szlaki do wszystkich portów
   { key: 'morzegwiazd', L: STARSEA_LAND, x: -380, y: 790, d: 4, wide: true },
-  { key: 'jelenmiasto', L: JELENIOWO_LAND, x: 0, y: 0, d: 1, in: 1, at: 21 } // Jeleniowo w dzień, wchodzi się tam z mapy w miejscu 21
+  { key: 'jelenmiasto', L: JELENIOWO_LAND, x: 0, y: 0, d: 1, in: 1, at: 21 }, // Jeleniowo w dzień, wchodzi się tam z mapy w miejscu 21
+  { key: 'arena', L: DUEL_LAND, x: 0, y: 0, d: 1, talk: true }, // zaczyna się rozmową z Lwem na rynku w Podgrodziu
+  { key: 'szranki', L: JOUST_LAND, x: 0, y: 0, d: 1, talk: true } // zaczyna się rozmową z Bykiem
 ];
 (function () {
   function far(s) { return s.d !== undefined ? s.d : s.par ? far(STAGES[s.par]) + 1 : 0; }
@@ -6329,6 +6525,7 @@ var KITCHEN_NO = 45; // numer Kuchni Szopa: zaczyna się rozmową w karczmie
 var TOWN_NO = 21, DAY_NO = 82; // Jeleniowo: nocny napad i spokojne miasto z warsztatem
 var CEZAREA_NO = 54, PORT_NO = 32; // Cezarea leży nad samym morzem, a jej port to walka, od której zaczyna się wejście do miasta
 var FAIR_NO = 72; // numer Turnieju: zaczyna się rozmową z Marszałkiem
+var DUEL_NO = 83, JOUST_NO = 84; // Miejska Arena (Lew) i Szranki (Byk)
 
 // Małe wioski: duże plansze, które układają się same (zawsze tak samo dla danej wioski). Drogi wychodzą w te same strony, co na mapie wyprawy.
 // crops: co rośnie na polach na obrzeżach ('orchard': rzędy drzew), chapel: czyja kapliczka, mill: młyn, saw: tartak, trees: rodzaj drzew, woods: ile ich prób (zwykle 16)
@@ -6749,6 +6946,7 @@ function buildLand(n) {
     }
   }
   if (L.quest === 'giant') { for (k = 0; k < GIANT_KNOBS.length; k++) obs.push({ kind: 'knob', x: GIANT_KNOBS[k][0], y: GIANT_KNOBS[k][1], r: 13 }); obs.push({ kind: 'gchest', x: GIANT_CHEST[0], y: GIANT_CHEST[1], w: 46, h: 30 }); }
+  if (L.quest === 'duel') for (k = 0; k < 4; k++) obs.push({ kind: 'apillar', x: DUEL_PILLARS[k][0], y: DUEL_PILLARS[k][1], r: 20 });
   if (L.quest === 'kitchen') for (k = 0; k < 6; k++) obs.push({ kind: 'qtable', x: KITCHEN_SEAT[k][0], y: KITCHEN_SEAT[k][1], w: 92, h: 30 });
   if (L.ship) { // pokład: maszt pośrodku, kilka skrzyń i beczek
     obs.push({ kind: 'mast', x: 480, y: 306, r: 13, tall: 125, main: true });

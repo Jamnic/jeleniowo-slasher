@@ -34,7 +34,7 @@ try { new vm.Script(gameSrc); ok(true, 'game.js: składnia'); } catch (e) { ok(f
     T.bars.forEach(function (m, i) { if (m.len !== T.n) bad.push(k + ': takt ' + (i + 1)); if (m[0] && T.chords[i].t.every(function (x) { return (x - m[0][0]) % 12; })) bad.push(k + ': fałsz w takcie ' + (i + 1)); });
   });
   Object.keys(M.THEME_OF).forEach(function (k) { if (!M.THEMES[M.THEME_OF[k]] || src.indexOf("key: '" + k + "'") < 0) bad.push('kraina ' + k); });
-  ok(Object.keys(M.THEMES).length === 8 && !bad.length, 'muzyka: osiem melodii krain ' + bad.join(', '));
+  ok(Object.keys(M.THEMES).length === 23 && !bad.length, 'muzyka: melodie krain (' + Object.keys(M.THEMES).length + ') ' + bad.join(', '));
 })();
 
 // 1. Żadnych odwołań do przeglądarki (poza komentarzami i napisami)
@@ -73,7 +73,7 @@ function checkSync() {
 // zmienne globalne logiki (małą literą), których nie ma w SYNC_VARS
 var topVars = [];
 code.replace(/^var ([^;]+);/mg, function (m, list) { list.replace(/(?:^|,)\s*([a-z][A-Za-z0-9_]*)\s*(?==|,|$)/g, function (m2, n) { topVars.push(n); }); });
-var notSynced = topVars.filter(function (n) { return G.SYNC_VARS.indexOf(n) < 0 && ['sources', 'constList', 'gearBook', 'folkT', 'cam'].indexOf(n) < 0; });
+var notSynced = topVars.filter(function (n) { return G.SYNC_VARS.indexOf(n) < 0 && ['sources', 'constList', 'gearBook', 'folkT', 'cam', 'duelBodies'].indexOf(n) < 0; });
 ok(topVars.length > 40 && !notSynced.length, 'SYNC_VARS obejmuje stan gry (' + G.SYNC_VARS.length + ' zmiennych)' + (notSynced.length ? ', brak: ' + notSynced.join(', ') : ''));
 var missing = soundKeys.filter(function (k) { return G.SND_NAMES.indexOf(k) < 0; });
 var extra = G.SND_NAMES.filter(function (k) { return soundKeys.indexOf(k) < 0; });
@@ -156,6 +156,65 @@ try {
   atM(); step({}); atM(); tap('atk'); ok(G.state === 'lobby' && me.askT > 0, 'X przy Marszałku Nosorożcu zaczyna rozmowę'); checkSync();
   atM(); step({}); atM(); tap('atk'); ok(G.state === 'play' && G.wave === G.FAIR_NO && G.land.quest === 'fair', 'drugi X: zaczyna się turniej'); checkSync();
   for (kt = 0; kt < 60; kt++) step({}); tap('opt'); tap('tri'); ok(G.state === 'lobby' && G.CITY === G.HOME && !me.shop && G.nearMarshal(me), 'po turnieju drużyna stoi znowu przy Marszałku'); checkSync();
+  // Arena i szranki: rozmowa z Lwem i Bykiem, potem prawdziwa gra na dwóch padach
+  ['lion', 'bull'].forEach(function (h) {
+    var no = h === 'lion' ? G.DUEL_NO : G.JOUST_NO, at = function () { me.shop = ''; me.x = G.HOME[h].x; me.y = G.HOME[h].y + 45; me.kx = me.ky = 0; };
+    ok(G.STAGES[no].talk && !G.stageLinks(no).length && G.STAGES[no].L.quest === (h === 'lion' ? 'duel' : 'joust'), G.STAGES[no].L.name + ': nie ma jej na mapie');
+    at(); step({}); at(); tap('atk'); var asked = G.state === 'lobby' && me.askT > 0; at(); step({}); at(); tap('atk');
+    ok(asked && G.state === 'play' && G.wave === no, 'pierwszy X przy ' + (h === 'lion' ? 'Lwie' : 'Byku') + ' to rozmowa, drugi zaczyna zabawę'); checkSync();
+    for (kt = 0; kt < 300; kt++) step({}); ok(G.state === 'play' && G.waveState === 'fight', 'samotny gracz niczego nie psuje'); checkSync();
+    tap('opt'); tap('tri'); ok(G.state === 'lobby' && G.CITY === G.HOME && G.nearHost(me) === h, 'po powrocie drużyna stoi przy tym, kto zaprosił'); checkSync();
+  });
+  if (part(1)) (function () {
+    var keepSeed = seed, S2 = [bot], P, i, q, k, n; seed = 777; for (i = 2; i < 5; i++) S2.push(G.getSource('bot' + i, true));
+    function stepN(ins) { G.inputBegin(); S2.forEach(function (s, j) { var b = ins[j] || {}; s.seen = true; s.mx = b.mx || 0; s.my = b.my || 0; s.ax = s.ay = 0; G.BTN_KEYS.forEach(function (z) { s[z] = !!b[z]; }); s.any = s.atk || s.sp || s.dash; }); G.inputEnd(); G.gameStep(DT); }
+    function tapN(ins) { stepN(ins); stepN([]); }
+    function begin(no, cnt) { G.players.length = 1; for (var j = 1; j < cnt; j++) G.addPlayer('bot' + (j + 1)); G.leaveHomeFor(no); for (j = 0; j < 400 && G.waveState !== 'fight'; j++) stepN([]); P = G.players; q = G.quest; }
+    // okno drużyn: 2 na 1
+    begin(G.DUEL_NO, 3);
+    tapN([{ mx: -1 }, { mx: 1 }, {}]); tapN([{ mx: -1 }, {}, {}]); tapN([{ atk: true }, { atk: true }, { atk: true }]);
+    ok(q.ph === 'pick' && q.pick.slice(0, 3).join() === '0,3,2' && q.ready.slice(0, 3).join() === 'true,true,false', 'arena: gałka zmienia drużynę, X potwierdza, a bez drużyny nie można być gotowym');
+    tapN([{}, { dash: true }, {}]); tapN([{}, { mx: -1 }, { mx: -1 }]); tapN([{}, { mx: -1 }, {}]); tapN([{}, { atk: true }, { atk: true }]);
+    ok(q.pick.slice(0, 3).join() === '0,1,1' && q.ph === 'ready', 'arena: kółko cofa wybór, a dwóch na jednego można zagrać'); checkSync();
+    for (i = 0; i < 200 && q.ph !== 'go'; i++) stepN([{ mx: 1, atk: true }, {}, {}]); ok(q.ph === 'go' && Math.abs(P[0].x - 120) < 3, 'arena: przed odliczeniem nikt nie rusza');
+    // nikt nie rani kolegi, a rywal traci serca
+    P[1].x = 500; P[1].y = 250; P[2].x = 540; P[2].y = 250; P[0].x = 460; P[0].y = 250; P[1].face = 0; P[2].face = Math.PI; P[0].face = 0;
+    for (i = 0; i < 40; i++) { stepN([{}, { atk: true }, {}]); P[1].face = 0; } ok(P[2].hp === P[2].maxhp && !G.enemies.length, 'arena: cios nie rani kolegi z drużyny');
+    for (i = 0, n = P[1].hp; i < 60 && P[1].hp === n; i++) { P[0].x = P[1].x - 36; P[0].y = P[1].y; P[0].face = 0; stepN([{ atk: true }]); } ok(P[1].hp < n, 'arena: cios rani rywala');
+    P[0].x = 200; P[0].y = 300; P[1].x = 400; P[1].y = 300; P[1].kx = P[1].ky = P[0].kx = P[0].ky = 0; P[1].inv = 0; P[2].x = 850; P[2].y = 450; n = P[1].hp = 5; P[0].ammo = 5;
+    for (i = 0; i < 90 && P[1].hp === n; i++) { P[0].face = 0; stepN([{ shot: true }]); } ok(P[1].hp < n, 'arena: strzał rani rywala');
+    // każda broń i każdy ult działa na areny rywala, a wrogów na planszy dalej nie ma
+    var weak = []; G.WEAPONS.forEach(function (w, wi) {
+      G.quest.t = 60; P[0].gear.w = wi; G.applyGear(P[0]); P[0].down = P[1].down = false; P[0].hp = 5; P[1].hp = n = 5; P[1].inv = P[0].spCd = P[0].atkCd = P[0].shotCd = P[0].spT = P[0].magT = 0; P[1].spT = 0; G.heroShots.length = 0;
+      for (var z = 0; z < 150 && P[1].hp === n; z++) { P[0].x = 200; P[0].y = 300; P[1].x = 236; P[1].y = 300; P[0].face = 0; P[1].kx = P[1].ky = 0; stepN([{ atk: true, sp: z > 60 && z % 2 === 0 }]); }
+      if (P[1].hp === n || G.enemies.length) weak.push(wi); });
+    ok(!weak.length, 'arena: każda broń rani rywala (' + G.WEAPONS.length + ') ' + weak.join());
+    P[0].gear.w = -1; G.applyGear(P[0]); G.addPlayer('bot4'); stepN([]); ok(P.length === 4 && P[3].down && G.duelTeams().length === 2, 'arena: kto dołącza w trakcie, kibicuje'); checkSync(); P.length = 3;
+    P[0].hp = 0; P[0].down = true; stepN([]); ok(q.ph === 'end' && q.last === 1 && q.wins[1] === 1 && G.state === 'play', 'arena: rundę wygrywa drużyna, która stoi na nogach'); checkSync();
+    for (k = 0; k < 2; k++) { for (i = 0; i < 700 && q.ph !== 'go'; i++) stepN([]); ok(P[0].hp === P[0].maxhp && !P[0].down, 'arena: w nowej rundzie wszyscy są zdrowi'); P[0].hp = 0; P[0].down = true; stepN([]); }
+    for (i = 0; i < 400 && (q.ph !== 'over' || q.t > 0); i++) stepN([]); ok(q.ph === 'over' && q.wins[1] === 3, 'arena: trzy wygrane rundy kończą walkę'); checkSync();
+    tapN([{ atk: true }]); ok(q.ph === 'pick' && !q.ready[0], 'arena: X zaczyna od nowa od wyboru drużyn'); q.ph = 'over'; q.t = 0; tapN([{ dash: true }]); for (i = 0; i < 400 && G.state === 'play'; i++) stepN([]);
+    ok(G.state === 'lobby' && G.players.length === 3 && G.nearHost(P[0]) === 'lion', 'arena: kółko prowadzi z powrotem do Lwa');
+    // cztery drużyny naraz
+    begin(G.DUEL_NO, 4); q.pick = [0, 1, 3, 4]; q.ready = [true, true, true, true]; stepN([]); for (i = 0; i < 300 && q.ph !== 'go'; i++) stepN([]); ok(G.duelTeams().length === 4 && P.every(function (o, a) { return P.every(function (z, b) { return a === b || G.dist2(o.x, o.y, z.x, z.y) > 200 * 200; }); }), 'arena: cztery drużyny zaczynają daleko od siebie'); checkSync(); tapN([{ opt: true }]); tapN([{ tri: true }]); 
+    // szranki: gracz, który jedzie w rytmie, celuje i naciąga na czas, zrzuca; kto tylko klika, ledwo jedzie
+    function rider(j, o) { // wciska przyciski tak, jak zrobiłby to człowiek
+      var c = q.k.filter(function (z) { return z.s === P[j].slot; })[0], b = {}; if (!c || q.ph !== 'go' && q.ph !== 'ready') return b;
+      if (o.spam) { b.atk = i % 6 < 3; return b; }
+      b.atk = c.ph < 0.12 && c.lb !== c.bn || c.ph > 0.94 && c.lb !== c.bn + 1; b.sp = q.tti < 0.9;
+      var tx = c.star[0] + (o.helm ? -c.star[0] : 0), ty = o.helm ? -0.68 : c.star[1]; b.mx = Math.max(-1, Math.min(1, (tx - c.ax) * 9)); b.my = Math.max(-1, Math.min(1, (ty - c.ay) * 9)); return b;
+    }
+    begin(G.JOUST_NO, 2); var log = [], tJ = 0, last = '';
+    for (i = 0; i < 60 * 120 && q.ph !== 'over'; i++) { stepN([rider(0, {}), rider(1, q.pass === 1 ? { helm: true } : { spam: true })]); if (q.ph === 'hit' && last !== 'hit') log.push(q.k.map(function (c) { return c.res + '+' + c.got + ' ' + c.sp.toFixed(2); })); if (q.ph === 'go' && last !== 'go') tJ = i; last = q.ph; if (i % 97 === 0) checkSync(); }
+    ok(log.length === 3 && log.every(function (r) { return /^off\+[34]/.test(r[0]); }), 'szranki: szybki, celny i naciągnięty na czas zrzuca rywala: ' + log.join(' | '));
+    ok(/^helm\+[23]/.test(log[1][1]) && Number(log[0][1].split(' ')[1]) < 0.4 && Number(log[2][1].split(' ')[1]) < 0.4, 'szranki: hełm daje 2 punkty, a samo szybkie klikanie nie rozpędza konia');
+    ok(q.pts[0] >= 9 && G.joustBest(q).join() === '0', 'szranki: punkty się sumują (' + q.pts.slice(0, 2).join(':') + ')'); 
+    ok(G.joustZone(0, 0, [0, 0]) === 'star' && G.joustZone(0, -0.68, [0, 0]) === 'helm' && G.joustZone(-0.35, -0.2, [0.1, 0.1]) === 'shield' && G.joustZone(0.8, 0, [0, 0]) === 'miss', 'szranki: środek tarczy, hełm, tarcza i pudło');
+    for (i = 0; i < 90; i++) stepN([]); tapN([{ dash: true }]); for (i = 0; i < 400 && G.state === 'play'; i++) stepN([]); ok(G.state === 'lobby' && G.nearHost(P[0]) === 'bull', 'szranki: kółko prowadzi z powrotem do Byka');
+    begin(G.JOUST_NO, 1); for (i = 0; i < 60 * 120 && q.ph !== 'over'; i++) stepN([rider(0, {})]); ok(q.ph === 'over' && q.who.join() === '0,4', 'szranki: samotny gracz walczy z Bykiem (' + q.pts[0] + ':' + q.pts[4] + ')'); tapN([{ opt: true }]); tapN([{ tri: true }]);
+    begin(G.JOUST_NO, 4); for (i = 0; i < 20; i++) stepN([]); ok(q.pairs.length === 6 && q.passes === 2, 'szranki: czterech graczy, każdy z każdym'); q.n = 5; q.pass = 1; for (i = 0; i < 60 * 40 && q.ph !== 'over'; i++) stepN([]); ok(q.ph === 'over', 'szranki: turniej dobiega końca, nawet gdy nikt nic nie robi'); tapN([{ opt: true }]); tapN([{ tri: true }]);
+    S2.slice(1).forEach(function (s) { s.connected = false; }); G.players.length = 1; if (G.state !== 'lobby') G.goHome(); seed = keepSeed; for (i = 0; i < 5; i++) step({});
+  })();
   me.shop = 'hero'; me.x = G.roomOf(G.CITY, 'hero').door; me.y = G.roomOf(G.CITY, 'hero').y1 - 40;
   for (kt = 0; kt < 60; kt++) step({});
   ok(leave() && Math.abs(me.x - G.CITY.shops[0].x) < 60, 'wyjście przejściem na dole prowadzi przed karczmę');
@@ -309,7 +368,7 @@ try {
     wait(60); if (gk) { if (gv === undefined) delete G.done[gk]; else G.done[gk] = gv; }
   }
   console.log('      ' + results.join('\n      '));
-  if (PART === 1 || PART === 2) { ok(results.length === (PART === 1 ? Math.ceil(landK / 2) : Math.floor(landK / 2)) && landK === N - 17, 'przejrzane krainy: ' + results.length + ' z ' + landK); koniec(); }
+  if (PART === 1 || PART === 2) { ok(results.length === (PART === 1 ? Math.ceil(landK / 2) : Math.floor(landK / 2)) && landK === N - 19, 'przejrzane krainy: ' + results.length + ' z ' + landK); koniec(); }
   poczatek: {
   if (!part(3)) break poczatek;
   // wóz: sam jedzie powoli, z bohaterem szybciej

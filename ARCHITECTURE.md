@@ -12,7 +12,7 @@ Zasady gry i sterowanie są w `README.md`; tutaj jest opisane, **jak to jest zbu
     Po każdej zmianie kod (`logika.js`, `game.js`, skrypty w HTML) jest sprawdzany parserem `acorn` z `ecmaVersion: 5`.
   - **Bez bibliotek, bez plików graficznych i dźwiękowych**: wszystko jest rysowane kodem na Canvas 2D,
     a dźwięki i muzyka są generowane przez WebAudio.
-  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=58`, także dla `logika.js`; ten sam numer przy `config.js` w `index.html` i `pad.html`).
+  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=61`, także dla `logika.js`; ten sam numer przy `config.js` w `index.html` i `pad.html`).
 
 ## Pliki
 
@@ -206,7 +206,9 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
       `iceHit`: `frozenT` (zamrożony), `frostImm` (chwila odporności), `chillT` (spowolniony). Boss: `updateIceDragon`, w locie `e.air`.
       Rysowanie: `drawIceFoe`, `drawIceDragon`, `drawIceSpike`, `paintSnowDeco`, `paintIceLake`.
     - Podgrodzie jest też na mapie: `STAGES[HOME_NO]` (środek, `x`, `y` = 0). Wejście = `goHome()`. Królewskie Łąki mają `d: 0`, żeby szkolenie zostało najłatwiejsze; są krainą bez skrzyżowania (`wide`), a na skrzyżowaniu stoją Wielkie Mysiary (`STAGES[73]`).
-    - Turniej (`FAIR_NO`) ma `talk: true`, więc nie ma go na mapie: `HOME.marshal`, `nearMarshal`, `talkMarshal`, `backToMarshal`; pytanie rysuje `askBox` (wspólne z karczmarzem).
+    - Turniej (`FAIR_NO`), Miejska Arena (`DUEL_NO`) i Szranki (`JOUST_NO`) mają `talk: true`, więc nie ma ich na mapie: `HOSTS` (Marszałek, Lew, Byk na rynku), `nearHost`, `talkHost`, `backToHost`;
+      arena (`QUESTS.duel`): `duelAs(p)` na czas ruchu bohatera, lotu strzały i czaru wstawia do `enemies` ciała rywali z innych drużyn, a `damageEnemy` oddaje cios przez `duelHurt`; poza tym `enemies` jest puste;
+      szranki (`QUESTS.joust`): stan jeźdźców w `quest.k`, trafienie liczy `joustZone` i `joustHit`, tor z podzielonym ekranem rysuje `joustGround`; o Turnieju: pytanie rysuje `askBox` (wspólne z karczmarzem).
     - Miasteczka: krainy z `home: true` i polem `map` (`HOME`, `SANDS`, `FOXTOWN`, `BARBAR`, `MOLETOWN`, `KUMAKI`, `CEZAREA`, `GOLCOWKA`; nowe składa `makeCity`). `CITY` = miasto, w którym stoi drużyna
       (ustawia je `setLand`, u gościa `setSyncState`); cały kod lobby czyta `CITY`, nie `HOME`. Towar: `wpns`, `mags`, `fits` → przedmioty w `roomOf` (skrzynia `own` = własna broń albo strój). `need` w `STAGES`: co ukończyć, żeby miasteczko się otworzyło (`townMissing`). Doświadczenie: `teamXp` liczone wprost z `done`, poziom → `heroPower`, `heroMaxHp` (`p.maxhp`).
       Wejście z mapy `goHome(numer)`, brama `startGame` wraca na mapę do tego samego miasta. Mieszkańcy: `folk` [gatunek, dorośli, dzieci], hasła `say`.
@@ -266,6 +268,9 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
       X: `travelGo`, potem `travelOutT` i `enterStage(travelLand())`. `goToMap(n)` zostawia drużynę w pół drogi, a `goToMap(n, true)` stawia ją przy miejscu n.
     - `renderTravel` rysuje mapę: tło raz w `paintMap` (`mapCv`, powiększone `MAP_Z` razy). Kolory i roślinność krain: `MAP_LOOK`; zabudowania: `MAP_PLACE` (oba według `key` ze `STAGES`, nowa kraina
       potrzebuje wpisu w obu); morze: `mapSea`; drużyna na morzu płynie łódką (`drawParty`). W rogu `renderMiniMap`, na dole `renderStagePanel` (opis, siła, trudność).
+    - Pogoda na mapie wynika tylko z `time` (nic nie jest zapisywane ani wysyłane gościom): `STORMS` = [kraina, `rain` / `storm` / `snow` / `sand`, promień, okres w sekundach, przesunięcie, dx, dy], `stormsNow` liczy, co teraz widać, `drawWeather` rysuje. Chmury nad drużyną i osadami są przejrzyste (`skyClear`).
+      Drzew nie ma w tle: funkcje `mTree`, `mFir` itd. w czasie `pickTrees` zapisują się do `mapTrees` (`windTree`), a `drawMapTrees` rysuje je pochylone wiatrem (`gustAt`). Dlatego nazwy krain (`paintLabel`) też są rysowane co klatkę, nad drzewami.
+      Flagi krain: `FLAGS` (`draw` maluje obrazek 180 × 120, `regs` = krainy, `at` = gdzie stoi maszt), `wavingFlag` faluje płótnem, `drawBigFlag` pokazuje flagę krainy w lewym górnym rogu.
 12. **Rysowanie**: pomocnicze (`circle`, `ellipsePath`, `text`, ikony przycisków PS), postacie
     (`weaponPose`, `drawBlade`, funkcje każdego bohatera), hieny (humanoidalne: tułów, 2 nogi, 2 łapy, irokez,
     broń wg typu), sęp (`drawVulture`), pociski (`drawProjectile`, `drawHeroShot`), sceny

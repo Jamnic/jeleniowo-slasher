@@ -398,6 +398,10 @@ W mieście, kopalniach, porcie, zamku i w Uldaharze każdy może iść w swoją 
 
 Po krainach chodzi się na **mapie wyprawy**. Między miejscowościami i krainami prowadzą drogi, a po morzu szlak dla łódki. Drużyna idzie, dopóki ktoś trzyma kierunek, a gdy nikt nic nie wciska, stoi tam, gdzie jest, także w pół drogi. Na skrzyżowaniu nie trzeba trafiać w punkt: wystarczy skręcić w pobliżu, a drużyna sama wejdzie na właściwą drogę.
 Cała mapa jest podzielona na krainy, a ta, w której stoicie, świeci. **X w każdej chwili zaczyna w niej walkę**, a po walce drużyna wraca w to samo miejsce drogi.
+
+Nad mapą **zmienia się pogoda**: płyną chmury, krążą burze z piorunami, po deszczu wychodzi tęcza, na północy sypie śnieg, na pustyni niesie się piasek, nad moczarami i kurhanami wisi mgła, a wiatr kołysze drzewami. To tylko ozdoba, na walkę nie wpływa.
+
+Prawie każda kraina lądowa ma **flagę**, która łopocze przy jej miastach i w lewym górnym rogu mapy: Królestwo Jeleniowa (głowa jelenia w złotej koronie i wieńcu laurowym), Księstwo Kreta z Kretowiskiem (czarno-beżowa szachownica z szarym zamkiem), Księstwo Orła (biały orzeł bez korony na niebieskim tle), Zagórski Las (pasy zielony, pomarańczowy, zielony) i inne.
 W krainach leżą **lokacje** (podpis pod zabudowaniami; nazwy krain to wielkie litery w tle mapy; własne kółko dookoła zabudowań): miasteczka, przygody, bossowie i inne misje specjalne. Tam X zaczyna tę misję albo otwiera bramę miasta. Pod mapą jest napisane, czy to kraina, czy lokacja, i jakie lokacje są w krainie.
 Wszystkie drogi są otwarte od początku. Im dalej od Podgrodzia, tym wrogowie są silniejsi i jest ich więcej („Siła wrogów” pod mapą).
 
@@ -518,6 +522,8 @@ Po przegranej, po ukończeniu krainy i po przerwaniu jej w pauzie (Trójkąt) wr
 - **Króliczówka** i **Chomiczówka**: w każdej mieszka 10 mieszkańców. Hieny łapią ich i wloką do najbliższego brzegu planszy. Wystarczy **uderzyć porywacza**, a wypuści jeńca (+20 punktów). Nad porwanym skacze czerwona strzałka, a na planie w rogu miga czerwona kropka. Gdy hieny wywloką 5 mieszkańców, gra się kończy.
 - **Nocny Pociąg** (przygoda): wąski pociąg wije się po torach do Kretowiska, raz w górę, raz w dół, w prawo i w lewo. Noście węgiel z tendra do pieca (**X**; grudę trzyma się obiema łapkami), schylajcie się pod skałami (**kwadrat**), przechodźcie między wagonami wąskimi łącznikami i nie dajcie bandytom odczepić wagonów.
 - **Złoty Zamek** (przygoda bez wrogów): na balu u Księżniczki Wioletki ktoś ukradł koronę. Wypytajcie gości, zajrzyjcie za zasłony, do wazy i pod tort, a gdy macie trzy ślady, wskażcie złodzieja. Potem pościg po dachach. Złodziej jest za każdym razem inny.
+- **Miejska Arena** (rynek w Podgrodziu, **Lew, Mistrz Areny**): bohaterowie walczą między sobą. W oknie wyboru gałka przenosi do drużyny czerwonej, niebieskiej, żółtej albo zielonej, **X** potwierdza, **kółko** cofa. Może być 1 na 1, 2 na 1, 2 na 2 albo każdy na każdego. Rundę wygrywa drużyna, która ostatnia stoi na nogach (po 75 sekundach ta, która ma więcej serc), a walkę trzy wygrane rundy. Zwykły cios zabiera serce, ciężki dwa, kolegów z drużyny nie da się zranić. Potrzeba dwóch graczy,
+- **Szranki** (rynek w Podgrodziu, **Byk, Rycerz Kopii**): turniej na kopie. **X** w rytm podków rozpędza konia (bezładne klikanie go hamuje), **gałka** celuje kopią, która sama kołysze się na boki, a **kwadrat** ją naciąga; najlepiej, gdy znacznik zderzenia jest na zielonym. Szybki koń, naciągnięta kopia i trafienie w złotą gwiazdę zrzucają rywala: 3 punkty. Hełm to 2 punkty, tarcza 1, a złamana kopia (dość siły) dodaje 1. Dwaj gracze mają trzy najazdy, przy trzech i czterech każdy walczy z każdym po dwa razy, a samotny gracz mierzy się z Bykiem,
 - **Turniej** (przygoda; nie ma go na mapie: na rynku w Podgrodziu podejdźcie do **Marszałka Nosorożca** i naciśnijcie **X**, a potem jeszcze raz, żeby się zgodzić): strzelanie do tarcz, wyścig z lisem, przeciąganie liny i bitwa na śnieżki. Trzeba dwóch gwiazdek z czterech, a na końcu wiadomo, kto jest mistrzem.
 - **Kuchnia Szopa** (przygoda; nie ma jej na mapie: w karczmie w Podgrodziu podejdźcie do **Grubego Szopa** i naciśnijcie **X**, a potem jeszcze raz, żeby się zgodzić): dwa składniki do garnka i danie do gościa, zanim straci cierpliwość. Szczury wyjadają z garnków.
 - **Sawanny Burz**: co kilkanaście sekund przez planszę przechodzi **tornado** (wcześniej strzałka i napis pokazują, z której strony). Zabiera serce i wyrzuca w losowe miejsce każdego, kogo złapie, hieny też. Można przed nim uciec albo przeskoczyć je unikiem.
@@ -533,7 +539,7 @@ Po przegranej, po ukończeniu krainy i po przerwaniu jej w pauzie (Trójkąt) wr
 
 ## Muzyka
 
-Muzyka gra w tle. Osiem okolic ma własną melodię, która towarzyszy drużynie na mapie, w miastach, wioskach i w walce (wtedy jest szybsza i ma mocniejsze bębny):
+Muzyka gra w tle. Każda kraina ma własną melodię, która towarzyszy drużynie na mapie, w miastach, wioskach i w walce (wtedy jest szybsza i ma mocniejsze bębny):
 
 | Okolica | Muzyka |
 |---|---|
@@ -545,8 +551,23 @@ Muzyka gra w tle. Osiem okolic ma własną melodię, która towarzyszy drużynie
 | Złota Dolina | rycerskie rogi i smyczki |
 | Stary Las i Uldahar | wiolonczela w lochu |
 | Zagórski Las | taneczny flet i harfa |
+| Królewskie Łąki | spacer w słońcu: flet i harfa |
+| Hienowy Las, Czerwony Zamek | skradanie się na palcach |
+| Czerwone Piaski, Castelvetrano | karawana i obój na wydmach |
+| Zarzecze | walc płynącej wody |
+| Morze Księżycowe | szanta |
+| Morze Gwiazd | spokojna czelesta |
+| Jagódkowy Las | wesoła pozytywka |
+| Jeleniowy Las | rogi myśliwskie |
+| Książęce Wybrzeże, Cezarea | marsz książęcej straży |
+| Egalia, Orla Przełęcz | flet i rogi w górach |
+| Słoneczne Wybrzeże | wakacyjna marimba |
+| Mewie Skały, Biała Przystań | skoczny taniec marynarzy |
+| Majorka | gitara i kastaniety |
+| Miejska Arena | wejście zawodników |
+| Szranki i Turniej | fanfara w galopie |
 
-Pozostałe krainy, Podgrodzie i bossowie mają muzykę wspólną. **Kwadrat** w pauzie (klawisz K) włącza/wyłącza muzykę.
+Podgrodzie i bossowie mają swoją dawną muzykę. **Kwadrat** w pauzie (klawisz K) włącza/wyłącza muzykę.
 
 Powalony gracz może się powoli czołgać. Kolega podnosi go, stojąc obok przez chwilę.
 Po każdej krainie wszyscy wracają do gry. Na końcu każdej drogi czeka boss, do którego co kilkanaście sekund przychodzą posiłki.
