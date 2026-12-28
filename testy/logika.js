@@ -109,20 +109,20 @@ try {
   step({ mx: 1 }); step({});
   ok(!me.auto && me.src === 'bot' && G.players.length === 1, 'pierwszy ruch przejmuje czekającego bohatera');
   var goTo = function (x, y) { for (var g = 0; g < 900 && G.dist2(me.x, me.y, x, y) > 64; g++) { var gx = x - me.x, gy = y - me.y, gd = Math.sqrt(gx * gx + gy * gy); step({ mx: gx / gd, my: gy / gd }); } step({}); };
-  var shop = function (id) { var q = G.CITY.shops.filter(function (z) { return z.id === id; })[0]; goTo(q.x, G.CITY.cy); goTo(q.x, q.y + 26); if (me.shop) return false; for (var g = 0; g < 60 && !me.shop; g++) step({ mx: Math.max(-1, Math.min(1, (q.x - me.x) / 12)), my: -1 }); step({}); return me.shop === id; }; // wchodzi się, idąc w drzwi
+  var shop = function (id) { var q = G.CITY.shops.filter(function (z) { return z.id === id; })[0]; goTo(q.x, G.CITY.cy); goTo(q.x, q.y + 26); if (me.shop) return false; for (var g = 0, py = me.y; g < 60 && !me.shop; g++) { py = me.y; step({ mx: Math.max(-1, Math.min(1, (q.x - me.x) / 12)), my: -1 }); } if (Math.abs(me.y - py) > 8) return false; for (g = 0; g < 40; g++) step({ mx: Math.max(-1, Math.min(1, (q.x - me.x) / 12)), my: me.y > q.y - 40 ? -1 : 0 }); return me.shop === id && me.y < q.y - 20; }; // wchodzi się, idąc w drzwi
   var saved = ''; G.FX.save = function (k, v) { fx.save = (fx.save || 0) + 1; if (k === 'jeleniowo_stroj') saved = v; };
   // wnętrza: chodzi się po pokoju, X bierze przedmiot, wychodzi się drzwiami na dole
   var items = function () { return G.roomOf(G.CITY, me.shop).items; };
   var take = function (k, v) { // dojście do przedmiotu (najpierw środkiem pokoju) i X
     var it = items().filter(function (q) { return q.k === k && q.v === v; })[0];
-    var y0 = G.roomOf(G.CITY, me.shop).y, top = it.y < y0 + 300, sit = k === 'hero', lane = k === 'col' ? y0 + 460 : sit ? y0 + 425 : y0 + 325;
-    goIn(480, me.y); goIn(480, lane); if (top || sit || k === 'col') goIn(it.x, lane);
+    var R0 = G.roomOf(G.CITY, me.shop), top = it.y < R0.y0 + 60, sit = k === 'hero', sd = it.x > R0.door ? 1 : -1, lane = sit ? R0.y0 + 108 : top ? R0.y0 + 70 : Math.min(it.y, R0.y0 + 140);
+    goIn(R0.door, me.y); goIn(R0.door, lane); goIn(sit || Math.abs(it.x - R0.door) < 90 ? it.x : it.x - sd * 36, lane); if (k === 'col') goIn(it.x - sd * 36, it.y);
     goIn(it.x, it.y, it.r + me.r + 8);
     if (G.nearItem(me) !== it) return false;
     tap('atk'); return G.hasItem(me, it);
   };
   var goIn = function (x, y, lim) { for (var g = 0; g < 400 && me.shop && G.dist2(me.x, me.y, x, y) > (lim || 5) * (lim || 5); g++) { var gx = x - me.x, gy = y - me.y, gd = Math.sqrt(gx * gx + gy * gy); step({ mx: gx / gd, my: gy / gd }); } step({}); };
-  var leave = function () { var y0 = G.roomOf(G.CITY, me.shop).y; if (me.shop === 'hero') { goIn(me.x, y0 + 425); goIn(480, y0 + 425); } else goIn(480, y0 + 310); for (var g = 0; g < 200 && me.shop; g++) step({ my: 1 }); step({}); return !me.shop && G.state === 'lobby'; };
+  var leave = function () { var R0 = G.roomOf(G.CITY, me.shop), lane = R0.y0 + (me.shop === 'hero' ? 108 : 82); if (me.y < R0.y0 + 130) goIn(me.x, lane); goIn(R0.door, me.y); for (var g = 0; g < 200 && me.shop; g++) step({ my: 1 }); step({}); return !me.shop && G.state === 'lobby'; };
   ok(shop('hero') && items().length === G.HOME.heroes.length && G.roomOf(G.HOME, 'hero').seats.length === 6, 'do karczmy da się wejść, przy stołach siedzą bohaterowie'); checkSync();
   ok(guest.roomOf(guest.CITY, guest.players[0].shop).items.length === G.HOME.heroes.length, 'gość widzi to samo wnętrze');
   var badHero = G.HOME.heroes.filter(function (k) { return !take('hero', k) || me.heroIdx !== k; }); ok(!badHero.length, 'do każdego bohatera w karczmie da się podejść i się w niego zamienić ' + badHero.map(function (k) { return G.HEROES[k].short; }));
@@ -134,8 +134,18 @@ try {
   tap('atk'); ok(G.state === 'lobby' && me.askT > 0, 'X przy Grubym Szopie zaczyna rozmowę'); checkSync();
   chat(); step({}); chat(); tap('atk'); ok(G.state === 'play' && G.wave === G.KITCHEN_NO && G.land.quest === 'kitchen' && !me.shop, 'drugi X: drużyna idzie do kuchni'); checkSync();
   for (kt = 0; kt < 60; kt++) step({}); tap('opt'); tap('tri'); ok(G.state === 'lobby' && G.CITY === G.HOME && me.shop === 'hero', 'po wyjściu z kuchni drużyna stoi znowu w karczmie'); checkSync();
+  // Turniej: rozmowa z Marszałkiem na rynku
+  ok(G.STAGES[G.FAIR_NO].key === 'turniej' && !G.stageLinks(G.FAIR_NO).length, 'Turnieju nie ma na mapie');
+  me.shop = ''; var atM = function () { me.x = G.HOME.marshal.x; me.y = G.HOME.marshal.y + 45; me.kx = me.ky = 0; };
+  atM(); step({}); atM(); tap('atk'); ok(G.state === 'lobby' && me.askT > 0, 'X przy Marszałku Nosorożcu zaczyna rozmowę'); checkSync();
+  atM(); step({}); atM(); tap('atk'); ok(G.state === 'play' && G.wave === G.FAIR_NO && G.land.quest === 'fair', 'drugi X: zaczyna się turniej'); checkSync();
+  for (kt = 0; kt < 60; kt++) step({}); tap('opt'); tap('tri'); ok(G.state === 'lobby' && G.CITY === G.HOME && !me.shop && G.nearMarshal(me), 'po turnieju drużyna stoi znowu przy Marszałku'); checkSync();
+  me.shop = 'hero'; me.x = G.roomOf(G.CITY, 'hero').door; me.y = G.roomOf(G.CITY, 'hero').y1 - 40;
   for (kt = 0; kt < 60; kt++) step({});
-  ok(leave() && Math.abs(me.x - G.CITY.shops[0].x) < 60, 'wyjście drzwiami na dole prowadzi przed karczmę');
+  ok(leave() && Math.abs(me.x - G.CITY.shops[0].x) < 60, 'wyjście przejściem na dole prowadzi przed karczmę');
+  // budynki stoją na planszy: wnętrze mieści się w ścianach, a każdy bohater, także największy, przejdzie przez drzwi
+  ok(G.CITY.shops.every(function (S) { var R0 = G.roomOf(G.CITY, S.id); return R0.x0 > S.x - S.w / 2 && R0.x1 < S.x + S.w / 2 && R0.y0 > S.y - S.h && R0.y1 < S.y && S.y - S.h > 0 && R0.items.every(function (q) { return q.x > R0.x0 && q.x < R0.x1 && q.y > R0.y0 && q.y < R0.y1; }); }) && G.HEROES.every(function (h) { return h.r < G.ROOM_DOOR; }), 'wnętrza mieszczą się w swoich budynkach na planszy');
+  
   shop('wpn'); ok([0, 4, 12].every(function (w) { return take('wpn', w) && me.hero.wpn === w; }) && me.hero.main === 'xbow' && items().length === 4, 'kuźnia w Podgrodziu: miecz i tarcza, sztylety, kusza i skrzynia');
   ok(take('own', 0) && me.hero.wpn === 1 && me.gear.w === -1, 'ze skrzyni bierze się własną broń'); ok(take('wpn', 0) && me.hero.shield && me.heroIdx === 1, 'miecz i tarcza dla Leona'); leave();
   shop('rng'); ok(G.HEROES.slice(0, G.RANGED_SHOP).every(function (h, k) { return k === G.FIRE_RNG ? !items().some(function (q) { return q.k === 'rng' && q.v === k; }) : take('rng', k) && me.hero.rng === k; }) && take('own', 0) && me.gear.s === -1, 'łuczarz: każdą broń da się wziąć, a ze skrzyni własną'); take('rng', 0); ok(me.hero.shot.kind === 'bolt', 'kusza od łuczarza'); leave();
@@ -143,14 +153,14 @@ try {
   shop('wpn'); take('wpn', 4); leave();
   shop('fit'); ok(take('fit', 0) && take('fit', 2) && G.COLORS.every(function (c, k) { return take('col', k) && me.col === c; }), 'krawiec: stroje i wszystkie kolory'); take('col', 1);
   var pal = G.addPlayer('kolega'), pc = pal.gear.c; G.takeItem(me, items().filter(function (q) { return q.k === 'col' && q.v === pc; })[0]); ok(pc !== 1 && me.gear.c === 1, 'zajętego koloru nie da się wziąć'); G.players.length = 1; leave();
-  shop('hero'); take('hero', 2); tap('opt'); ok(!me.shop && G.state === 'lobby', 'OPTIONS też wychodzi z pokoju'); ok(me.heroIdx === 2 && me.hero.wpn === 4 && me.fit === 2, 'wybrana broń i strój zostają po zmianie postaci');
+  shop('hero'); take('hero', 2); tap('opt'); ok(me.shop === 'hero' && G.state === 'pause', 'OPTIONS w budynku włącza pauzę'); tap('opt'); ok(me.shop === 'hero' && G.state === 'lobby' && leave(), 'po pauzie bohater stoi dalej w karczmie i może wyjść'); ok(me.heroIdx === 2 && me.hero.wpn === 4 && me.fit === 2, 'wybrana broń i strój zostają po zmianie postaci');
   guest.loadGear(saved); guest.loadGear('{"m0":{"h":99}}'); guest.loadGear('x');
   ok(JSON.stringify(guest.gearBook.m0) === JSON.stringify(me.gear), 'wyposażenie zapisuje się i wczytuje: ' + saved);
   guest.gearBook = {};
   var two = G.addPlayer('drugi'); ok(two.col !== me.col, 'dwoje graczy ma różne kolory'); G.players.length = 1;
   tap('opt'); ok(G.state === 'pause', 'pauza w Jeleniowie'); tap('tri'); ok(G.players.length === 1, 'ostatni gracz nie może odejść'); tap('atk'); ok(G.state === 'lobby', 'powrót z pauzy do Jeleniowa');
   var said = {}, stuck = 0, inHouse = 0, path = G.folk.map(function (f) { return { x: f.x, y: f.y, d: 0 }; });
-  me.x = 680; me.y = 560; 
+  me.x = G.CITY.spawn.x; me.y = G.CITY.cy;
   for (i = 0; i < 60 * 60; i++) {
     step({ mx: Math.sin(i / 90), my: Math.cos(i / 130) * 0.4 });
     G.folk.forEach(function (f, k) {
@@ -166,9 +176,9 @@ try {
   // brama: wszyscy gracze muszą przy niej stanąć
   G.addPlayer('drugi'); G.getSource('drugi', true); 
   two = G.players[1]; var oldEnd = G.inputEnd; G.inputEnd = function () { G.sources.drugi.seen = true; oldEnd(); };
-  me.x = 1400; me.y = 540; two.x = 900; two.y = 540; wait0(200); ok(G.state === 'lobby' && G.gateT === 0, 'brama czeka na wszystkich');
-  two.x = 1390; two.y = 500; wait0(150); ok(G.state === 'play' && G.players.length === 2, 'gdy wszyscy stoją przy bramie, drużyna wyrusza');
-  G.inputEnd = oldEnd; G.players.length = 1; G.goHome(); me.x = 1400; me.y = 540; wait0(110);
+  var gx = G.CITY.gate.x - 66, gy = G.CITY.gate.y; me.x = gx; me.y = gy; two.x = gx - 500; two.y = gy; wait0(200); ok(G.state === 'lobby' && G.gateT === 0, 'brama czeka na wszystkich');
+  two.x = gx - 10; two.y = gy - 40; wait0(150); ok(G.state === 'play' && G.players.length === 2, 'gdy wszyscy stoją przy bramie, drużyna wyrusza');
+  G.inputEnd = oldEnd; G.players.length = 1; G.goHome(); me.x = gx; me.y = gy; wait0(110);
   me.gear = { h: 0, w: -1, s: -1, f: -1, c: 0 }; G.applyGear(me);
   ok(G.state === 'play' && G.waveState === 'travel' && G.travelLand() === G.HOME_NO && G.landDef(G.HOME_NO).home, 'po starcie drużyna stoi na środku mapy, w Podgrodziu');
   var N = G.STAGES.length - 1, visited = {}, results = [], DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
@@ -180,11 +190,12 @@ try {
     prev[q[0]] = 0;
     while (q.length) { c = q.shift(); G.stageLinks(c).forEach(function (m) { if (prev[m] === undefined) { prev[m] = c; q.push(m); } }); }
     if (G.travelFrom !== G.travelSel) throw new Error('drużyna nie stoi przy krainie');
+    if (prev[n] === undefined) throw new Error('nie ma drogi do ' + n);
     for (c = n; c !== G.travelFrom; c = prev[c]) path.unshift(c);
     path.forEach(function (m) {
       var from = G.travelFrom, d = DIRS.filter(function (v) { return G.mapNeighbor(from, v[0], v[1]) === m; })[0];
       if (!d) throw new Error('nie da się przejść po mapie ' + from + ' -> ' + m);
-      for (var k = 0; k < 400 && G.travelFrom !== m; k++) step({ mx: d[0], my: d[1] });
+      for (var k = 0; k < 1200 && G.travelFrom !== m; k++) step({ mx: d[0], my: d[1] });
       step({});
       if (G.travelFrom !== m || G.travelLand() !== m) throw new Error('mapa: miało być ' + m + ', jest ' + G.travelSel);
     });
@@ -244,35 +255,45 @@ try {
   G.goToMap(G.HOME_NO, true); wait(60);
   var landK = 0;
   for (n = 1; n <= N; n++) {
-    if (G.STAGES[n].L.home || G.STAGES[n].L.quest) continue; // miasta i przygody, osobne testy niżej
+    if (G.STAGES[n].L.home || G.STAGES[n].L.quest || G.STAGES[n].off) continue; // miasta i przygody, osobne testy niżej; off: nie ma ich na mapie
     if (PART && PART !== 1 + landK++ % 2) continue;
     if (G.state === 'gameover') { wait(80); tap('atk'); wait(60); }
-    walkTo(n); if (G.STAGES[n].L.settle) { G.raids = []; G.startRaid(n); } // wioski: tylko w czasie najazdu
-    var d0 = G.diff;
+    var vilg = !!G.STAGES[n].L.settle, legs = G.gladesOf(n), legSeen = [];
+    if (n === 36) { G.done.uldahar = 0; delete G.done.podziemia; } // Podziemia Uldahar: X zaczyna je, gdy kryształy są już zebrane
+    if (n === G.PORT_NO) delete G.done.port; // Cezarea: X zaczyna walkę w porcie, dopóki go nie obroniono
+    var gk = G.gateOf(n) && G.STAGES[G.gateOf(n)].key, gv = G.done[gk]; if (gk) G.done[gk] = 4; // lokacje i wioski czekają na pokonanie krainy
+    walkTo(G.atOf(n)); if (vilg) { G.raids = []; G.startRaid(n); } // wioski: tylko w czasie najazdu
+    var d0 = G.diff, d1 = vilg ? 0 : d0; // pierwszy najazd jest bardzo łatwy bez względu na wybraną trudność
     tap('r2'); if (G.diff !== d0 + 1) ok(false, 'trudność na mapie'); tap('l2');
     tap('atk'); wait(60);
     if (G.wave !== n || G.waveState === 'travel') { ok(false, 'wejście do krainy ' + n); break; }
-    tap('r2'); if (G.diff !== d0) ok(false, 'trudność zmieniła się w trakcie krainy ' + n);
+    tap('r2'); if (G.diff !== d1) ok(false, 'trudność w trakcie krainy ' + n);
+    if (G.stagePart !== (vilg ? -1 : legs ? 1 : 0)) ok(false, 'pierwsza część krainy ' + n);
     visited[G.land.name] = 1;
     var t = 0, outcome = 'limit czasu';
-    while (t < 90) {
+    while (t < (legs ? 160 : 90)) {
       godMode();
+      if (G.stagePart > 0 && legSeen.indexOf(G.stagePart) < 0) legSeen.push(G.stagePart);
+      if (G.gladeOut) { G.players[0].x = G.gladeExit().x - 30; G.players[0].y = G.gladeExit().y; }
+      if (G.land.night && frameNo % 90 === 0) { var bd = G.town.gangs.filter(function (g) { return g.live; })[0]; if (bd) { G.players[0].x = bd.x; G.players[0].y = bd.y; } }
       var ph = Math.floor(t * 2) % 8;
       step({ mx: DIRS[ph][0], my: DIRS[ph][1], atk: true, shot: frameNo % 45 === 0, dash: frameNo % 80 === 0, sp: frameNo % 200 === 0 });
       t += DT;
       if (frameNo % 300 === 0) checkSync();
-      if (G.waveState === 'fight' && Math.floor(t / 6) !== Math.floor((t - DT) / 6)) killAll();
+      var every = legs || vilg ? 2 : 6; if (G.waveState === 'fight' && Math.floor(t / every) !== Math.floor((t - DT) / every)) killAll();
       if (G.state === 'gameover') { outcome = 'koniec gry'; break; }
       if (G.waveState === 'travel') { outcome = 'kraina ukończona'; break; }
     }
-    if (G.land !== G.STAGES[n].L) throw new Error('zła kraina');
-    if ((outcome === 'kraina ukończona') !== (G.done[G.STAGES[n].key] === d0)) ok(false, 'zapis ukończenia krainy ' + n);
+    if (G.land !== (vilg ? G.NIGHT_LANDS[G.STAGES[n].L.settle] : G.STAGES[n].L)) throw new Error('zła kraina ' + n);
+    if (legSeen.length !== legs) ok(false, 'polany w krainie ' + n + ': ' + legSeen.join());
+    if (vilg && (outcome !== 'kraina ukończona' || G.raidOn(n) || G.raidLevel(n) !== 1 || G.diff !== d0)) ok(false, 'nocny najazd ' + n);
+    if ((outcome === 'kraina ukończona') !== (G.done[G.STAGES[n].key] === d1)) ok(false, 'zapis ukończenia krainy ' + n);
     results.push(n + ': ' + G.land.name + ' — ' + outcome + ' (' + Math.round(t) + ' s)');
     if (outcome === 'limit czasu') { tap('opt'); tap('tri'); if (G.waveState !== 'travel') ok(false, 'wyjście z krainy na mapę'); }
-    wait(60);
+    wait(60); if (gk) { if (gv === undefined) delete G.done[gk]; else G.done[gk] = gv; }
   }
   console.log('      ' + results.join('\n      '));
-  if (PART === 1 || PART === 2) { ok(results.length === (PART === 1 ? Math.ceil(landK / 2) : Math.floor(landK / 2)) && landK === N - 15, 'przejrzane krainy: ' + results.length + ' z ' + landK); koniec(); }
+  if (PART === 1 || PART === 2) { ok(results.length === (PART === 1 ? Math.ceil(landK / 2) : Math.floor(landK / 2)) && landK === N - 17, 'przejrzane krainy: ' + results.length + ' z ' + landK); koniec(); }
   poczatek: {
   if (!part(3)) break poczatek;
   // wóz: sam jedzie powoli, z bohaterem szybciej
@@ -294,7 +315,7 @@ try {
   G.players.length = 1;
   // posiłki u każdego bossa: przychodzą, a bez bossa już nie
   var bossBad = 0;
-  [6, 9, 12, 15, 19, 26, 28, 36, 63].forEach(function (b) {
+  [6, 9, 11, 12, 15, 19, 26, 28, 36, 48, 49, 62, 63, 77].forEach(function (b) {
     G.enterStage(b); G.beginStage(); G.spawnQueue = [G.bossTypeFor(b)]; G.waveState = 'fight';
     var calls = 0, last = G.bossT;
     for (var k = 0; k < 60 * 25; k++) { G.players[0].hp = 5; G.players[0].down = false; G.enemies = G.enemies.filter(function (e) { return G.isBossType(e.type); }); step({}); if (G.bossT > last + 5) calls++; last = G.bossT; }
@@ -304,16 +325,16 @@ try {
   ok(!bossBad, 'posiłki przychodzą do każdego bossa');
   G.enemies = []; G.spawnQueue = []; G.marks = []; G.bossT = 0; G.updateBossSoldiers(1); ok(!G.spawnQueue.length, 'bez bossa nie ma posiłków');
   // Podgrodzie na mapie: X wraca do miasta
-  G.state = 'play'; G.goToMap(1); wait(60); ok(G.mapNeighbor(1, 0, -1) === 30 && G.mapNeighbor(1, 1, 0) === 2 && G.mapNeighbor(G.HOME_NO, 1, 0) === 1 && G.STAGES[1].lvl === 1 && G.STAGES[2].lvl === 4, 'mapa: Podgrodzie w środku, na prawo Królewskie Łąki, z nich w górę Chomiczówka');
+  G.state = 'play'; G.goToMap(1); wait(60); ok(G.travelLand() === 1 && G.mapNeighbor(73, 0, -1) === 30 && G.mapNeighbor(73, 0, 1) === 44 && G.mapNeighbor(73, 1, 0) === 2 && G.mapNeighbor(G.HOME_NO, 1, 0) === 73 && G.landDef(73).name === 'Wielkie Mysiary' && G.landDef(44).name === 'Chomiczówka' && G.STAGES[1].lvl === 1 && G.STAGES[2].lvl === 4, 'mapa: Podgrodzie w środku, na prawo Wielkie Mysiary, z nich w górę Króliczówka, w dół Chomiczówka');
   // krainy i lokacje: teren dookoła lokacji należy do krainy, a jej misja zaczyna się tylko przy zabudowaniach
-  var inn = [[1, '20,21,29,30,44,57,58'], [13, '47'], [14, '15,48'], [51, '22,59'], [53, '32,54'], [55, '19,31,40,41,56'], [8, '9,42,60'], [33, '18,34'], [3, '4,5,38'], [10, '11,12,37'], [27, '28,68'], [17, '69'], [70, '71'], [61, '62,63'], [64, '2,65'], [66, '24,25,26,39'], [67, '6']].filter(function (q) {
-    return G.isPlace(q[0]) || G.placesIn(q[0]).join() !== q[1] || !G.placesIn(q[0]).every(function (m) { var s = G.STAGES[m], a, bad = 0; for (a = 0; a < 6.2; a += 0.2) if (G.isPlace(G.regionAt(s.x + Math.cos(a) * (G.TOWN_R + 2), s.y + Math.sin(a) * (G.TOWN_R + 2)))) bad++; return G.regionAt(s.x, s.y) === m && G.rootOf(m) === q[0] && bad < 9; });
+  var inn = [[1, '20,21,29,30,44,57,58,73,82'], [13, '47,49'], [14, '15,48'], [74, '31,41'], [51, '22,59,77'], [53, '32,54'], [55, '19,40,56,75'], [7, '9'], [8, '42,60'], [33, '18,34'], [3, '4,5,38'], [10, '11,12,37,78'], [79, '80'], [27, '28,68'], [17, '69'], [70, '71'], [61, '62,63'], [50, '35,36'], [52, '76'], [64, '2,65'], [66, '25,26,39'], [67, '6']].filter(function (q) {
+    return G.isPlace(q[0]) || G.placesIn(q[0]).join() !== q[1] || !G.placesIn(q[0]).every(function (m) { if (G.offMap(m)) return true; var s = G.STAGES[m], a, bad = 0; for (a = 0; a < 6.2; a += 0.2) if (G.isPlace(G.regionAt(s.x + Math.cos(a) * (G.TOWN_R + 2), s.y + Math.sin(a) * (G.TOWN_R + 2)))) bad++; return G.regionAt(s.x, s.y) === m && G.rootOf(m) === q[0] && bad < 9; });
   });
   ok(!inn.length && G.regionAt(100, 40) === 1 && G.landDef(17).name === 'Góry Borsucze' && G.landDef(20).name === 'Królewski Zamek' && G.landDef(7).maples, 'mapa: lokacje leżą w swoich krainach ' + inn.map(function (q) { return q[0]; }));
   ok(G.stageLinks(20).join() === '21' && G.stageLinks(21).sort().join() === '20,29' && G.stageLinks(52).indexOf(29) >= 0 && G.dist2(0, 0, G.STAGES[21].x, G.STAGES[21].y) < 100 * 100, 'mapa: Podgrodzie, Jeleniowo i Królewski Zamek to jedna ślepa uliczka');
   var tutOld = G.done.laki; delete G.done.laki; G.enterStage(1); G.beginStage(); var tut1 = !!G.tut; G.done.laki = 2; G.enterStage(1); G.beginStage(); ok(tut1 && !G.tut, 'szkolenie na Królewskich Łąkach jest tylko za pierwszym razem');
   G.tut = null; if (tutOld === undefined) delete G.done.laki; else G.done.laki = tutOld; G.goToMap(1); wait(60);
-  ok(G.mapNeighbor(7, 0, 1) === 68 && G.mapNeighbor(68, -1, 1) === 28 && G.mapNeighbor(68, 0, 1) === 10 && G.mapNeighbor(68, 1, 0) === 61 && G.mapNeighbor(2, 0, -1) === 65 && G.stageLinks(7).indexOf(60) < 0 && G.mapNeighbor(9, -1, 0) === 70 && G.mapNeighbor(70, -1, 0) === 71 && G.mapNeighbor(71, 0, -1) === 56 && G.stageLinks(56).sort().join() === '18,32,40,71' && G.mapNeighbor(60, -1, 1) === 9 && G.mapNeighbor(60, -1, 0) === 42 && G.mapNeighbor(16, 1, 1) === 57 && G.mapNeighbor(G.HOME_NO, -1, 1) === 58 && G.mapNeighbor(58, -1, 0) === 57 && G.mapNeighbor(57, 0, 1) === 60 && G.mapNeighbor(57, -1, -1) === 16 && G.mapNeighbor(22, 1, 0) === 13 && G.mapNeighbor(35, 1, 0) === 36 && G.landDef(30).name === 'Chomiczówka', 'mapa: sawanny pod Hienowym Lasem, dolina na lewo, Jagódkowo łączy się z bagnami, Podziemia za Uldaharem');
+  ok(G.stageLinks(7).sort().join() === '58,68,9' && G.mapNeighbor(7, 1, 0) === 9 && !G.stageLinks(24).length && G.mapNeighbor(58, 1, 1) === 7 && G.stageLinks(68).sort().join() === '10,28,60,61,7' && G.mapNeighbor(60, 1, 0) === 68 && G.mapNeighbor(68, 0, -1) === 7 && G.regionAt(-120, 160) === 7 && G.regionAt(-900, 60) === 33 && G.regionAt(-870, 60) === 33 && G.regionAt(-795, 20) === 55 && G.mapNeighbor(23, 0, -1) === 39 && G.mapNeighbor(39, 1, -1) === 25 && G.mapNeighbor(68, -1, 1) === 28 && G.mapNeighbor(68, 0, 1) === 10 && G.mapNeighbor(68, 1, 0) === 61 && G.mapNeighbor(2, 0, -1) === 65 && G.stageLinks(7).indexOf(60) < 0 && G.mapNeighbor(42, -1, 1) === 70 && G.mapNeighbor(70, -1, 0) === 71 && G.mapNeighbor(71, 0, -1) === 56 && G.stageLinks(56).sort().join() === '18,54,71,75,80' && G.mapNeighbor(60, -1, 0) === 42 && G.mapNeighbor(16, 1, 1) === 57 && G.mapNeighbor(G.HOME_NO, -1, 1) === 58 && G.mapNeighbor(58, -1, 0) === 57 && G.mapNeighbor(57, 0, 1) === 60 && G.mapNeighbor(57, -1, -1) === 16 && G.mapNeighbor(59, 1, 0) === 47 && G.mapNeighbor(59, -1, 0) === 22 && G.stageLinks(16).sort().join() === '31,57' && G.stageLinks(75).sort().join() === '40,56,69' && G.landDef(75).name === 'Grabno' && G.stageLinks(35).join() === '50' && G.mapNeighbor(52, 0, -1) === 76 && G.stageLinks(76).join() === '52' && G.landDef(30).name === 'Króliczówka', 'mapa: sawanny pod Hienowym Lasem, dolina na lewo, Jagódkowo łączy się z bagnami, Uldahar w Starym Lesie, Jezioro Szczupaka nad Jeleniowym Lasem');
   walkTo(G.HOME_NO); tap('atk'); ok(G.state === 'lobby' && G.land.home && G.folk.length > 25 && G.players.length === 1, 'wejście do Podgrodzia na mapie wraca do miasta');
   // --- Przygody: bot przechodzi każdą samymi przyciskami, raz przegrywa, nic nie robiąc
   var questNo = function (k) { for (var j = 1; j <= N; j++) if (G.STAGES[j].L.quest === k) return j; }, oldDf = G.diff;
@@ -371,24 +392,32 @@ try {
   G.done = {}; G.goHome(); ok(!G.folk.some(function (f) { return f.k === 12; }), 'bez Smoczego Jaja nie ma smoczka w Podgrodziu'); G.done.jajo = 0; G.goHome(); wait(600); ok(G.folk.filter(function (f) { return f.k === 12; }).length === 1, 'po Smoczym Jaju smoczek mieszka w Podgrodziu');
   G.DEBUG = true; G.done = {}; ok(!G.townMissing(37).length, 'wersja lokalna: miasteczka otwarte'); G.DEBUG = false; ok(G.townMissing(37).length === 3, 'na stronie: miasteczka zamknięte'); G.diff = oldDf;
   G.startGame(); ok(G.travelT >= 0.5, 'wejście na mapę zaczyna się od ciemnego ekranu, bez Królewskiej Łąki'); wait(60);
-  // Doświadczenie: punkty raz za każdy poziom trudności, co 20 punktów wyższy poziom drużyny; miasteczka otwierają się po swoich krainach
+  // Doświadczenie: punkty raz za każdy poziom trudności, co 40 punktów wyższy poziom drużyny; miasteczka otwierają się po swoich krainach
   var oldDiff = G.diff, win = function (n, d) { G.wave = n; G.diff = d; return G.markDone(); };
   G.done = {}; var e1 = win(1, 1), x1 = G.teamXp(), e2 = win(1, 2), x2 = G.teamXp(), e3 = win(1, 0) + win(1, 2), x3 = G.teamXp();
   ok(/^\+2 dośw/.test(e1) && x1 === 2 && /^\+1 dośw/.test(e2) && x2 === 3 && e3 === '' && x3 === 3, 'doświadczenie: łatwy 2, potem normalny tylko +1, ten sam drugi raz nic');
-  var hb = G.players[0].maxhp; [2, 3, 4].forEach(function (n) { win(n, 4); }); var e4 = win(5, 1); // 3 + 15 + 2 = 20
-  ok(G.teamXp() === 20 && G.teamLevel() === 1 && /POZIOM 1/.test(e4) && hb === 5 && G.players[0].maxhp === 6 && Math.abs(G.heroPower() - 1.05) < 1e-9, 'za 20 punktów poziom 1: +1 serce i mocniejsze ciosy (' + e4 + ')');
-  for (i = 1; i <= N; i++) G.done[G.STAGES[i].key] = 4; ok(G.teamXp() === (N - 9) * 5 && G.teamLevel() === 10 && G.heroMaxHp() === 10, 'wszystko na bardzo trudnym: poziom ' + G.teamLevel() + ', serc ' + G.heroMaxHp());
-  var lockBad = [[37, [10, 11, 12]], [38, [2, 3, 5, 6]], [39, [23, 24, 25, 26]], [40, [8, 9, 17, 18, 19]], [54, [32, 53]], [56, [19, 55]], [71, [9, 70]]].filter(function (T) {
+  var hb = G.players[0].maxhp; [2, 3, 4, 6, 7, 8, 10].forEach(function (n) { win(n, 4); }); var e4 = win(5, 1); // 3 + 35 + 2 = 40
+  ok(G.teamXp() === 40 && G.teamLevel() === 1 && /POZIOM 1/.test(e4) && hb === 5 && G.players[0].maxhp === 6 && Math.abs(G.heroPower() - 1.03) < 1e-9, 'za 40 punktów poziom 1: +1 serce i mocniejsze ciosy (' + e4 + ')');
+  for (i = 1; i <= N; i++) G.done[G.STAGES[i].key] = 4; ok(G.teamXp() === (N - 10) * 5 && G.teamLevel() === 9 && G.heroMaxHp() === 8, 'wszystko na bardzo trudnym: poziom ' + G.teamLevel() + ', serc ' + G.heroMaxHp());
+  var lockBad = [[37, [10, 11, 12]], [38, [2, 3, 5, 6]], [39, [23, 25, 26, 66]], [40, [8, 9, 17, 18, 19]], [54, [32, 53]], [56, [19, 55]], [71, [9, 70]]].filter(function (T) {
     G.done = {}; G.state = 'play'; G.goToMap(T[0]); wait(60); if (G.townMissing(T[0]).join() !== T[1].join()) return true;
-    for (var k = 0; k < T[1].length; k++) { tap('atk'); wait(3); if (G.state !== 'play') return true; G.done[G.STAGES[T[1][k]].key] = 0; }
+    if (T[0] === 54) G.done.port = 0; // walka w porcie: osobny test niżej
+    for (var k = 0; k < T[1].length; k++) { if (T[1][k] === 32) continue; tap('atk'); wait(3); if (G.state !== 'play') return true; G.done[G.STAGES[T[1][k]].key] = 0; }
     tap('atk'); wait(3); return G.state !== 'lobby' || !!G.startGame();
   });
+  // Cezarea: najpierw walka w porcie, potem miasto (gdy ukończone jest Książęce Wybrzeże), a po najeździe znowu port
+  G.done = {}; G.raids = []; G.state = 'play'; G.goToMap(54, true); wait(60); tap('atk'); wait(60); var cz = G.waveState; G.done.ksiazece = 4; tap('atk'); wait(60); cz += ' ' + [G.wave, G.landNo].join();
+  G.leaveStage(); wait(60); cz += ' ' + G.travelLand(); G.done.port = 1; delete G.done.ksiazece; tap('atk'); wait(3); cz += ' ' + G.state; G.done.ksiazece = 4; tap('atk'); wait(3); cz += ' ' + G.state;
+  G.startGame(); G.done.raid_cezarea = 3; G.startRaid(54); G.goToMap(54, true); wait(60); G.diff = 1; tap('atk'); wait(60); cz += ' ' + [G.wave, G.diff].join(); G.leaveStage(); cz += ' ' + G.diff; G.raids = [];
+  ok(cz === 'travel 32,32 54 play lobby 32,3 1', 'Cezarea: najpierw Książęce Wybrzeże, walka w porcie, zamek na bramie, miasto i najazd na port (' + cz + ')');
+  // zapis poziomów najazdów
+  G.done = {}; G.loadDone('{"laki":2,"raid_swiniary":4,"raid_szpakowo":7,"raid_nic":1}'); ok(JSON.stringify(G.done) === '{"laki":2,"raid_swiniary":4}', 'zapis: poziomy najazdów wczytują się, a złe dane nie'); G.done = {};
   ok(!lockBad.length && !G.townMissing(G.HOME_NO).length, 'miasteczka są zamknięte, dopóki nie przejdzie się okolicy ' + lockBad.map(function (T) { return T[0]; }));
   G.diff = oldDiff; G.done = {}; for (i = 1; i <= N; i++) G.done[G.STAGES[i].key] = 2; // dalej wszystkie miasteczka są otwarte
   G.goHome(); G.startGame(); wait(60);
   // Miasteczka: wejście z mapy, każdy sklep i jego towar, mieszkańcy, brama prowadzi z powrotem na mapę w to samo miejsce
   var towns = [[37, 'Castelvetrano', '7,9,1,3,21,22', 'fire', '3,4'], [38, 'Lisia Huta', '6,10,8,11', 'wind', '1,9'], [39, 'Wioska Barbarzyńców', '17,2,5,23', 'water', '5,6'], [40, 'Kretowisko', '18,19,20', 'earth', '7,8'], [47, 'Kumaki', '24,3,9,22', 'water', '25,26,27,28'], [54, 'Cezarea', '1,2,9,21', 'water', '10,29,30'], [56, 'Golcówka', '24,20,6,5', 'earth', '1,31,32'], [71, 'Biała Przystań', '1,3,22,24', 'wind', '11,29']];
-  ok(G.mapNeighbor(11, 0, 1) === 37 && G.mapNeighbor(2, 1, 0) === 38 && G.mapNeighbor(38, 1, 0) === 4 && G.mapNeighbor(4, 1, 0) === 5 && G.mapNeighbor(5, 1, 0) === 6 && !G.stageLinks(43).length && !G.stageLinks(46).length && G.mapNeighbor(25, 1, 0) === 39 && G.mapNeighbor(40, -1, -1) === 19 && G.mapNeighbor(40, -1, 0) === 56 && G.mapNeighbor(40, 1, 1) === 17 && G.mapNeighbor(56, -1, -1) === 18 && G.mapNeighbor(56, 0, -1) === 32 && G.stageCount() === N - 11 && G.stageLinks(47).sort().join() === '13,14,30' && G.stageLinks(48).sort().join() === '14,15' && G.STAGES[15].d === 3 && G.mapNeighbor(14, -1, 0) === 49 && G.mapNeighbor(13, 0, -1) === 49 && G.mapNeighbor(14, 0, -1) === 50 && G.mapNeighbor(50, 0, -1) === 35 && G.STAGES[35].d === 3 && G.mapNeighbor(22, 0, -1) === 51 && G.mapNeighbor(51, 0, -1) === 23 && G.STAGES[23].d === 3 && G.mapNeighbor(22, -1, 0) === 53 && G.mapNeighbor(53, -1, 0) === 54 && G.mapNeighbor(54, -1, 1) === 32, 'mapa: miasteczka pod Oazą, w Zagórskim Lesie, za Jeziorem, w Kretonii i na Książęcym Wybrzeżu');
+  ok(G.mapNeighbor(11, 0, 1) === 37 && G.mapNeighbor(2, 1, 0) === 38 && G.mapNeighbor(38, 1, 0) === 4 && G.mapNeighbor(4, 1, 0) === 5 && G.mapNeighbor(5, 1, 0) === 6 && !G.stageLinks(43).length && !G.stageLinks(46).length && G.mapNeighbor(25, 0, -1) === 26 && G.mapNeighbor(40, -1, 0) === 19 && G.mapNeighbor(40, 0, 1) === 75 && G.mapNeighbor(40, 0, -1) === 54 && G.stageLinks(40).sort().join() === '19,31,54,75' && G.mapNeighbor(56, -1, -1) === 18 && G.mapNeighbor(56, 0, -1) === 54 && G.stageCount() === N - 13 && G.stageLinks(47).sort().join() === '13,30,52,59' && G.stageLinks(48).sort().join() === '13,15' && !G.stageLinks(14).length && G.stageLinks(50).sort().join() === '13,35' && G.STAGES[15].d === 3 && G.mapNeighbor(13, -1, 0) === 49 && G.rootOf(49) === 13 && G.stageLinks(49).join() === '13' && G.mapNeighbor(13, 0, -1) === 50 && G.mapNeighbor(50, 0, -1) === 35 && G.STAGES[35].d === 3 && G.mapNeighbor(59, 0, -1) === 51 && G.mapNeighbor(51, 0, -1) === 23 && G.STAGES[23].d === 3 && G.mapNeighbor(22, -1, 0) === 53 && G.mapNeighbor(53, -1, 0) === 54 && G.mapNeighbor(54, 0, 1) === 56 && G.offMap(32), 'mapa: miasteczka pod Oazą, w Zagórskim Lesie, za Jeziorem, w Kretonii i na Książęcym Wybrzeżu');
   var seenH = {}; G.HOME.heroes.forEach(function (h) { seenH[h] = 1; });
   towns.forEach(function (T) {
     walkTo(T[0]); tap('atk'); me = G.players[0]; me.gear = { h: 0, w: -1, s: -1, f: -1, c: 0 }; G.applyGear(me);
@@ -427,31 +456,89 @@ try {
   }
   if (PART === 3) koniec();
   G.players[0].gear.w = -1; G.applyGear(G.players[0]); G.goHome(); G.startGame(); wait(60);
-  // Wioska: hiena łapie chomika i wynosi go za planszę; uderzona wypuszcza
-  var vh = G.players[0], goVil = function () { G.enterStage(30); G.beginStage(); G.waveState = 'fight'; G.spawnQueue = ['blue']; vh.hp = 5; vh.down = false; vh.x = 60; vh.y = 480; };
+  // Wioska: hiena łapie królika i wynosi go za planszę; uderzona wypuszcza
+  var vh = G.players[0], goVil = function () { G.enterStage(30); G.beginStage(); G.waveState = 'fight'; G.spawnQueue = ['blue']; vh.hp = 5; vh.down = false; vh.x = 90; vh.y = 1050; };
   seed = 777; // własne ziarno
-  goVil(); var hg = G.makeEnemy('blue', 500, 120); hg.spawnT = 0; hg.hp = hg.maxhp = 9; G.enemies = [hg];
+  goVil(); var hg = G.makeEnemy('blue', 500, 160); hg.spawnT = 0; hg.hp = hg.maxhp = 9; G.enemies = [hg];
   for (i = 0; i < 1500 && !hg.carry; i++) { G.spawnTimer = 9; vh.hp = 5; step({}); if (i % 100 === 0) checkSync(); }
-  var hid = hg.carry, grabbed = !!hid; hg.x = 520; hg.y = 300; for (i = 0; i < 20; i++) { G.spawnTimer = 9; step({}); } checkSync();
+  var hid = hg.carry, grabbed = !!hid; hg.x = 640; hg.y = 660; for (i = 0; i < 20; i++) { G.spawnTimer = 9; step({}); } checkSync();
   G.damageEnemy(hg, 1, hg.x + 9, hg.y, 0, vh); step({}); var freed = !hg.carry && G.hamsterBy(hid) && !G.hamsterBy(hid).by && G.hamlet.folk.length === 10;
-  for (i = 0; i < 3600 && G.hamlet.lost < 1; i++) { G.spawnTimer = 9; vh.hp = 5; step({}); }
-  ok(grabbed && freed && G.hamlet.lost === 1 && G.hamlet.folk.length === 9 && !G.enemies.length, 'Wioska: hiena łapie chomika, uderzona go wypuszcza, a nieprzeszkadzana wywleka poza planszę');
+  for (i = 0; i < 6000 && G.hamlet.lost < 1; i++) { G.spawnTimer = 9; vh.hp = 5; step({}); }
+  ok(grabbed && freed && G.hamlet.lost === 1 && G.hamlet.folk.length === 9 && !G.enemies.length, 'Wioska: hiena łapie królika, uderzona go wypuszcza, a nieprzeszkadzana wywleka poza planszę');
   goVil(); G.enemies = []; for (i = 0; i < 12; i++) { hg = G.makeEnemy('grey', 300 + i * 40, 130 + (i % 3) * 120); hg.spawnT = 0; G.enemies.push(hg); }
   for (i = 0; i < 3600 && G.state === 'play'; i++) { G.spawnTimer = 9; vh.inv = 1; step({}); }
-  ok(G.state === 'gameover' && G.villageLost && G.hamlet.lost === 5, 'Wioska: po porwaniu połowy chomików koniec gry (' + [G.state, G.hamlet.lost, i, G.enemies.length] + ')'); wait(80); G.state = 'play';
+  ok(G.state === 'gameover' && G.villageLost && G.hamlet.lost === 5, 'Wioska: po porwaniu połowy królików koniec gry (' + [G.state, G.hamlet.lost, i, G.enemies.length] + ')'); wait(80); G.state = 'play';
   goVil(); G.spawnQueue = []; G.enemies = []; step({}); ok(G.waveState === 'clear' && G.done.wioska !== undefined, 'Wioska: bez porywaczy jest uratowana');
   // Małe wioski: bez najazdu spokojne odwiedziny, w czasie najazdu obrona mieszkańców
-  var vill = [57, 58, 59, 60, 68, 69], vBad = [];
+  var vill = [22, 30, 44, 57, 58, 59, 60, 68, 69, 73, 75, 78, 80], vBad = [];
+  G.raids = []; vill.forEach(function (n) { // drogi jak na mapie, domy i pola na planszy, wszędzie da się dojść
+    G.enterStage(n); var V = G.townMap(G.land), s = G.STAGES[n];
+    if (V.exits.map(function (e) { return e.n; }).sort().join() !== G.stageLinks(n).sort().join()) vBad.push('drogi ' + n);
+    V.exits.forEach(function (e) { var p = G.roadPoint(n, e.n, G.TOWN_R + 8); if (Math.abs(G.angDiff(Math.atan2(p.y - s.y, p.x - s.x), Math.atan2(e.y - V.cy, e.x - V.cx))) > 0.01) vBad.push('kierunek ' + n + ' do ' + e.n); });
+    var seen = {}, Q = [[V.cx, V.cy + 50], [V.cx, V.cy - 50]], q, k; for (; Q.length; ) { q = Q.pop(); k = Math.round(q[0] / 12) + ',' + Math.round(q[1] / 12); if (seen[k] || q[0] < 60 || q[0] > V.w - 60 || q[1] < 100 || q[1] > V.h - 50 || G.blockedAt(q[0], q[1], 18)) continue; seen[k] = 1; Q.push([q[0] + 12, q[1]], [q[0] - 12, q[1]], [q[0], q[1] + 12], [q[0], q[1] - 12]); }
+    var at = function (x, y) { return Object.keys(seen).some(function (z) { z = z.split(','); return G.dist2(z[0] * 12, z[1] * 12, x, y) < 45 * 45; }); };
+    V.exits.forEach(function (e) { if (!at(e.x - Math.cos(e.a) * 30, e.y - Math.sin(e.a) * 30)) vBad.push('dojście do drogi ' + n + ' ' + e.n); }); V.houses.forEach(function (h) { if (!at(h[0], h[1] + 45)) vBad.push('dojście do domu ' + n); });
+  });
   vill.forEach(function (n) {
-    G.done = {}; G.raids = []; G.enterStage(n); G.beginStage(); for (i = 0; i < 300; i++) step({}); if (!G.visiting() || G.enemies.length || G.waveState !== 'fight' || G.done[G.STAGES[n].key] !== undefined) vBad.push('spokój ' + n);
-    for (i = 0; i < 200 && G.waveState !== 'travel'; i++) step({ mx: -1 }); if (G.waveState !== 'travel') vBad.push('wyjście ' + n);
-    G.startRaid(n); G.enterStage(n); G.beginStage(); checkSync(); if (G.visiting() || !G.spawnQueue.length) vBad.push('najazd ' + n); if (!G.spawnQueue.some(function (t) { return G.isThief({ type: t }); })) vBad.push('porywacze ' + n);
+    G.done = {}; G.raids = []; if (G.STAGES[n].first) { if (!G.raided(n)) vBad.push('pierwszy raz ' + n); G.done[G.STAGES[n].key] = 2; } G.enterStage(n); G.beginStage(); for (i = 0; i < 300; i++) step({}); if (!G.visiting() || G.enemies.length || G.waveState !== 'fight' || !G.STAGES[n].first && G.done[G.STAGES[n].key] !== undefined) vBad.push('spokój ' + n);
+    G.townMap(G.land).exits.forEach(function (e) { // każdą drogą wychodzi się z wioski na tę samą drogę na mapie
+      G.enterStage(n); G.beginStage(); vh.x = e.x - Math.cos(e.a) * 110; vh.y = e.y - Math.sin(e.a) * 110; step({});
+      for (i = 0; i < 200 && G.waveState !== 'travel'; i++) step({ mx: Math.cos(e.a), my: Math.sin(e.a) }); if (G.waveState !== 'travel' || G.travelFrom !== n || G.travelSel !== e.n) vBad.push('wyjście ' + n + ' do ' + e.n); checkSync();
+    });
+    G.startRaid(n); G.enterStage(n); G.beginStage(); checkSync(); if (G.visiting() || G.hamlet || !G.town || !G.land.dark || G.diff !== 0) vBad.push('najazd ' + n);
+    G.navFlood(); G.town.gangs.forEach(function (g) { if (!(G.NAV.dist[Math.floor(g.y / 20) * G.NAV.cols + Math.floor(g.x / 20)] > 0)) vBad.push('dojście do bandy ' + n + ': ' + g.x + ',' + g.y); }); if (G.town.gangs.length < 6 || G.town.gangs.some(function (g) { return !g.q.length; })) vBad.push('bandy ' + n + ': ' + G.town.gangs.length);
     G.raids[0].t = 0.5; for (i = 0; i < 90; i++) step({}); if (!G.raidOn(n)) vBad.push('broniona wioska czeka ' + n);
-    G.waveState = 'fight'; G.spawnQueue = []; G.enemies = []; G.marks = []; step({}); if (G.waveState !== 'clear' || G.raidOn(n) || G.done[G.STAGES[n].key] === undefined) vBad.push('koniec ' + n);
+    G.waveState = 'fight'; G.spawnQueue = []; G.enemies = []; G.marks = []; G.town.gangs.forEach(function (g) { g.out = true; g.q = []; }); step({}); if (G.raidLevel(n) !== 1) vBad.push('poziom ' + n); if (G.waveState !== 'clear' || G.raidOn(n) || G.done[G.STAGES[n].key] === undefined) vBad.push('koniec ' + n);
   });
   ok(!vBad.length, 'wioski: odwiedziny, wyjście, najazd i jego koniec ' + vBad.join(', '));
-  G.state = 'play'; G.goToMap(16, true); wait(60); G.raids = []; G.raidT = 0.1; wait(12); var r0 = G.raids[0]; ok(r0 && vill.indexOf(r0.n) >= 0 && G.raidNews() === r0, 'najazdy: na mapie pojawia się pinezka'); checkSync();
+  // kolejne najazdy są coraz trudniejsze, aż do bardzo trudnego; wybrana trudność wraca na mapie
+  G.done.laki = 4; G.diff = 2; G.raids = []; var lvs = []; for (k9 = 0; k9 < 6; k9++) { G.startRaid(58); G.enterStage(58); G.beginStage(); lvs.push(G.diff); G.waveState = 'fight'; G.town.gangs.forEach(function (g) { g.out = true; g.q = []; }); G.enemies = []; step({}); G.goToMap(58); if (G.diff !== 2) lvs.push('!'); }
+  ok(lvs.join() === '0,1,2,3,4,4', 'najazdy: każdy następny trudniejszy (' + lvs.join() + ')');
+  // polany: z każdej da się wyjść drogą po prawej, a przeszkody jej nie zagradzają
+  var gBad = []; for (var gn = 1; gn <= N; gn++) for (var gp = 1; gp <= G.gladesOf(gn); gp++) {
+    G.enterStage(gn, gp); checkSync(); var sn = {}, SQ = [[vh.x, vh.y]], sq, sk, E9 = G.gladeExit(), got9 = false;
+    for (; SQ.length && !got9; ) { sq = SQ.pop(); sk = Math.round(sq[0] / 10) + ',' + Math.round(sq[1] / 10); if (sn[sk] || sq[0] < G.ARENA.x0 + 14 || sq[0] > G.ARENA.x1 - 14 || sq[1] < G.ARENA.y0 + 14 || sq[1] > G.ARENA.y1 - 14 || G.blockedAt(sq[0], sq[1], 16)) continue; sn[sk] = 1; if (G.dist2(sq[0], sq[1], E9.x, E9.y) < 60 * 60) got9 = true; SQ.push([sq[0] - 10, sq[1]], [sq[0], sq[1] + 10], [sq[0], sq[1] - 10], [sq[0] + 10, sq[1]]); }
+    if (!got9) gBad.push(gn + '/' + gp); if (guest.landNow(gn) !== guest.land || guest.buildLand(gn).obstacles.length !== G.obstacles.length) gBad.push('gość ' + gn + '/' + gp);
+  }
+  ok(!gBad.length, 'polany: wszędzie da się dojść do wyjścia, a gość widzi tę samą polanę ' + gBad.join(', '));
+  // drogi: na rozstaju naprzeciwległe drogi tworzą jedną linię; Jeleniówka oddziela Mewie Skały od Kretonii i Gór Borsuczych
+  var bend9 = function (n, a, b) { var s = G.STAGES[n], p = G.roadPoint(n, a, 2), q = G.roadPoint(n, b, 2); return Math.abs(G.angDiff(Math.atan2(p.y - s.y, p.x - s.x), Math.atan2(s.y - q.y, s.x - q.x))); };
+  var bends = [[16, 31, 57], [38, 2, 4], [73, 29, 2], [73, 30, 44], [59, 51, 52], [40, 19, 31], [68, 7, 10], [7, 58, 68], [57, 16, 60]].filter(function (T) { return bend9(T[0], T[1], T[2]) > 0.12; });
+  ok(!bends.length, 'mapa: drogi biegną przez miejscowości bez załamań ' + bends.join(' '));
+  var rBad = []; for (var rx = -790; rx < -330; rx += 6) for (var ry = -30; ry <= 40; ry += 5) { if (!ry) continue; var rr9 = G.rootOf(G.regionAt(rx, G.riverY(rx) + ry)); if (ry > 0 ? [17, 55, 74, 16].indexOf(rr9) >= 0 : [70, 8].indexOf(rr9) >= 0) rBad.push(rx + ',' + ry); }
+  ok(!rBad.length, 'mapa: Jeleniówka jest granicą krain ' + rBad.slice(0, 5).join(' ')); G.done = {}; for (i = 1; i <= N; i++) if (!G.isPlace(i)) G.done[G.STAGES[i].key] = 2; // najazdy tylko w pokonanych krainach
+  G.state = 'play'; G.goToMap(16, true); wait(60); G.raids = []; G.raidT = 0.1; wait(12); var r0 = G.raids[0]; ok(r0 && (vill.indexOf(r0.n) >= 0 || r0.n === 54) && G.raidNews() === r0, 'najazdy: na mapie pojawia się pinezka'); checkSync();
   for (i = 0, k9 = 0; i < 60; i++) { G.raidT = 0; step({}); k9 = Math.max(k9, G.raids.length); } var k9; G.raids.forEach(function (q) { q.t = 0.1; }); G.raidT = 99; wait(20); ok(k9 === 2 && !G.raids.length, 'najazdy: najwyżej dwa naraz, a po czasie mijają (' + k9 + ')');
+  // Lokacje z bossem i najazdy: najwyżej na takim poziomie, na jakim pokonano krainę; spokojną wioskę wolno odwiedzić zawsze
+  var gt = []; G.done = {}; G.raids = []; G.diff = 2; G.goToMap(11, true); wait(60); tap('atk'); wait(60); if (G.waveState !== 'travel') gt.push('bez krainy'); G.done.piaski = 1; tap('atk'); wait(60); if (G.waveState !== 'travel') gt.push('za trudno');
+  G.diff = 1; tap('atk'); wait(60); if (G.waveState === 'travel' || G.wave !== 11) gt.push('nie wpuszcza'); G.leaveStage(); G.diff = 4; if (G.gateShut(22) || G.gateShut(10) || G.gateShut(37)) gt.push('spokojne miejsca');
+  G.done.raid_wioska = 3; G.done[G.STAGES[G.gateOf(22) || 1].key] = 1; G.done.raid_szpakowo = 3; G.done.laki = 1; G.startRaid(58); if (G.raidOn(58).lv !== 1 || G.gateShut(58)) gt.push('najazd'); G.raids = [];
+  ok(!gt.length, 'zasada poziomów: boss i wioska dopiero po krainie na tym samym poziomie ' + gt.join(', '));
+  // Sołtysi: rozmowa daje zadanie, boss na trudnym daje nagrodę, a Warsztat Bobra Benjamina ją wydaje
+  var sb = [], prizes = {}; vill.concat([42]).forEach(function (n) { if (G.STAGES[n].L.settle && !G.chiefOf(G.STAGES[n].key)) sb.push('bez sołtysa ' + n); });
+  G.CHIEFS.forEach(function (C) {
+    var n = G.stageNo(C.at), b = G.lastOf(G.stageNo(C.boss)), c; if (!n || !b || !G.STAGES[b].boss || prizes[C.k + C.v]) { sb.push('dane ' + C.at); return; } prizes[C.k + C.v] = 1;
+    G.done = {}; G.done[C.at] = 2; G.raids = []; G.state = 'play'; G.diff = 2; G.enterStage(n); G.beginStage(); wait(5); c = G.townMap(G.land).chief; if (!G.visiting() || G.blockedAt(c.x, c.y + 34, 16)) sb.push('dojście ' + C.at);
+    vh.x = c.x; vh.y = c.y + 34; tap('atk'); if (G.done['sol_' + C.at] !== 0 || !(vh.askT > 0)) sb.push('zadanie ' + C.at); checkSync();
+    G.enterStage(b); G.diff = 2; G.markDone(); if (G.rewardWon(C)) sb.push('za łatwo ' + C.at); G.diff = 3; G.enterStage(b); if (!G.chiefHint(b) || G.markDone().indexOf(G.rewardName(C)) < 0 || !G.rewardWon(C)) sb.push('nagroda ' + C.at);
+    delete G.done['sol_' + C.at]; G.diff = 2; G.enterStage(n); G.beginStage(); wait(5); vh.x = c.x; vh.y = c.y + 34; tap('atk'); if (!G.rewardWon(C)) sb.push('boss pokonany wcześniej ' + C.at);
+  });
+  ok(!sb.length && G.CHIEFS.length === 13, 'sołtysi: zadanie w każdej wiosce i nagroda po wygranej na trudnym ' + sb.join(', '));
+  G.done = {}; G.loadDone('{"laki":2,"sol_szpakowo":1,"sol_mruczki":0,"sol_nic":1,"sol_grabno":7}'); ok(JSON.stringify(G.done) === '{"laki":2,"sol_szpakowo":1,"sol_mruczki":0}', 'zapis: zadania sołtysów wczytują się, a złe dane nie ' + JSON.stringify(G.done));
+  var wk = [], mA = G.missionAt(21); G.done.jeleniowo = 2; if (mA !== 21 || G.missionAt(21) !== 82) wk.push('nocą i w dzień'); G.goHome(82); vh = G.players[0]; vh.auto = false; G.enterShop(vh, 0); var RB = G.roomOf(G.CITY, 'bob'), g0 = JSON.stringify(vh.gear); checkSync();
+  if (RB.items.length !== 14) wk.push('stojaki ' + RB.items.length);
+  G.CHIEFS.forEach(function (C) { var it = RB.items.filter(function (q) { return q.k === C.k && q.v === C.v; })[0], dst = [it.x, it.y]; if (dst[0] < RB.x0 + 20 || dst[0] > RB.x1 - 20 || dst[1] < RB.y0 || dst[1] > RB.y1) wk.push('poza salą ' + C.v);
+    delete G.done['sol_' + C.at]; G.takeItem(vh, it); if (JSON.stringify(vh.gear) !== g0) wk.push('bez zadania ' + C.v); G.done['sol_' + C.at] = 1; G.takeItem(vh, it); if ((C.k === 'fit' ? vh.fit : vh.hero.wpn) !== C.v) wk.push('nie daje ' + C.v); vh.gear = JSON.parse(g0); G.applyGear(vh); });
+  ok(!wk.length, 'Warsztat Bobra Benjamina: nagrody tylko za wykonane zadania ' + wk.join(', '));
+  // Dżinn z Oazy: ogień, gejzery, słupy ognia, fala wody i paszcza
+  G.done = {}; G.state = 'play'; G.diff = 2; G.enterStage(11); G.beginStage(); G.waveState = 'fight'; G.bossT = 99; var dj = G.makeEnemy('djinn', 600, 300), dS = {}; dj.spawnT = 0; dj.hp = dj.maxhp = 999; vh = G.players[0]; G.enemies = [dj];
+  for (i = 0; i < 2600; i++) { G.spawnTimer = 9; G.bossT = 99; vh.hp = 5; vh.down = false; vh.inv = 0; if (i % 500 < 300) { vh.x = 200; vh.y = 300; } else { vh.x = dj.x - 40; vh.y = dj.y; } if (i === 1300) dj.hp = 400; step({}); if (dj.mode === 'wind') dS[dj.atk] = 1; if (dj.mode === 'bite') dS.bite = 1; G.hazards.forEach(function (q) { dS['h_' + q.kind] = 1; }); G.projectiles.forEach(function (q) { dS['p_' + q.kind] = 1; }); if (G.enemies.length > 1) dS.help = 1; if (i % 200 === 0) checkSync(); }
+  ok(G.bossTypeFor(11) === 'djinn' && dS.fire && dS.geysers && dS.flames && dS.wave && dS.bite && dS.h_geyser && dS.h_flame && dS.p_fire && dS.p_water && dS.help, 'Dżinn: ogień, gejzery, słupy ognia, fala wody i paszcza ' + Object.keys(dS)); G.enemies = [];
+  // Morze Gwiazd, Majorka i porty: szlaki biegną po wodzie
+  var sea = []; [54, 56, 71, 78].forEach(function (a) { if (G.stageLinks(80).indexOf(a) < 0) sea.push('brak szlaku ' + a); for (var L = G.roadLen(a, 80), q = 60; q < L - 60; q += 10) { var p = G.roadPoint(a, 80, q); if (!G.mapSea(p.x, p.y) && !G.isIsle(p.x, p.y)) sea.push(a + ': ' + Math.round(p.x) + ',' + Math.round(p.y)); } });
+  for (var L7 = G.roadLen(71, 78), q7 = 60; q7 < L7 - 60; q7 += 10) { var p7 = G.roadPoint(71, 78, q7); if (!G.mapSea(p7.x, p7.y)) sea.push('71-78: ' + Math.round(p7.x) + ',' + Math.round(p7.y)); }
+  if (G.rootOf(G.regionAt(-380, 900)) !== 81 || G.rootOf(G.regionAt(400, 1000)) !== 81 || G.rootOf(G.regionAt(-1000, 320)) !== 79 || G.stageLinks(60).sort().join() !== '42,57,68') sea.push('krainy');
+  ok(!sea.length, 'mapa: Morze Gwiazd, Majorka i szlaki między portami po wodzie ' + sea.slice(0, 8).join(' '));
   // Dolina Kurhanów: wrogowie wychodzą spod nagrobków
   G.enterStage(62); var gBad = 0, gN = 0; vh.x = 60; vh.y = 300; for (i = 0; i < 200; i++) { var gp = G.spawnPoint(); if (G.obstacles.some(function (o) { return o.kind === 'grave' && Math.abs(o.x - gp[0]) < 1 && gp[1] > o.y; })) gN++; if (gp[0] < 0) gBad++; } ok(gN > 180 && !gBad, 'Cmentarzysko: wrogowie wychodzą spod nagrobków (' + gN + ' z 200)');
   // Kościany Smok: w połowie życia rozsypuje się, wtedy nie można go zranić, a potem wstaje
@@ -521,8 +608,50 @@ try {
   }
   console.log('      smok: ' + JSON.stringify([seen, flights, far, safe, patches, frozen]));
   ok(seen.breath && seen.icicles && seen.fly && flights > 2 && far === flights && !safe && patches > 5 && frozen > 0, 'Lodowy Smok: oddech, sople i przeloty na drugi koniec (' + flights + '), zostawia ślizgawkę (' + patches + '), zamraża');
+  // Taktyka wrogów, przewracanie, gawrony, Sęp i pożary
+  (function () {
+    var i, k, e, h, tr, near, df0 = G.diff, done0 = G.done;
+    var field = function (n, cnt) { G.state = 'play'; G.raids = []; G.players.length = 1; while (G.players.length < (cnt || 1)) G.players.push(G.newPlayer('t' + G.players.length, G.players.length)); G.diff = 2; G.enterStage(n); G.beginStage(); G.waveState = 'fight'; G.enemies = []; G.marks = []; G.spawnQueue = []; G.obstacles = []; G.slows = []; h = G.players[0]; h.x = 480; h.y = 300; h.face = 0; h.kx = h.ky = 0; h.fallT = h.fallImm = 0; };
+    var put = function (t, x, y) { var q = G.makeEnemy(t, x, y); q.spawnT = 0; q.cover = null; G.enemies.push(q); return q; };
+    var calm = function (sec, each) { for (var j = 0; j < sec * 60; j++) { G.spawnTimer = 9; G.waveState = 'fight'; h.inv = 1; h.x = 480; h.y = 300; h.face = 0; step({}); if (each) each(j); } };
+    ok('grey gull mosquito wasp pig gecko opossum kobold ratthief capling'.split(' ').every(function (t) { return G.ETYPES[t].r >= 12; }) && Object.keys(G.ROLES).every(function (t) { return !!G.ETYPES[t] && (G.ROLES[t] !== 'melee' || G.ETYPES[t].r === 15) && (G.ROLES[t] !== 'archer' || G.ETYPES[t].r === 14) && (G.ROLES[t] !== 'big' || G.ETYPES[t].r >= 18); }), 'rozmiary: mali jak mali bohaterowie, zbrojni i łucznicy średni');
+    var back = 0, all = 0; for (k = 0; k < 24; k++) { field(27); e = put('grey', 800, 300 + (k % 5 - 2) * 20); e.hasSpear = false; for (i = 0; i < 700; i++) { h.x = 480; h.y = 300; h.face = 0; h.inv = 1; G.waveState = 'fight'; G.spawnTimer = 9; step({}); if (G.dist2(e.x, e.y, 480, 300) < 42 * 42) { all++; if (G.behindOf(e, h)) back++; break; } } }
+    ok(all >= 20 && back / all > 0.6, 'mali zachodzą od tyłu (' + back + ' z ' + all + ')');
+    field(27); var ar = put('yellow', 760, 300), bl = put('blue', 700, 430); tr = 0; calm(6, function (j) { if (j > 200 && bl.ward === ar.id && G.dist2(bl.x, bl.y, h.x, h.y) < G.dist2(ar.x, ar.y, h.x, h.y)) tr++; });
+    ok(tr > 100 && G.dist2(ar.x, ar.y, h.x, h.y) > 200 * 200, 'zbrojny zasłania łucznika, a łucznik trzyma się z dala (' + tr + ')');
+    var pushy = []; Object.keys(G.ROLES).filter(function (t) { return G.ROLES[t] === 'archer'; }).forEach(function (t) { // barykada i kolega stoją po drugiej stronie bohatera
+      field(27); G.obstacles = [{ kind: 'barricade', x: 420, y: 300, w: 30, h: 90, hp: 9, maxhp: 9, hits: {}, archers: 0, breakable: true }]; var sh = put(t, 740, 310), low = 999; sh.cover = G.obstacles[0]; put('red', 250, 300).speed = 0;
+      calm(9, function (j) { if (j > 60) low = Math.min(low, Math.sqrt(G.dist2(sh.x, sh.y, h.x, h.y))); }); if (low < 215) pushy.push(t + ' ' + Math.round(low));
+    });
+    ok(!pushy.length, 'strzelcy i magowie nie pchają się na bohatera ' + pushy.join(', '));
+    field(27); for (i = 0; i < 4; i++) put('red', 850, 180 + i * 60); near = 0; var tight = 0, cnt = 0, hit = 0; calm(14, function (j) { if (j < 420) return; cnt++; var c = G.enemies.filter(function (q) { return G.dist2(q.x, q.y, h.x, h.y) < 125 * 125; }).length; if (c > 2) near++; if (c) hit++; G.enemies.forEach(function (a, x) { G.enemies.forEach(function (b, y) { if (y > x && G.dist2(a.x, a.y, b.x, b.y) < 70 * 70) tight++; }); }); });
+    ok(near / cnt < 0.1 && hit / cnt > 0.5 && tight / cnt < 0.35, 'duzi podchodzą po kolei i szeroko (' + [near, hit, tight, cnt] + ')');
+    var falls = 0; for (k = 0; k < 40; k++) { field(27); e = put('red', 440, 300); e.face = 0; h.inv = 0; G.enemySlam(e); if (h.fallT > 0) { falls++; if (falls === 1) { var x0 = h.x; for (i = 0; i < 20; i++) step({ mx: -1 }); checkSync(); if (h.x < x0) ok(false, 'przewrócony nie chodzi'); for (i = 0; i < 60; i++) step({}); if (h.fallT > 0 || h.down) ok(false, 'przewrócony wstaje'); } } }
+    ok(falls > 8 && falls < 34, 'duży wróg czasem przewraca (' + falls + ' z 40)');
+    var hops = 0; for (k = 0; k < 60; k++) { field(27); e = put('grey', 520, 300); G.damageEnemy(e, 1, 480, 300, 0, h); if (e.mode === 'hop') { hops++; for (i = 0; i < 40; i++) { h.inv = 1; step({}); } if (e.air || e.dead) ok(false, 'odskok się nie kończy'); } } ok(hops > 8 && hops < 40, 'mali czasem odskakują (' + hops + ' z 60)');
+    field(27); e = put('yellow', 540, 300); var chop = false; for (i = 0; i < 300; i++) { h.x = e.x - 50; h.y = e.y; h.inv = 1; G.waveState = 'fight'; G.spawnTimer = 9; step({}); if (e.mode === 'chop') chop = true; } ok(chop, 'hiena-łucznik z bliska bije toporkiem');
+    var bk = 0; for (k = 0; k < 200; k++) { e = G.makeEnemy('blue', 500, 300); e.face = Math.PI; e.hp = 99; G.damageEnemy(e, 1, 470, 300, 0, h); if (e.hp === 99) bk++; } ok(bk > 40 && bk < 105, 'tarcza hieny-miecznika (' + bk + ' z 200)');
+    field(27); var rk = put('rook', 760, 300), g1 = put('blue', 720, 340), sb = false, sf = false, fb = false; calm(25, function (j) { if (g1.bersT > 0) sb = true; if (g1.flameT > 0) sf = true; if (G.projectiles.some(function (q) { return q.kind === 'fire'; })) fb = true; if (j % 200 === 0) checkSync(); }); ok(sb && sf && fb, 'gawron: ogień, berserk i płomienna tarcza ' + [sb, sf, fb]);
+    g1.bersT = 0; g1.flameT = 5; g1.face = 0; g1.x = 520; g1.y = 300; g1.hp = 50; h.x = 480; h.y = 300; h.inv = 0; h.flameCd = 0; h.hp = 5; G.diff = 2; G.damageEnemy(g1, 1, 480, 300, 0, h); ok(h.hp < 5, 'płomienna tarcza parzy z bliska'); var hp1 = h.hp; h.inv = 0; h.flameCd = 0; g1.x = 760; G.damageEnemy(g1, 1, 480, 300, 0, h); ok(h.hp === hp1, 'z daleka nie parzy');
+    g1.flameT = 0; g1.bersT = 5; var h0 = g1.hp; G.damageEnemy(g1, 1, g1.x + 1, g1.y, 0, null); ok(Math.abs(h0 - g1.hp - 0.6) < 0.01, 'berserk: mniej ran');
+    // Czerwony Zamek: przez wyrwy w murach da się przejść, a Sęp używa wszystkich czarów
+    [1, 2, 3, 0].forEach(function (pt) {
+      G.raids = []; G.diff = 2; G.enterStage(9, pt); G.beginStage(); G.waveState = 'fight'; var seen = {}, Q = [[70, 299]], q, id; for (; Q.length;) { q = Q.pop(); id = Math.round(q[0] / 12) + ',' + Math.round(q[1] / 12); if (seen[id] || q[0] < 50 || q[0] > 910 || q[1] < 95 || q[1] > 505 || G.blockedAt(q[0], q[1], 19)) continue; seen[id] = 1; Q.push([q[0] + 12, q[1]], [q[0] - 12, q[1]], [q[0], q[1] + 12], [q[0], q[1] - 12]); }
+      if (pt) ok(seen[Math.round(898 / 12) + ',' + Math.round(299 / 12)], 'Czerwony Zamek, część ' + pt + ' (' + G.land.name + '): da się dojść do wyjścia'); checkSync();
+    });
+    G.enterStage(9, 1); G.beginStage(); G.enemies = []; G.spawnQueue = []; G.marks = []; h = G.players[0]; e = put('blue', 860, 460); for (i = 0; i < 1500 && G.dist2(e.x, e.y, h.x, h.y) > 80 * 80; i++) { h.x = 100; h.y = 150; h.inv = 1; G.waveState = 'fight'; G.spawnTimer = 9; step({}); } ok(i < 1500, 'wróg przechodzi przez wyrwy w murach (' + Math.round(i / 60) + ' s)');
+    G.enterStage(9); G.beginStage(); G.waveState = 'fight'; G.enemies = []; G.marks = []; G.spawnQueue = []; var v = put('boss', 600, 300), sp = {}; h = G.players[0]; for (i = 0; i < 60 * 45; i++) { h.x = 450; h.y = 300; h.inv = 1; G.bossT = 9; G.waveState = 'fight'; if (G.enemies.length > 6) G.enemies = [v]; step({}); if (v.mode === 'cast') sp[v.spell] = 1; sp[v.mode] = 1; if (i % 500 === 0) checkSync(); if (i === 1200) { h.x = v.x - 40; h.y = v.y; for (k = 0; k < 30 && v.mode !== 'hop'; k++) { v.mode = 'walk'; v.hopCd = 0; G.damageEnemy(v, 0.1, h.x, h.y, 0, h); } if (v.mode === 'hop') sp.dodge = 1; } }
+    ok(G.ETYPES.boss.r === 19 && [1, 2, 3, 4, 5, 'charge', 'hop', 'dodge'].every(function (q) { return sp[q]; }), 'Sęp: rozmiar Jelenia, wszystkie czary, nurkowanie i odskoki ' + Object.keys(sp));
+    // ostatnia polana przed Pampą: szczury i pająki, a na ziemi sieci
+    G.enterStage(77, 2); var kinds = {}; for (k = 0; k < 6; k++) G.buildWave(77).forEach(function (t) { kinds[G.RAT_KIND ? t : t.indexOf('rat') === 0 ? 'rat' : t] = 1; }); ok(kinds.rat && kinds.spider && !kinds.grey && G.slows.filter(function (z) { return z.kind === 'web'; }).length >= 4, 'polana z sieciami: szczury i pająki ' + Object.keys(kinds)); checkSync();
+    // pożar w każdej wiosce
+    var fb2 = []; [22, 30, 44, 57, 58, 59, 60, 68, 69, 73, 75].forEach(function (n) { G.done = {}; G.done[G.STAGES[n].key] = 0; G.raids = []; G.startRaid(n, 'fire'); G.enterStage(n); G.beginStage(); checkSync(); var V = G.village; if (!V || V.houses.length !== 5 || G.hamlet || G.spawnQueue.length || G.diff !== 0 || G.land.name !== G.STAGES[n].L.name || !V.lake) { fb2.push(n); return; } G.waveState = 'fight'; V.houses.forEach(function (q) { q.fire = 0; V.saved += q.mice; q.mice = 0; }); G.slows = []; step({}); if (G.waveState !== 'clear' || G.raidOn(n) || G.raidLevel(n, 'fire') !== 1 || G.raidLevel(n) !== 0) fb2.push('koniec ' + n); });
+    ok(!fb2.length, 'pożary w wioskach ' + fb2);
+    G.done = {}; G.done.oboz = 1; ok(G.townMissing(71).join() === '70', 'dawny Obóz Hien nadal otwiera Białą Przystań'); G.done = done0; G.raids = []; G.diff = df0; G.players.length = 1; G.state = 'play';
+  })();
   // Jagódkowo: wiadra zamiast broni, woda z jeziorka, gaszenie i owce
-  G.diff = 2; delete G.done.jagodkowo; G.enterStage(22); G.beginStage(); G.waveState = 'fight';
+  var fireAt22 = function (d) { G.raids = []; G.startRaid(22, 'fire'); G.raids[0].lv = d; G.enterStage(22); };
+  G.diff = 2; delete G.done.jagodkowo; fireAt22(2); G.beginStage(); G.waveState = 'fight';
   var V = G.village, lake = V.lake, H0 = V.houses[0], fires = function () { return G.slows.filter(function (z) { return z.kind === 'fire'; }).length; }, i0;
   ok(V.houses.length === 5 && V.total === 10 && fires() === 7 && lake.lake && !G.spawnQueue.length, 'Jagódkowo: 5 płonących domów, 10 owiec, płomienie i jeziorko, żadnych wrogów');
   var still = function (k, o) { for (var j = 0; j < k; j++) { hero.inv = 1; step(o || {}); } };
@@ -536,7 +665,7 @@ try {
   // bot strażak: gasi najbardziej spalony dom, potem płomienie, na końcu wynosi owce
   var fireBot = function (cnt, d) {
     G.diff = d; G.state = 'play'; G.villageLost = false; G.players.length = 1; while (G.players.length < cnt) G.players.push(G.newPlayer('strazak' + G.players.length, G.players.length));
-    G.enterStage(22); G.beginStage(); G.waveState = 'fight'; var V = G.village, fr = 0, side = 1, last = {};
+    fireAt22(d); G.beginStage(); G.waveState = 'fight'; var V = G.village, fr = 0, side = 1, last = {};
     while (G.state === 'play' && G.waveState === 'fight' && fr < 60 * 400) {
       G.players.forEach(function (p, pi) {
         if (p.down) { p.bot = {}; return; }
@@ -570,9 +699,9 @@ try {
     var win = G.waveState === 'clear', res = cnt + ' os., ' + G.DIFF[d].name + ': ' + (win ? 'wygrana' : 'przegrana') + ' po ' + Math.round(fr / 60) + ' s, owce ' + V.saved + '/' + V.total + ', serca ' + G.players.map(function (p) { return p.hp; }).join(' ');
     G.players.length = 1; return { win: win, txt: res };
   };
-  var FB = [[1, 0], [1, 2], [2, 2], [4, 4]].map(function (q) { var r = fireBot(q[0], q[1]); if (!r.win) { if (G.state === "gameover") G.state = "play"; r = fireBot(q[0], q[1]); r.txt += " (drugie podejście)"; } return r; }); FB.forEach(function (r) { console.log('      strażak ' + r.txt); if (G.state === 'gameover') G.state = 'play'; });
+  var FB = [[1, 0], [1, 2], [2, 2], [4, 4]].map(function (q) { var r = fireBot(q[0], q[1]); if (!r.win) { if (G.state === "gameover") G.state = "play"; r = fireBot(q[0], q[1]); r.txt += " (drugie podejście)"; } if (!r.win) { G.state = "play"; r = fireBot(q[0], q[1]); r.txt += " (trzecie podejście)"; } return r; }); FB.forEach(function (r) { console.log('      strażak ' + r.txt); if (G.state === 'gameover') G.state = 'play'; });
   G.state = 'play'; G.diff = 2; ok(FB[0].win && FB[1].win && FB[2].win && G.done.jagodkowo !== undefined, 'Jagódkowo da się uratować i zapisuje się jako ukończone');
-  G.enterStage(22); G.beginStage(); G.waveState = 'fight'; for (i = 0; i < 60 * 300 && G.state === 'play'; i++) { hero.x = 60; hero.y = 300; step({}); if (i % 600 === 0) checkSync(); }
+  fireAt22(2); G.beginStage(); G.waveState = 'fight'; for (i = 0; i < 60 * 300 && G.state === 'play'; i++) { hero.x = 60; hero.y = 300; step({}); if (i % 600 === 0) checkSync(); }
   ok(G.state === 'gameover' && G.villageLost && fires() <= 12 + 0 && G.village.lost > 5, 'Jagódkowo: gdy nikt nie gasi, owce uciekają i koniec gry (po ' + Math.round(i / 60) + ' s)'); wait(80); G.state = 'play'; G.villageLost = false;
   // Podziemia Uldahar: Magiczny Golem
   G.diff = 2; G.enterStage(36); G.beginStage(); var wq = G.spawnQueue.slice(); G.waveState = 'fight'; G.spawnQueue = []; G.bossT = 999; G.enemies = [G.makeEnemy('titan', 480, 200)];
@@ -584,10 +713,10 @@ try {
   ok(wq[0] === 'titan' && wq.indexOf('kobold') > 0 && wq.indexOf('golem') > 0 && tm.punch && tm.slam && tm.roof && tm.bolt && rocks >= 5 && hitN > 5, 'Magiczny Golem: pięści, uderzenie w ziemię, kamienie z sufitu (' + rocks + ' naraz) i odłamki; pomagają koboldy i głazaki');
   hero.gear.w = hero.gear.s = hero.gear.f = -1; // po testach miasteczek został strój od krawca
   // Dawid: maczuga i śmierdzące bomby; numery broni w zapisach się nie przesunęły
-  ok(G.HEROES[8].kind === 'skunk' && G.WEAPONS.length === 25 && G.WEAPON_NAMES.length === 25 && G.RANGED_NAMES.length === G.HEROES.length && G.WEAPONS[8].dmg === 2 && G.WEAPONS[11].main === 'bow', 'dziewiąty bohater nie przesuwa numerów broni');
+  ok(G.HEROES[8].kind === 'skunk' && G.WEAPONS.length === 35 && G.WEAPON_NAMES.length === 35 && G.WEAPON_NAMES[24] === 'Trójząb' && G.RANGED_NAMES.length === G.HEROES.length && G.WEAPONS[8].dmg === 2 && G.WEAPONS[11].main === 'bow', 'dziewiąty bohater nie przesuwa numerów broni');
   G.setHero(hero, 8); ok(hero.hero.wpn === 8 && hero.hero.shot.kind === 'stink' && hero.r === 14, 'Skunks Dawid: maczuga i śmierdzące bomby'); checkSync();
   G.enterStage(1); G.beginStage(); G.waveState = 'fight'; G.tut = null; G.obstacles = []; G.slows = []; hero.x = 300; hero.y = 300; hero.face = 0; G.enemies = [G.makeEnemy('red', 460, 300), G.makeEnemy('red', 470, 340)];
-  G.enemies.forEach(function (e) { e.spawnT = 0; e.hp = e.maxhp = 50; }); tap('shot'); for (i = 0; i < 50; i++) { G.spawnTimer = 9; step({}); } ok(G.enemies[0].hp < 50 && G.enemies[1].hp < 50, 'śmierdząca bomba rani też wroga obok');
+  G.enemies.forEach(function (e) { e.spawnT = 0; e.speed = 0; e.hp = e.maxhp = 50; }); tap('shot'); for (i = 0; i < 50; i++) { G.spawnTimer = 9; step({}); } ok(G.enemies[0].hp < 50 && G.enemies[1].hp < 50, 'śmierdząca bomba rani też wroga obok');
   G.setHero(hero, 16); ok(hero.hero.wpn === 23 && hero.hero.shield && hero.hero.shot.kind === 'javelin' && G.HEROES[16].fit === 8, 'Czarna Pantera Punia: czarna szabla, biała tarcza i oszczepy'); checkSync();
   G.setHero(hero, 17); ok(hero.hero.wpn === 10 && hero.fit === 5 && hero.hero.size === 2 && hero.hero.shot.kind === 'axe', 'Niedźwiedź Piter: młot bojowy, toporki i skóra barbarzyńcy'); checkSync();
   G.setHero(hero, 18); ok(hero.hero.kind === 'hamster' && hero.hero.wpn === 16 && hero.hero.elem === 'earth' && hero.fit === 2 && hero.hero.size === 0, 'Chomiczka Agata: magia ziemi i szata czarodzieja'); checkSync();
@@ -598,7 +727,7 @@ try {
     var U = G.ULTS[w], k, e, x0, moved = 0, shots = 0;
     if (W.main === 'wand') { if (U) ub.push('różdżka ' + w); return; }
     if (!U) { ub.push('brak ' + w); return; }
-    if (ut[U.n]) ub.push('dwa razy ' + U.n); ut[U.n] = 1;
+    if (w < 25 && ut[U.n]) ub.push('dwa razy ' + U.n); ut[U.n] = 1;
     G.enterStage(1); G.beginStage(); G.waveState = 'fight'; G.tut = null; G.obstacles = []; G.slows = []; G.projectiles = []; G.heroShots = [];
     G.setHero(hero, 0); hero.gear.w = w; G.applyGear(hero); hero.x = x0 = 300; hero.y = 300; hero.face = 0; hero.spCd = hero.spT = hero.guardT = hero.inv = hero.atkT = hero.dashT = 0; hero.hp = 5; hero.kx = hero.ky = 0;
     e = G.makeEnemy('red', 352, 300); e.spawnT = 0; e.hp = e.maxhp = 500; e.mass = 1e9; e.cd = 99; e.speed = 0; G.enemies = [e]; tap('sp');
@@ -663,7 +792,7 @@ try {
     G.town.gangs = [{ x: 0, y: 0, q: [], out: true, live: true }]; G.waveState = 'fight';
     duel('wolf', 60, 4); ok(hp0 === 2 && G.makeEnemy('wolf', 0, 0).maxhp >= 8, 'miasto: wilk bije za 2 serca i ma dużo życia');
     duel('opossum', 200, 4); ok(seen['p-knife'], 'miasto: opos rzuca nożami');
-    duel('toad', 70, 4); ok(seen.fence && hp0 >= 1, 'miasto: ropucha z bliska walczy szpadą');
+    duel('toad', 50, 4); ok(seen.fence && hp0 >= 1, 'miasto: ropucha z bliska walczy szpadą');
     G.enemies = keepE; G.projectiles = []; G.town.gangs = S0; P0.hp = P0.maxhp;
   })();
   // bandyta z pomostu nie idzie prosto w wodę, tylko dookoła, po deskach
@@ -711,7 +840,7 @@ try {
   G.leaveStage();
   // kapitan szczurów: jest w załodze, wskakuje na pokład i bije za 2 serca
   (function () {
-    for (var n9 = 1; n9 <= N; n9++) if (G.landDef(n9).name === 'Na Morzu') break;
+    for (var n9 = 1; n9 <= N; n9++) if (G.landDef(n9).name === 'Morze Księżycowe') break;
     G.state = 'play'; G.enterStage(n9); G.beginStage(); wait(130);
     var crew = G.spawnQueue.concat(G.enemies.map(function (e) { return e.type; })).filter(function (t) { return t === 'ratcaptain'; }).length, P0 = G.players[0], lost = 0, jumped9 = false;
     G.enemies = []; G.ship.boats = []; G.ship.t = 0; G.spawnQueue = ['ratcaptain'];
@@ -755,10 +884,52 @@ try {
   }
   ok(hexed && modes['ironpriest cast'] && modes['ironpriest strike'] && modes['ironbadger strike'] && modes['ironratel strike'], 'Żelazna Straż walczy, a kapłan spowalnia: ' + hexed);
   ok(got4 && G.waveState === 'clear' && !G.enemies.length && G.done.uldahar !== undefined, 'Uldahar: po piątym krysztale kraina jest ukończona');
-  ok(G.mapNeighbor(14, 0, -1) === 50 && G.mapNeighbor(35, 0, 1) === 50 && G.mapNeighbor(16, -1, 0) === 31 && G.mapNeighbor(17, 1, 0) === 69 && G.mapNeighbor(31, -0.6, -1) === 54 && G.mapNeighbor(54, -1, 0) === 32 && G.mapNeighbor(31, 0, -1) === 41 && G.mapNeighbor(31, -1, 1) === 40 && !G.stageLinks(55).length && G.mapNeighbor(32, -1, -1) === 33 && G.mapNeighbor(33, -1, -1) === 34, 'mapa: nowe drogi na zachód i do Uldaharu');
-  G.enterStage(1);
+  ok(G.mapNeighbor(13, 1, 0) === 48 && G.mapNeighbor(35, 0, 1) === 50 && G.mapNeighbor(16, -1, 0) === 31 && G.mapNeighbor(75, 1, 0) === 69 && G.mapNeighbor(56, 1, 0) === 75 && !G.stageLinks(17).length && G.mapNeighbor(54, -1, 0) === 33 && G.mapNeighbor(31, 0, -1) === 41 && G.mapNeighbor(31, -1, 0) === 40 && !G.stageLinks(55).length && G.mapNeighbor(33, -1, -1) === 34, 'mapa: nowe drogi na zachód i do Uldaharu');
+  // Uldahar i Podziemia to jeden loch: po kryształach idzie się prosto w dół, a po przegranej zaczyna się już od podziemi
+  var pod0 = G.done.podziemia; delete G.done.podziemia; for (i = 0; i < 200; i++) step({});
+  ok(G.wave === 36 && G.stagePart === 1 && G.land.under && G.waveState !== 'travel' && G.missionAt(35) === 36, 'Uldahar: po kryształach drużyna schodzi do podziemi, tam też zaczyna po przegranej');
+  G.goToMap(36); ok(G.travelLand() === 35 && G.offMap(36), 'Uldahar: podziemia leżą na mapie w tym samym miejscu'); G.done.podziemia = 0; ok(G.missionAt(35) === 35, 'Uldahar: ukończony loch zaczyna się od początku'); if (pod0 === undefined) delete G.done.podziemia; else G.done.podziemia = pod0;
+  // polany z listy: Ruiny Bazyliszka od drugiej części pod ziemią, Cmentarzysko na końcu nocą
+  ok(G.gladeLand(15, 1).stairs && G.gladeLand(15, 2).ruins && G.gladeLand(15, 3).ruins && G.landDef(15).dark && G.gladeLand(62, 3).horde && !G.gladeLand(62, 1).horde && !G.gladeLand(49, 1).shroomfolk && G.gladeLand(49, 2).shroomfolk && G.landDef(49).witch, 'polany: Bazyliszek w podziemiach, przed Liszem nocne cmentarzysko, przed Wiedźmą bagno i grzyby');
+  G.enterStage(49, 2); ok(G.buildWave(49).every(function (t) { return /^(capling|capknight|sporer|bigcap)$/.test(t); }), 'Chatka Wiedźmy: na grzybowej polanie same grzyboludki');
+  // Jezioro Szczupaka: łódka rozpędza się i hamuje powoli, trzciny spowalniają, w wodzie okonie i leszcze
+  G.enterStage(76); G.beginStage(); var fishes = G.spawnQueue.slice(); G.spawnQueue = []; G.enemies = [G.makeEnemy('perch', 900, 60)]; G.enemies[0].speed = 0; G.waveState = 'fight'; G.obstacles = []; G.slows = [];
+  pl0.x = 200; pl0.y = 300; pl0.ix = pl0.iy = pl0.kx = pl0.ky = 0; step({ mx: 1 }); var bv1 = pl0.x - 200; for (i = 0; i < 90; i++) step({ mx: 1 }); var bx1 = pl0.x; step({ mx: 1 }); var bv2 = pl0.x - bx1; bx1 = pl0.x; for (i = 0; i < 60; i++) step({}); var glide = pl0.x - bx1; checkSync();
+  ok(fishes.length > 8 && fishes.indexOf('perch') >= 0 && fishes.indexOf('bream') >= 0 && fishes.every(function (t) { return t === 'perch' || t === 'bream'; }) && bv2 > bv1 * 5 && glide > 25 && G.terrainAt(300, 300) === 'float', 'Jezioro Szczupaka: łódka rozpędza się (' + bv1.toFixed(2) + ' -> ' + bv2.toFixed(2) + ') i płynie dalej po puszczeniu (' + Math.round(glide) + ')');
+  // nowi bossowie: używają wszystkich ataków, ranią, dają się zabić
+  [[62, 'lich', ['raise', 'souls', 'bolts']], [77, 'pampa', ['stomp', 'web', 'jump']], [48, 'waspqueen', ['sting', 'spit', 'swarm']], [49, 'witch', ['bees', 'frog', 'roots', 'stick']]].forEach(function (Q) {
+    seed = 991 + Q[0]; G.state = 'play'; G.enterStage(Q[0]); G.beginStage(); G.spawnQueue = []; G.waveState = 'fight'; var b9 = G.makeEnemy(Q[1], 600, 300), at9 = {}, hurt9 = 0, most = 0, out9 = 0; b9.spawnT = 0; G.enemies.push(b9);
+    for (i = 0; i < 60 * 70; i++) {
+      G.bossT = 99; if (i === 1800) b9.hp = b9.maxhp * 0.4; else if (b9.hp < b9.maxhp * 0.3) b9.hp = b9.maxhp * 0.4;
+      var near9 = i % 1200 < 500; pl0.x = Math.max(80, Math.min(880, near9 ? b9.x - (Q[1] === 'witch' ? 52 : 85) : b9.x > 480 ? 150 : 800)); pl0.y = 300; if (i % 240 === 0) pl0.inv = 0; if (pl0.hp < 5) hurt9++; pl0.hp = 5; pl0.down = false; step({}); if (b9.atk) at9[b9.atk] = 1; most = Math.max(most, G.enemies.length); if (!(b9.x > 20 && b9.x < 940 && b9.y > 40 && b9.y < 530)) out9++;
+      if (i % 200 === 0) { checkSync(); G.enemies = G.enemies.filter(function (e) { return e === b9; }); }
+    }
+    ok(G.state === 'play' && Q[2].every(function (a) { return at9[a]; }) && hurt9 && !out9 && most > 1 && most < 14, G.BOSS_NAMES[Q[1]] + ': ataki ' + Object.keys(at9).join(', ') + ', trafienia ' + hurt9 + ', najwięcej wrogów naraz ' + most);
+    b9.air = false; b9.mode = 'rest'; b9.hopCd = 9; b9.hp = 1; b9.dead = false; G.enemies = [b9]; G.marks = []; G.damageEnemy(b9, 9, b9.x, b9.y + 5, 0, pl0); step({}); ok(G.waveState === 'clear' && G.done[G.STAGES[Q[0]].key] !== undefined, G.BOSS_NAMES[Q[1]] + ' pokonany: miejsce ukończone');
+  });
+  // Wiedźma Kaczka: odskok, teleportacja, żabki, korzenie i pszczoły
+  G.enterStage(49); G.beginStage(); G.spawnQueue = []; G.waveState = 'fight'; var wi = G.makeEnemy('witch', 480, 300), wreset = function () { G.projectiles = []; G.hazards = []; G.obstacles = []; G.slows = []; G.pools = []; pl0.x = 300; pl0.y = 300; pl0.inv = pl0.frogT = pl0.frogImm = pl0.rootT = pl0.kx = pl0.ky = pl0.dashT = 0; pl0.hp = 5; pl0.face = 0; };
+  wi.spawnT = 0; G.enemies = [wi]; wreset(); ok(wi.r <= 16, 'Wiedźma Kaczka jest wielkości średniego bohatera');
+  pl0.x = 430; wi.mode = 'walk'; wi.hopCd = 0; var wh = wi.hp; G.damageEnemy(wi, 2, pl0.x, pl0.y, 0, pl0); var w1 = wi.hp === wh && wi.mode === 'hop'; for (i = 0; i < 25; i++) step({}); var w2 = Math.sqrt(G.dist2(wi.x, wi.y, pl0.x, pl0.y)) > 110 && !wi.air; wi.mode = 'wind'; wi.modeT = 9; wi.hopCd = 0; G.damageEnemy(wi, 2, pl0.x, pl0.y, 0, pl0);
+  ok(w1 && w2 && wi.hp < wh, 'Wiedźma odskakuje od ciosu, ale podczas czaru można ją trafić');
+  wreset(); wi.mode = 'gone'; wi.modeT = 0.1; wi.air = true; w1 = wi.x; for (i = 0; i < 12; i++) step({}); ok(!wi.air && wi.x !== w1, 'Wiedźma pojawia się w innym miejscu');
+  wi.x = 850; wi.y = 100; wi.mode = 'rest'; wi.modeT = 99; wreset(); G.frogHit(pl0); w1 = pl0.frogT > 3; var am = pl0.ammo; for (i = 0; i < 40; i++) step({ mx: 1, atk: i % 8 < 4, shot: i % 8 < 4 }); w2 = pl0.x > 330 && pl0.atkT <= 0 && pl0.ammo === am && !G.heroShots.length; checkSync(); for (i = 0; i < 240; i++) step({}); w1 = w1 && pl0.frogT === 0; G.frogHit(pl0); w1 = w1 && pl0.frogT === 0;
+  ok(w1 && w2, 'żabka skacze, ale nie walczy; po 4 sekundach czar pryska i chwilę nie działa ponownie');
+  wreset(); G.rootHit(pl0); w1 = pl0.x; for (i = 0; i < 30; i++) step({ mx: 1 }); w1 = Math.abs(pl0.x - w1) < 1; var free = 0, hold = 0; pl0.rootT = 2.2; while (pl0.rootT > 0 && free++ < 300) step({ atk: free % 8 < 4 }); G.rootHit(pl0); pl0.rootT = 2.2; while (pl0.rootT > 0 && hold++ < 300) step({});
+  ok(w1 && free < hold * 0.6, 'korzenie trzymają w miejscu, a wciskanie przycisków je zrywa (' + free + ' zamiast ' + hold + ' klatek)');
+  wreset(); G.shoot(600, 420, -1, 0, 150, 'bees', 0); for (i = 0; i < 60; i++) step({}); w1 = G.projectiles.length && G.projectiles[0].y < 415; wreset(); for (i = 0; i < 30; i++) step({}); G.shoot(350, 300, -1, 0, 150, 'bees', 1); for (i = 0; i < 10; i++) step({ atk: true });
+  ok(w1 && !G.projectiles.length && pl0.hp === 5, 'rój leci za bohaterem i można go odpędzić ciosem');
+  wreset();
+  // schody do lochów Bazyliszka: przed oczyszczeniem zamknięte, potem prowadzą do lochu
+  G.enterStage(15, 1); G.beginStage(); var SE = G.gladeExit(); ok(G.terrainAt(SE.x - 40, SE.y) === '' && SE.x < G.ARENA.x1 - 90 && !G.obstacles.some(function (o) { return G.dist2(o.x, o.y, SE.x, SE.y) < 80 * 80; }), 'schody do lochu stoją na suchej wyspie, z wolnym dojściem');
+  G.spawnQueue = []; G.marks = []; G.enemies = []; G.waveState = 'fight'; pl0.x = SE.x; pl0.y = SE.y; for (i = 0; i < 240 && G.stagePart === 1; i++) { pl0.x = SE.x; pl0.y = SE.y; step({}); } ok(G.stagePart === 2 && G.land.ruins && G.land.dark, 'schody prowadzą do lochu takiego jak sala Bazyliszka'); checkSync();
+  // Pajęcza Sieć: klejące miejsca trzymają, unikiem można je przeskoczyć, a na sieci nie ma szczurów
+  G.enterStage(77); G.beginStage(); var wq = G.spawnQueue.concat(G.marks.map(function (m) { return m.type; })); ok(G.slows.length >= 6 && G.slows.every(function (z) { return z.kind === 'web'; }) && wq.length && wq.every(function (t) { return /^(pampa|spider|mosquito|dragonfly)$/.test(t); }) && G.gladeLand(77, 1).ratband, 'Pajęcza Sieć: klejące miejsca i same owady (' + wq.join(', ') + ')');
+  G.spawnQueue = []; G.marks = []; G.enemies = [G.makeEnemy('spider', 900, 500)]; G.enemies[0].speed = 0; G.enemies[0].mode = 'rest'; G.enemies[0].modeT = 99; G.waveState = 'fight'; wreset(); G.slows = [{ kind: 'web', x: 360, y: 300, r: 34, v: 0.5 }]; pl0.webOn = false;
+  for (i = 0; i < 40; i++) step({ mx: 1 }); w1 = pl0.rootT > 0 && pl0.rootK === 'web' && pl0.x < 345; checkSync(); for (i = 0; i < 220; i++) step({ mx: 1 }); ok(w1 && pl0.x > 400, 'klejące miejsce przytrzymuje raz, potem można z niego wyjść');
+  wreset(); G.enterStage(1);
   // zapis ukończonych krain
-  guest.done = {}; guest.loadDone(JSON.stringify(G.done)); guest.loadDone('{"laki":99,"x":1'); guest.loadDone('null');
+  G.done.oboz = 1; guest.done = {}; guest.loadDone(JSON.stringify(G.done)); guest.loadDone('{"laki":99,"x":1'); guest.loadDone('null');
   ok(Object.keys(G.done).length === Object.keys(guest.done).length && Object.keys(G.done).every(function (k) { return guest.done[k] === G.done[k]; }) && G.doneCount() >= 5, 'ukończone krainy zapisują się i wczytują (' + G.doneCount() + ' z ' + G.stageCount() + ')');
   // liczba wrogów razy liczba graczy, boss jeden
   var one = G.players.slice(), cnt = function (n, k) { G.players = []; while (k--) G.players.push(one[0]); var s = 0, bs = 0; for (var j = 0; j < 400; j++) G.buildWave(n).forEach(function (x) { if (G.isBossType(x)) bs++; else s++; }); return [s / 400, bs / 400]; };

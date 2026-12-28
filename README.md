@@ -6,7 +6,8 @@ Hack'n'slash dla 1–4 graczy na jednym ekranie, sterowany padami (PlayStation i
 
 Po otwarciu strony od razu stoisz w swoim **Podgrodziu**. Pierwszy ruch padem, klawiaturą albo telefonem przejmuje bohatera;
 kolejni gracze naciskają atak (X / A / J, na strzałkach num. 1). Po mieście się chodzi, a do budynku wchodzi się, po prostu idąc w drzwi (bez żadnego przycisku).
-W środku też się chodzi: podejdź do bohatera, broni albo stroju i naciśnij atak. Wychodzi się drzwiami na dole (albo OPTIONS / Enter).
+Budynek stoi na ulicy w prawdziwej wielkości: gdy ktoś wejdzie, dach znika i widać ciasne wnętrze, a dookoła dalej toczy się życie miasta.
+W środku podejdź do bohatera, broni albo stroju i naciśnij atak. Wychodzi się przejściem na dole, prosto na ulicę. OPTIONS / Enter włącza pauzę, tak samo jak na ulicy.
 
 | Budynek | Co jest w środku |
 |---|---|
@@ -26,8 +27,8 @@ i witają bohaterów po imieniu.
 ## Doświadczenie
 
 Za ukończenie krainy drużyna dostaje punkty: bardzo łatwy 1, łatwy 2, normalny 3, trudny 4, bardzo trudny 5. Każda kraina daje je tylko raz:
-kto wygrał na łatwym (2), a potem wygra na normalnym (3), dostanie już tylko 1. **Co 20 punktów rośnie poziom drużyny**: ciosy, strzały i czary
-są za każdy poziom o 5% mocniejsze, a poziomy 1, 3, 5, 7 i 9 dają po jednym sercu. Najwyższy jest poziom 10 (9, 10 albo 11 serc, zależnie od wielkości bohatera, i +50% siły).
+kto wygrał na łatwym (2), a potem wygra na normalnym (3), dostanie już tylko 1. **Co 40 punktów rośnie poziom drużyny**: ciosy, strzały i czary
+są za każdy poziom o 3% mocniejsze, a poziomy 1, 4, 7 i 10 dają po jednym sercu. Najwyższy jest poziom 10 (8, 9 albo 10 serc, zależnie od wielkości bohatera, i +30% siły).
 Doświadczenie jest wspólne i liczy się z zapisanych postępów, więc krainy ukończone wcześniej też się liczą.
 
 ## Miasteczka na szlaku
@@ -55,12 +56,36 @@ Miasteczka są na początku **zamknięte** (kłódka na mapie). Otwierają się,
 |---|---|---|
 | **Castelvetrano** | minaret: Kapłan Jaszczur, wiara w Pustynną Żmiję | Czerwone Piaski, Oazę i Jaskinię Skarbów |
 | **Lisia Huta** | kościół: Ksiądz Zając, wiara w Baranka | Orlą Przełęcz, Zagórski Las, Białe Drzewo i Ruiny Zamku (Guziec) |
-| **Wioska Barbarzyńców** | dom ogniska domowego: dwie kapłanki w bieli | Śnieżne Szczyty, Zimowy Las, Zamarznięte Jezioro i Lodowego Smoka |
-| **Kretowisko** | cerkiew: Kapłan Szpak, wiara w Feniksa | Góry Borsucze, Statek, Krecie Wybrzeże (Arcymewa), Złotą Dolinę i Obóz Hien (Sęp) |
-| **Kumaki** | piramida wody: Kapłanka Aksolotlka, wiara w Wielką Lilię | Żabie Bagna, Czarne Moczary i Chomiczówkę |
-| **Cezarea** | latarnia morska: Latarnica Wydra, wiara w Światło Latarni | Książęce Wybrzeże i Port w Cezarei |
+| **Wioska Barbarzyńców** | dom ogniska domowego: dwie kapłanki w bieli | Śnieżne Szczyty, Krainę Północy, Zamarznięte Jezioro i Lodowego Smoka |
+| **Kretowisko** | cerkiew: Kapłan Szpak, wiara w Feniksa | Góry Borsucze, Statek, Krecie Wybrzeże (Arcymewa), Złotą Dolinę i Czerwony Zamek (Sęp) |
+| **Kumaki** | piramida wody: Kapłanka Aksolotlka, wiara w Wielką Lilię | Żabie Bagna, Czarne Moczary i Króliczówkę |
+| **Cezarea** | latarnia morska: Latarnica Wydra, wiara w Światło Latarni | Książęce Wybrzeże i walka w porcie |
 | **Golcówka** | kaplica z odwróconej łodzi: Kapłan Golec, wiara w Wielką Falę | Kretonię i Krecie Wybrzeże (Arcymewa) |
-| **Biała Przystań** | latarnia morska: Latarnik Mewa, wiara w Dobry Wiatr | Obóz Hien (Sęp) i Mewie Skały |
+| **Biała Przystań** | latarnia morska: Latarnik Mewa, wiara w Dobry Wiatr | Czerwony Zamek (Sęp) i Mewie Skały |
+
+## Sołtysi i Warsztat Bobra Benjamina
+
+W każdej wiosce przy studni stoi **sołtys** (kapelusz z piórkiem i złoty łańcuch; wykrzyknik = ma zadanie). Podejdź i naciśnij X: poprosi o pokonanie jednego z bossów **na poziomie Trudnym albo wyższym**. Kto już wcześniej wygrał z tym bossem na Trudnym, dostaje nagrodę od razu.
+
+Nagrody trafiają do **Warsztatu Bobra Benjamina** w **Jeleniowie**. Do miasta wchodzi się z mapy, gdy odeprzecie pierwszy nocny napad. Niezdobyte rzeczy stoją pod płótnem ze znakiem zapytania.
+
+| Wioska | Boss | Nagroda |
+|---|---|---|
+| **Jagódkowo** | Pampa | Szable z kłów Pampy |
+| **Borsukowo-Zdrój** | Magiczny Golem | Młot z Kamiennego Golema |
+| **Króliczówka** | Królowa Os | Szpada Królowej Os |
+| **Świniary** | Guziec Dwa Kły | Maczuga Guźca |
+| **Wielkie Mysiary** | Lodowy Smok | Lodowe Ostrze |
+| **Szpakowo** | Sęp Czarnoksiężnik | Różdżka Sępa (ogień) |
+| **Chomiczówka** | Lisz | Różdżka Lisza (powietrze) |
+| **Leśnowo** | Wiedźma Kaczka | Różdżka Kaczki (ziemia) |
+| **Grabno** | Arcymewa | Różdżka Arcymewy (woda) |
+| **Can Picafort** | Kraken | Trójząb Krakena |
+| **Selinunte** | Pradawny Wąż | Zbroja z Łusek Pradawnego Węża: +2 serca |
+| **Mruczki** | Kościany Smok | Kościana Zbroja: +1 serce, co czwarty cios się odbija |
+| **Złotkowo** | Wiwerna | Wiwernia Zbroja: +1 serce, unik wraca o jedną trzecią szybciej |
+
+Bronie z warsztatu są mocniejsze od zwykłych i mają te same ulty co ich zwykłe odpowiedniki.
 
 W kościele w Podgrodziu Ksiądz Sowa mówi o błogosławieństwach Baranka.
 
@@ -73,10 +98,10 @@ Z miasteczka wychodzi się bramą po prawej i wraca na mapę w to samo miejsce.
 | **Podgrodzie** (drewniane domy za palisadą na kamiennym murku) | środek mapy | miecz i tarcza, dwa sztylety, kusza | ziemi | zbroja, szata czarodzieja, dworski kaftan, strój muszkietera, strój ogrodnika |
 | **Castelvetrano** (domy z pustynnej cegły, piramida, obelisk) | pod Oazą | halabarda, włócznia, dwie szable, szpada, **katana**, **szabla** | ognia | pustynne szaty, złota zbroja łuskowa, szata faraona, strój dżinna, płaszcz Żmii |
 | **Lisia Huta** (mieszkają tu lisy; wielki piec) | w Zagórskim Lesie, przy głównej drodze | toporek, młot bojowy, maczuga, długi łuk | powietrza | skórzany pancerz, fartuch hutnika, lisi płaszcz, żeliwna zbroja z żarem, jesienny sweter |
-| **Wioska Barbarzyńców** (zwierzęta w zimowych ubraniach, ognisko) | na prawo od Zamarzniętego Jeziora | **topór wahadłowy**, wielki miecz, kostur, **czarna szabla i biała tarcza** | wody | skóra barbarzyńcy, futro z yeti, ciepły kożuch, sweter w renifery, lodowa zbroja |
-| **Kretowisko** (wbrew nazwie: eleganckie kamienice i panowie w cylindrach) | w Kretonii, między Górami Borsuczymi a Golcówką | **kilof**, **świder**, **latarnia na łańcuchu** | ziemi | ozdobna szata, kolczuga, strój górnika, kryształowa zbroja, płaszcz Feniksa |
+| **Wioska Barbarzyńców** (zwierzęta w zimowych ubraniach, ognisko) | w Krainie Północy, tuż za Śnieżnymi Szczytami | **topór wahadłowy**, wielki miecz, kostur, **czarna szabla i biała tarcza** | wody | skóra barbarzyńcy, futro z yeti, ciepły kożuch, sweter w renifery, lodowa zbroja |
+| **Kretowisko** (wbrew nazwie: eleganckie kamienice i panowie w cylindrach) | w Kretonii, na północ od Grabna | **kilof**, **świder**, **latarnia na łańcuchu** | ziemi | ozdobna szata, kolczuga, strój górnika, kryształowa zbroja, płaszcz Feniksa |
 | **Kumaki** (aztecki styl: kamienne domy na ciemnym bagnie i piramida) | na Żabich Bagnach | **trójząb**, szpada, włócznia, szabla | wody | **aztecka szata z lilii**, **strój jaguara**, **płaszcz z piór kecala**, **szata Kapłana Słońca** |
-| **Cezarea** (białe kamienice i latarnia; mieszkają tu wydry) | na Książęcym Wybrzeżu, tuż przed Portem | dwie szable, wielki miecz, włócznia, katana | wody i powietrza | dworski kaftan, **płaszcz kapitana**, **strój księcia** |
+| **Cezarea** (białe kamienice i latarnia; mieszkają tu wydry) | na Książęcym Wybrzeżu, nad samym morzem, razem ze swoim portem | dwie szable, wielki miecz, włócznia, katana | wody i powietrza | dworski kaftan, **płaszcz kapitana**, **strój księcia** |
 | **Golcówka** (port golców: kolorowe domki na palach) | nad morzem w Kretonii | trójząb, latarnia na łańcuchu, toporek, kostur | ziemi i ognia | skórzany pancerz, **sztormiak**, **sweter rybaka** |
 | **Biała Przystań** (miasteczko mew: białe domy pod niebieskimi dachami) | nad morzem za Mewimi Skałami; można też dopłynąć z Golcówki | dwie szable, szpada, szabla, trójząb | powietrza | strój muszkietera, płaszcz kapitana |
 
@@ -253,13 +278,16 @@ Postać zmienia się w karczmach, a broń w kuźni, u łuczarza i w świątyniac
 
 ## Wrogowie: hieny
 
+Wrogowie walczą z głową: szybcy zachodzą od tyłu i odskakują od ciosów, tarczownicy i miecznicy zasłaniają łuczników, łucznicy i magowie trzymają się z daleka i uciekają, gdy ktoś podejdzie (dopadnięci bronią się toporkiem albo szpadą), a duzi idą szeroko i po kilku naraz. Ich silny cios (czerwone pole na ziemi) może **przewrócić** bohatera.
+
 | Hiena | Uzbrojenie | Jak walczy |
 |---|---|---|
 | szara grzywa | oszczep | słaba, bardzo szybka, przychodzi stadami; rzuca oszczepem, potem gryzie |
-| niebieska grzywa | szabla, skórzana zbroja | podchodzi, robi zamach (wykrzyknik) i tnie |
-| żółta grzywa | łuk, skórzana zbroja | trzyma dystans i strzela; chowa się za barykadami |
+| niebieska grzywa | szabla, tarcza, skórzana zbroja | osłania łuczników; podchodzi, robi zamach (wykrzyknik) i tnie |
+| żółta grzywa | łuk i toporek, skórzana zbroja | trzyma dystans i strzela, a z bliska walczy toporkiem; chowa się za barykadami |
 | czerwona grzywa | młot, pełna zbroja | wytrzymała; zamach (czerwone koło na ziemi), potem uderzenie w to miejsce |
-| Sęp Czarnoksiężnik (boss, Obóz Hien) | laska z czerwonym kryształem | czaruje (wykrzyknik): pierścień czerwonych kul, seria kul w bohatera, przywołuje szare hieny; nurkuje w locie z rozłożonymi skrzydłami; kto stoi tuż przy nim, dostaje skrzydłami i szponami (skrzydła w górę i czerwony krąg dookoła: odskoczcie!) |
+| gawron w czarnym płaszczu | magia ognia | rzuca kulami ognia, daje hienom **berserk** (mocniejsze, szybsze, wytrzymalsze) i **płomienną tarczę**: kto taką hienę uderzy z bliska, sam się parzy |
+| Sęp Czarnoksiężnik (boss, Czerwony Zamek) | laska z czerwonym kryształem, czarny płaszcz | wielki jak jeleń, odskakuje od ciosów. Czaruje (wykrzyknik): pierścień czerwonych kul, seria kul w bohatera, płomienna tarcza i berserk dla hien, przywołuje szare hieny; nurkuje w locie z rozłożonymi skrzydłami; kto stoi tuż przy nim, dostaje skrzydłami i szponami (skrzydła w górę i czerwony krąg dookoła: odskoczcie!) |
 
 ## Wrogowie: mewy (Góry Borsucze, Statek, Krecie Wybrzeże)
 
@@ -278,6 +306,9 @@ Postać zmienia się w karczmach, a broń w kuźni, u łuczarza i w świątyniac
 | komar | lata stadami i brzęczy zygzakiem; szykuje się (wykrzyknik i krótka czerwona linia), potem kąsa w szybkim doskoku |
 | ognista ważka (Czarne Moczary) | lata z daleka i pluje kulami ognia (od poziomu Normalny trzema naraz); po strzale chwilę wisi w miejscu: wtedy ją dopadnijcie |
 | pająk | biegnie zygzakiem, unosi przednie odnóża (wykrzyknik) i zadaje serię 3 szybkich ciosów |
+| osa (Ruiny Roju) | przylatuje na wezwanie Królowej; walczy jak komar, ale lata szybciej |
+| Królowa Os (boss, Ruiny Roju) | lata bardzo szybko i krąży wokół bohaterów. **Żądło** (czerwona linia): przelatuje w poprzek planszy, a potem zmęczona odpoczywa nisko nad ziemią: wtedy ją bijcie. **Jad**: pluje kulami i zostawia trujące kałuże. **Roje os** lecą za bohaterem, ale można je odpędzić ciosem |
+| Pampa (boss, Pajęcza Sieć) | wielki pająk: rzuca sieciami, tupie dookoła i skacze na bohatera (uciekajcie z czerwonych kół) |
 | Bazyliszek (boss, Ruiny Bazyliszka) | wielki jaszczur w złotej koronie, czeka w ciemnych ruinach. **Spojrzenie** (żółty stożek): kto w nim stoi, zamienia się w kamień i przez chwilę ledwo się rusza, więc uciekajcie z boku. **Ogon** (czerwony krąg): zmiata wszystkich dookoła. Pluje wachlarzem kul jadu, woła pająki i komary |
 
 ## Wrogowie: pustynia (Czerwone Piaski, Oaza, Jaskinia Skarbów)
@@ -289,6 +320,7 @@ Postać zmienia się w karczmach, a broń w kuźni, u łuczarza i w świątyniac
 | wąż-łucznik | łuk, złota zbroja | strzela z daleka i chowa się za kamiennymi murkami |
 | krokodyl | partyzana | silny i wytrzymały; długi zamach (czerwony wycinek koła), potem szerokie cięcie daleko przed sobą |
 | żółw z katapultą | katapulta na kołach | trzyma się z daleka i kręci korbą; kamień leci łukiem w miejsce bohatera (czerwony krąg na ziemi: uciekajcie z niego!) |
+| Dżinn (boss, Oaza) | krokodyl od pasa w górę, wir dymu od pasa w dół; magia ognia i wody | rzuca kulami ognia, zapala ziemię pod bohaterami, wzywa gejzery i rozsyła dookoła pierścień wody. Z bliska kłapie paszczą (czerwony krąg) albo znika i pojawia się gdzie indziej. W połowie życia woła pomoc i przyspiesza |
 | Pradawny Wąż (boss, Jaskinia Skarbów) | ogon i jad | ogromny; trafić można w każdą część ciała. **Z bliska** zamiata ogonem dookoła (czerwony krąg: odskoczcie!). **Z daleka** pluje kulami jadu w zaznaczone miejsca, a tam zostają **trujące kałuże** na 8 sekund |
 
 ## Wrogowie: Dolina Kurhanów
@@ -299,6 +331,25 @@ Postać zmienia się w karczmach, a broń w kuźni, u łuczarza i w świątyniac
 | szkielet-łucznik | łuk | strzela z daleka |
 | zombie | ręce | powolny, ale wytrzymały; idzie prosto na bohatera i rani dotknięciem |
 | Kościany Smok (boss, Krypta Smoka) | kości, ogon, zielony ogień | w połowie życia rozsypuje się i składa na nowo |
+
+| Lisz (boss, Cmentarzysko) | kostur z zielonym kryształem | trzyma się z daleka: rzuca duchami, zapala pod bohaterami zielony ogień i wskrzesza umarłych; gdy ktoś podejdzie, znika i pojawia się gdzie indziej |
+
+## Wrogowie: Jezioro Szczupaka
+
+| Wróg | Uzbrojenie | Jak walczy |
+|---|---|---|
+| okoń, rybi rycerz | szeroki bułat, srebrna łuskowa zbroja | zamach i szerokie cięcie |
+| leszcz | długa włócznia, srebrna łuskowa zbroja | wąskie, ale dalekie pchnięcie |
+
+## Wrogowie: Chatka Wiedźmy
+
+| Wróg | Uzbrojenie | Jak walczy |
+|---|---|---|
+| muchomorek | dzida | mały i szybki, chodzi po trzech; czasem rzuca dzidą |
+| borowik | miecz i tarcza z żołędzia | zamach i cięcie |
+| fioletowa purchawka | zarodniki | pluje z daleka; zawsze zostawia kołczan |
+| wielki grzyb | maczuga | powolny; uderza w ziemię w czerwonym kręgu za 2 serca |
+| Wiedźma Kaczka (boss) | kij z czaszką, ziołami i amuletami | mała i zwinna: znika i pojawia się gdzie indziej, odskakuje od ciosów, a z bliska bije kijem. **Zielona gwiazdka** zamienia na 4 sekundy w żabkę, która skacze, ale nie walczy. **Korzenie** (pęknięcia na ziemi) trzymają w miejscu: wciskajcie przyciski, żeby je zerwać. **Rój pszczół** leci za bohaterem, ale można go odpędzić ciosem. Bijcie ją, gdy czaruje albo bierze zamach |
 
 ## Wrogowie: bandyci (Jeleniowo)
 
@@ -341,7 +392,7 @@ Zamek to duża plansza, a **mur otacza go z każdej strony**. Po murze się chod
 
 ## Duże plansze i podzielony ekran
 
-W mieście, kopalniach, porcie, zamku i w Uldaharze każdy może iść w swoją stronę. Gdy gracze się rozchodzą, kamera najpierw się oddala, a dopiero potem ekran dzieli się sam ukośną albo pionową linią. Gdy się spotkają, znowu łączy się w jeden obraz. Kto wejdzie do budynku, zostaje w swojej części ekranu.
+W mieście, kopalniach, porcie, zamku i w Uldaharze każdy może iść w swoją stronę. Gdy gracze się rozchodzą, kamera najpierw się oddala, a dopiero potem ekran dzieli się sam ukośną albo pionową linią. Gdy się spotkają, znowu łączy się w jeden obraz. Wejście do budynku niczego tu nie zmienia, bo budynki stoją na tej samej planszy.
 
 ## Krainy
 
@@ -352,37 +403,85 @@ Wszystkie drogi są otwarte od początku. Im dalej od Podgrodzia, tym wrogowie s
 
 | Kraina | Walka w krainie | Lokacje |
 |---|---|---|
-| **Królewskie Łąki** (środek mapy) | hieny; za pierwszym razem szkolenie | **Podgrodzie** (wasze miasto), **Jeleniowo** (nocny napad bandytów), **Królewski Zamek** (obrona zamku), **Chomiczówka** (hieny porywają chomiki), **Szpakowo** (wioska szpaków), **Świniary** (wioska dobrych świnek na rozstaju dróg), **Turniej** |
+| **Królewskie Łąki** (środek mapy) | hieny; za pierwszym razem szkolenie | **Podgrodzie** (wasze miasto), **Jeleniowo** (nocny napad bandytów, a po wygranej spokojne miasto z Warsztatem Bobra Benjamina), **Królewski Zamek** (obrona zamku), **Wielkie Mysiary** (wioska gryzoni na skrzyżowaniu), **Króliczówka**, **Chomiczówka**, **Szpakowo** (wioska szpaków), **Świniary** (wioska dobrych świnek na rozstaju dróg) |
 | **Jeleniowy Las** (na północ od Podgrodzia) | hieny | |
-| **Hienowy Las** (na południe; czerwone klony) | hieny, obrona króla | |
-| **Złota Dolina** | obrona króla | **Złoty Zamek** (rządzi tam Księżniczka Wioletka, siedmioletnia córka króla), **Obóz Hien** (Sęp Czarnoksiężnik), **Złotkowo** (wioska złotych psów) |
+| **Hienowy Las** (na południe, na drodze ze Szpakowa do Mruczek; czerwone klony) | hieny i gawrony, obrona króla | **Czerwony Zamek** (ze skrzyżowania w środku lasu w prawo: wyrwy w murach, plac zamkowy, zrujnowany donżon i sala tronowa z Sępem Czarnoksiężnikiem) |
+| **Złota Dolina** | obrona króla | **Złoty Zamek** (rządzi tam Księżniczka Wioletka, siedmioletnia córka króla), **Złotkowo** (wioska złotych psów; drogi do Świniar i do Mruczek) |
 | **Sawanny Burz** (pod Hienowym Lasem) | hieny i tornado | **Mruczki** (wioska kotów na skrzyżowaniu), **Pościg** (Wiwerna goni króla) |
-| **Dolina Kurhanów** (na prawo od Sawann) | szkielety i zombie | **Cmentarzysko** (nocna horda), **Krypta Smoka** (Kościany Smok) |
-| **Czerwone Piaski** (na południe od Sawann) | gekony, węże i krokodyle | **Oaza**, **Jaskinia Skarbów** (Pradawny Wąż), **Castelvetrano** |
-| **Egalia**, Księstwo Orła (góry ciągnące się daleko na północ) | hieny i knury razem | **Orla Przełęcz** (świnie i strzelcy za murkami), **Skalne Gniazdo** (oblężenie zamku) |
+| **Dolina Kurhanów** (na prawo od Sawann) | szkielety i zombie | **Cmentarzysko** (nocna horda i Lisz), **Krypta Smoka** (Kościany Smok) |
+| **Czerwone Piaski** (na południe od Sawann) | gekony, węże i krokodyle | **Oaza** (Dżinn), **Jaskinia Skarbów** (Pradawny Wąż), **Castelvetrano**, **Selinunte** (port jaszczurek nad Morzem Gwiazd) |
+| **Egalia**, Księstwo Orła (niebieska kraina otoczona wysokimi górami, z zielonymi dolinkami w środku) | hieny i knury razem | **Orla Przełęcz** (świnie i strzelcy za murkami), **Skalne Gniazdo** (oblężenie zamku, tuż nad Orlą Przełęczą) |
 | **Zagórski Las** (na prawo za Orlą Przełęczą) | świnie i knury | **Lisia Huta** (miasto), **Pole Bitwy**, **Białe Drzewo** |
 | **Słoneczne Wybrzeże** (cała prawa krawędź mapy, nad morzem) | świnie i knury na plaży | **Ruiny Zamku** (Guziec Dwa Kły) |
 | **Zarzecze** (nad rzeczką Jeleniówką, z jedynym mostem) | hieny | |
 | **Góry Borsucze** | mewy | **Borsukowo-Zdrój** (uzdrowisko borsuków) |
-| **Mewie Skały** (za górami na zachód od Obozu Hien) | mewy na skalistym brzegu | **Biała Przystań** (miasteczko mew) |
-| **Kretonia**, Księstwo Kreta | koboldy i głazaki | **Kopalnie Złotoryi**, **Kretowisko**, **Golcówka** (port golców), **Krecie Wybrzeże** (Arcymewa), **Nocny Pociąg** |
-| **Książęce Wybrzeże** | wilki, oposy i ropuchy | **Cezarea** (miasto), **Port w Cezarei** (bandyci w biały dzień) |
-| **Na Morzu** | Morskie Szczury | **Statek** (abordaż, daleko od brzegu; płynie się z Golcówki), **Głębina** (Kraken). Z Golcówki pływa się też do Portu w Cezarei i do Białej Przystani |
-| **Jagódkowy Las** | szczurzy bandyci | **Jagódkowo** (gaszenie pożaru), **Leśnowo** (wioska dobrych szczurów) |
-| **Żabie Bagna** | pająki i komary | **Kumaki** |
-| **Czarne Moczary** | pająki i komary | **Ruiny Roju**, **Ruiny Bazyliszka** |
-| **Grzybowy Las** | owady | |
-| **Brzozowy Las** → **Ruiny Uldahar** → **Podziemia Uldahar** | Żelazna Straż; Magiczny Golem | |
+| **Mewie Skały** (za górami na zachód od Złotej Doliny) | mewy na skalistym brzegu | **Biała Przystań** (miasteczko mew) |
+| **Kretonia**, Księstwo Kreta | koboldy i głazaki | **Kretowisko**, **Grabno** (wioska goferów), **Golcówka** (port golców), **Krecie Wybrzeże** (Arcymewa) |
+| **Krecie Wzgórza** (między Kretonią a Zarzeczem) | koboldy i głazaki | **Kopalnie Złotoryi**, **Nocny Pociąg** |
+| **Książęce Wybrzeże** | wilki, oposy i ropuchy | **Cezarea** (miasto z portem; najpierw trzeba przepędzić bandytów z portu) |
+| **Morze Księżycowe** (cała woda na zachodzie) | Morskie Szczury | **Statek** (abordaż, daleko od brzegu; płynie się z Golcówki), **Głębina** (Kraken). Z Golcówki pływa się też do Cezarei i do Białej Przystani |
+| **Morze Gwiazd** (cały dół mapy) | Morskie Szczury | szlaki z Selinunte do Białej Przystani i do Can Picafort |
+| **Majorka** (wyspa na południowy zachód od Golcówki) | mewy | **Can Picafort** (port żółwi; pływa się stąd do Cezarei, Golcówki, Białej Przystani i Selinunte) |
+| **Jagódkowy Las** | szczurzy bandyci | **Jagódkowo** (wioska owiec), **Leśnowo** (wioska dobrych szczurów), **Pajęcza Sieć** (Pampa) |
+| **Żabie Bagna** | pająki i komary | **Kumaki**, **Chatka Wiedźmy** (grzyboludki i Wiedźma Kaczka, na lewo od skrzyżowania) |
+| **Czarne Moczary** | pająki i komary | **Ruiny Roju** (Królowa Os), **Ruiny Bazyliszka** (Bazyliszek) |
+| **Stary Las** (dawny Brzozowy Las, pełen wymarłych, pustych drzew) | Żelazna Straż | **Ruiny Uldahar** z **Podziemiami Uldahar**: jeden wielki loch (Magiczny Golem) |
 | **Śnieżne Szczyty** | zimowi wrogowie | |
-| **Kraina Północy** (daleka północ) | zimowi wrogowie w śnieżycy | **Zimowy Las**, **Zamarznięte Jezioro**, **Lodowe Kolce** (Lodowy Smok), **Wioska Barbarzyńców** (przy Jeziorze) |
+| **Kraina Północy** (daleka północ) | zimowi wrogowie w śnieżycy | **Wioska Barbarzyńców** (tuż za Śnieżnymi Szczytami), **Zamarznięte Jezioro**, **Lodowe Kolce** (Lodowy Smok) |
 
-Egalia, Kretonia, Kraina Północy, Zagórski Las, Złota Dolina, Sawanny Burz i Słoneczne Wybrzeże nie mają własnego skrzyżowania: walczy się w nich na drogach między ich lokacjami.
+Egalia, Kretonia, Kraina Północy, Zagórski Las, Złota Dolina, Sawanny Burz, Góry Borsucze, Krecie Wzgórza, Czarne Moczary, Królewskie Łąki i Słoneczne Wybrzeże nie mają własnego skrzyżowania: walczy się w nich na drogach między ich lokacjami.
+
+### Wioski i ich uprawy
+
+Wioski są większe niż ekran, a ich drogi biegną w te same strony, co na mapie wyprawy: wychodząc drogą, trafia się na nią także na mapie. Przy wyjściach stoją drogowskazy. Pola leżą na obrzeżach i można chodzić między rzędami.
+
+| Wioska | Mieszkańcy | Uprawy i wyroby |
+|---|---|---|
+| **Szpakowo** | szpaki | sady i rzędy krzewów: dżemy i soki; mała cerkiew Feniksa |
+| **Świniary** | świnki | ziemniaki i buraki; kapliczka Baranka |
+| **Chomiczówka** | chomiki | zboże i młyn; kapliczka Baranka |
+| **Króliczówka** | króliki | marchew i pietruszka |
+| **Wielkie Mysiary** | myszy, szczury i wiewiórki | len (ubrania i olej) i słoneczniki (olej) |
+| **Leśnowo** | dobre szczury | drewno, deski i meble; tartak |
+| **Złotkowo** | złote psy | sady i dynie |
+| **Mruczki** | koty | kocimiętka i arbuzy |
+| **Borsukowo-Zdrój** | borsuki | lawenda i kapusta |
+| **Grabno** | gofery (świstaki) | miód z pasiek i drewno z lasu; tartak |
+| **Jagódkowo** | owce | jagody |
+| **Selinunte** | jaszczurki | pomarańcze i arbuzy; port i stare kolumny |
+| **Can Picafort** | żółwie | pomarańcze i krzewy; port |
 
 ### Najazdy na wioski
 
-Co jakiś czas ktoś napada na jedną z małych wiosek: Świniary, Szpakowo, Leśnowo, Złotkowo, Mruczki albo Borsukowo-Zdrój. Na mapie wyskakuje nad nią **czerwona pinezka**, na małej mapie miga czerwona kropka, a żółta obwódka pinezki pokazuje, ile czasu zostało (najazd trwa trochę ponad 4 minuty; naraz są najwyżej dwa).
-X w takiej wiosce zaczyna obronę: porywacze wloką mieszkańców za planszę, a uderzony porywacz wypuszcza jeńca. Kto porwie 5 z 10, ten wygrywa. Jeśli nie zdążycie, nic złego się nie dzieje, najazd po prostu mija.
-Bez najazdu wioskę można spokojnie odwiedzić. Na mapę wychodzi się drogą po lewej.
+Co jakiś czas ktoś napada na jedną z wiosek (albo na port w Cezarei i na Jeleniowo, gdy już raz je obroniliście). Najazdy zdarzają się tylko w krainach, które już pokonaliście. Na mapie wyskakuje nad nią **pinezka**, na małej mapie miga kropka w tym samym kolorze, a obwódka pinezki pokazuje, ile czasu zostało (najazd trwa trochę ponad 4 minuty; naraz są najwyżej dwa).
+
+Kolor pinezki to trudność najazdu, niezależna od trudności wybranej na mapie:
+
+| Pinezka | Trudność |
+|---|---|
+| ciemnozielona | bardzo łatwy |
+| zielona | łatwy |
+| żółta | normalny |
+| pomarańczowa | trudny |
+| czerwona | bardzo trudny |
+
+Każda wioska zaczyna od ciemnozielonej. Po każdym odpartym najeździe następny najazd na tę samą wioskę jest o poziom trudniejszy (zapisuje się w przeglądarce), ale nigdy trudniejszy niż poziom, na którym pokonaliście jej krainę.
+Pinezka z płomieniem to **pożar**: zamiast walki gasi się domy wiadrami i wynosi mieszkańców na rękach.
+X w takiej wiosce zaczyna **nocną walkę na ulicach**: mieszkańcy chowają się w domach, a trzeba pokonać wszystkie bandy, jak w Jeleniowie. Plan w rogu pokazuje bandy, a strzałka prowadzi do najbliższej. Jeśli nie zdążycie na czas, nic złego się nie dzieje, najazd po prostu mija.
+Bez najazdu wioskę można spokojnie odwiedzić. Na mapę wychodzi się każdą z dróg. W Króliczówce i Chomiczówce za pierwszym razem są porywacze: wloką mieszkańców za planszę, a uderzony porywacz wypuszcza jeńca. Kto porwie 5 z 10, ten wygrywa.
+
+### Najpierw kraina, potem boss
+
+Do lokacji z bossem i do najazdu na wioskę można ruszyć tylko na takim poziomie, na jakim pokonaliście już ich krainę. Czerwone Piaski na Bardzo łatwym otwierają Dżinna na Bardzo łatwym, ale nie na Łatwym. Na mapie widać wtedy kłódkę i napis, czego brakuje. Spokojną wioskę można odwiedzić zawsze.
+
+### Polany po drodze
+
+Do wielu lokacji z potworami i bossami trzeba najpierw dojść: po drodze są **dwie polany, a przed bossem trzy**. Gdy polana jest czysta, wstają ranni, a po prawej pokazują się strzałki: wystarczy, że jeden bohater podejdzie do wyjścia. Na każdej polanie wraca trochę serc, a przed samym celem wszystkie. Po przegranej zaczyna się od pierwszej polany.
+
+- **Dwie polany**: Orla Przełęcz, Zamarznięte Jezioro, Skalne Gniazdo, a także Oaza, Ruiny Roju i Pajęcza Sieć (z bossami).
+- **Trzy polany i boss**: Ruiny Zamku, Czerwony Zamek, Jaskinia Skarbów, Ruiny Bazyliszka, Krecie Wybrzeże, Lodowe Kolce, Pościg, Podziemia Uldahar, Krypta Smoka, Cmentarzysko. Przed Chatką Wiedźmy są dwie: bagno i grzybowa polana.
+
+W Ruinach Bazyliszka pierwsza polana jest na bagnach. Gdy jest czysta, otwiera się krata i po schodach schodzi się do ciemnych lochów, takich samych jak sala Bazyliszka. Ostatnia polana Cmentarzyska to nocna horda. Ruiny Uldahar i Podziemia Uldahar to jeden loch: po piątym krysztale drużyna od razu schodzi na dół. Po przegranej w podziemiach nie trzeba zbierać kryształów jeszcze raz.
 
 Podgrodzie i Jeleniowo to dwie dzielnice jednego miasta. Prowadzi tędy jedna droga: z Podgrodzia do Jeleniowa, a dalej do Królewskiego Zamku, gdzie się kończy.
 
@@ -399,34 +498,36 @@ Po przegranej, po ukończeniu krainy i po przerwaniu jej w pauzie (Trójkąt) wr
 - **Krecie Wybrzeże**: co kilka sekund fala wlewa się na plażę; woda spowalnia, wpływając spycha w górę, a cofając się, wciąga w stronę morza. Kretowiska nie blokują strzałów.
 - **Żabie Bagna**: wierzby płaczące i wielkie grzyby blokują drogę; sadzawki spowalniają, a **zielona, bulgocząca sadzawka jest jadowita** i parzy (co chwilę zabiera serce),
 - **Czarne Moczary**: prawie wszędzie grzęzawisko, które spowalnia; normalnie chodzi się tylko po kilku suchych wyspach z drzewami i krzakami (owady latają i nic sobie z błota nie robią),
-- **Grzybowy Las**: bagna między wielkimi grzybami, z których cały czas spadają zarodniki.
-- **Brzozowy Las**: jasny las przed Ruinami Uldahar. Pilnuje go ta sama Żelazna Straż co Ruin: jest jej mało, ale każdy jest silny.
+- **Chatka Wiedźmy**: najpierw bagno, potem polana grzyboludków między wielkimi grzybami, a na końcu podwórko z chatką na kaczych nogach, kociołkiem i grządkami ziół. Mieszka tu **Wiedźma Kaczka**.
+- **Jezioro Szczupaka** (między Jeleniowym Lasem, Leśnowem i Kumakami): bohaterowie płyną w łódkach i walczą z okoniami i leszczami. Łódka powoli się rozpędza i powoli hamuje, a unik to mocne pociągnięcie wiosłem. Trzciny spowalniają.
+- **Stary Las**: wymarłe drzewa z dziuplami, z których coś patrzy. Pilnuje go ta sama Żelazna Straż co Ruin: jest jej mało, ale każdy jest silny.
 - **Jagódkowy Las**: krzaki jagód i szczurzy bandyci. Jest ich czterech rodzajów i walczą podobnie jak hieny.
-- **Ruiny Roju**: mała wyspa z ruinami gniazda owadów, na którą prowadzi grobla. Leje i grzmi; pioruny tylko straszą, ale w wodzie chodzi się wolniej.
+- **Ruiny Roju**: mała wyspa z ruinami gniazda owadów, na którą prowadzi grobla. Leje i grzmi; pioruny tylko straszą, ale w wodzie chodzi się wolniej. Mieszka tu **Królowa Os**.
+- **Pajęcza Sieć** (Jagódkowy Las): po drodze dwie polany szczurzych bandytów (na drugiej wiszą już sieci i atakują też pająki), a potem walka z **Pampą** na ogromnej pajęczynie. Pomagają mu pająki, komary i ogniste ważki. Białe plamy kleją: kto w nie wejdzie, przykleja się na chwilę. Wciskajcie przyciski, żeby się oderwać, albo przeskakujcie je unikiem.
 - **Ruiny Bazyliszka**: podziemia z kolumnami i porozrzucanymi skarbami. Jest ciemno: widać tylko to, co oświetlają pochodnie bohaterów, a w ciemności świecą oczy bazyliszka. Skrzynie ze skarbem można rozbić (monety i serce albo kołczan).
 - **Białe Drzewo**: jest noc. Na łące płoną **płomienie, które parzą** (zabierają serce i odpychają): trzeba je omijać. Płomienie i płonące domy świecą w ciemności. Wrogów płomienie też parzą.
 - **Jeleniowo**: miasto kamienic za kamiennym murem, większe niż ekran. Jest noc, a ulice oświetlają okna kamieniczek. Dwie ulice krzyżują się na środku, za domami są podwórka (wchodzi się bramami między kamieniczkami), a w prawej dolnej części jest park z fontanną. Trzeba przejść miasto i pokonać 14 band.  Plan miasta w rogu pokazuje bandy, a strzałka prowadzi do najbliższej. Domy zatrzymują strzały.
 - **Kopalnie Złotoryi**: ciemne korytarze, w których świecą pochodnie bohaterów i latarnie. Mieszkają tu koboldy i **głazaki**, stwory z głazów, które walą pięściami w ziemię. W zaułkach stoją skrzynie ze złotem.
 - **Port w Cezarei**: chłodne nabrzeże wśród sosen, targ i pomosty. Wilki, ropuchy i oposy trzeba przepędzić z całego miasta. Przez wodę się nie przejdzie.
-- **Na Morzu**: Morskie Szczury podpływają łodziami, wskakują na pokład i **rąbią maszt**; inne strzelają z muszkietów i armat. Co jakiś czas przypływa **kapitan**: wielki szczur z siwą brodą i w białej czapce, który ma dużo życia i bije kordelasem za 2 serca. Gdy maszt padnie, gra się kończy.
+- **Morze Księżycowe**: Morskie Szczury podpływają łodziami, wskakują na pokład i **rąbią maszt**; inne strzelają z muszkietów i armat. Co jakiś czas przypływa **kapitan**: wielki szczur z siwą brodą i w białej czapce, który ma dużo życia i bije kordelasem za 2 serca. Gdy maszt padnie, gra się kończy.
 - **Głębina**: Kraken bije mackami o pokład. Po odcięciu kilku macek na chwilę wynurza się głowa i wtedy można ją zranić.
 - **Ruiny Uldahar**: wielki ciemny zamek ze zbrojami, obrazami i zniszczonymi biblioteczkami. Trzeba znaleźć **5 kolorowych kryształów**. Pilnuje ich Żelazna Straż: borsuki z tarczami, łasice kapłani (włócznia i spowalniający urok) i ratele z mieczem i toporem. Jest ich mało, ale każdy jest silny.
 - **Podziemia Uldahar**: ciemna grota z fioletowymi kryształami. **Magiczny Golem** wali pięściami raz z jednej, raz z drugiej strony, uderza w ziemię dookoła siebie i zrzuca z sufitu **głazy**: trzeba uciekać z czerwonych kół. Gdy straci połowę życia, rzuca też magicznymi odłamkami. Pomagają mu koboldy i głazaki.
-- **Śnieżne Szczyty** i **Zimowy Las**: śnieżyca wieje w lewo. Kto idzie pod wiatr, idzie wolniej, i strzały pod wiatr też lecą wolniej (wrogom tak samo). W Szczytach drogę zagradzają ściany głazów z przejściami, w Lesie stoi dużo świerków. Zaspy spowalniają.
+- **Śnieżne Szczyty** i **Kraina Północy**: śnieżyca wieje w lewo. Kto idzie pod wiatr, idzie wolniej, i strzały pod wiatr też lecą wolniej (wrogom tak samo). W Szczytach drogę zagradzają ściany głazów z przejściami, w Lesie stoi dużo świerków. Zaspy spowalniają.
 - **Zamarznięte Jezioro**: na lodzie rozpędza się i hamuje powoli, a unik niesie daleko.
-- **Chomiczówka**: mieszka tu 10 chomików. Hieny łapią je i wloką do najbliższego brzegu planszy. Wystarczy **uderzyć porywacza**, a wypuści chomika (+20 punktów). Nad porwanym chomikiem skacze czerwona strzałka. Gdy hieny wywloką 5 chomików, gra się kończy.
+- **Króliczówka** i **Chomiczówka**: w każdej mieszka 10 mieszkańców. Hieny łapią ich i wloką do najbliższego brzegu planszy. Wystarczy **uderzyć porywacza**, a wypuści jeńca (+20 punktów). Nad porwanym skacze czerwona strzałka, a na planie w rogu miga czerwona kropka. Gdy hieny wywloką 5 mieszkańców, gra się kończy.
 - **Nocny Pociąg** (przygoda): wąski pociąg wije się po torach do Kretowiska, raz w górę, raz w dół, w prawo i w lewo. Noście węgiel z tendra do pieca (**X**; grudę trzyma się obiema łapkami), schylajcie się pod skałami (**kwadrat**), przechodźcie między wagonami wąskimi łącznikami i nie dajcie bandytom odczepić wagonów.
 - **Złoty Zamek** (przygoda bez wrogów): na balu u Księżniczki Wioletki ktoś ukradł koronę. Wypytajcie gości, zajrzyjcie za zasłony, do wazy i pod tort, a gdy macie trzy ślady, wskażcie złodzieja. Potem pościg po dachach. Złodziej jest za każdym razem inny.
-- **Turniej** (przygoda): strzelanie do tarcz, wyścig z lisem, przeciąganie liny i bitwa na śnieżki. Trzeba dwóch gwiazdek z czterech, a na końcu wiadomo, kto jest mistrzem.
+- **Turniej** (przygoda; nie ma go na mapie: na rynku w Podgrodziu podejdźcie do **Marszałka Nosorożca** i naciśnijcie **X**, a potem jeszcze raz, żeby się zgodzić): strzelanie do tarcz, wyścig z lisem, przeciąganie liny i bitwa na śnieżki. Trzeba dwóch gwiazdek z czterech, a na końcu wiadomo, kto jest mistrzem.
 - **Kuchnia Szopa** (przygoda; nie ma jej na mapie: w karczmie w Podgrodziu podejdźcie do **Grubego Szopa** i naciśnijcie **X**, a potem jeszcze raz, żeby się zgodzić): dwa składniki do garnka i danie do gościa, zanim straci cierpliwość. Szczury wyjadają z garnków.
 - **Sawanny Burz**: co kilkanaście sekund przez planszę przechodzi **tornado** (wcześniej strzałka i napis pokazują, z której strony). Zabiera serce i wyrzuca w losowe miejsce każdego, kogo złapie, hieny też. Można przed nim uciec albo przeskoczyć je unikiem.
 - **Pościg**: plansza sama przesuwa się w bok, a wszyscy jadą na koniach. **Drzewa i kamienie** zabierają serce i odrzucają w tył, **krzaki i jeziorka** spowalniają. Unik to skok konia: przelatuje nad przeszkodą.
-- **Jagódkowo**: miasteczko owiec płonie, a wrogów tu nie ma. Zamiast broni każdy ma **wiadro**. Na brzegu jeziorka wiadro samo się napełnia (3 porcje wody, a pełne wiadro goi jedno serce), a **X** wylewa porcję przed siebie. Płomień na trawie gaśnie od jednej porcji, dom od kilku. Z płonących domów lecą iskry i zapalają trawę, a dom, który pali się za długo, zawala się i owce uciekają. Owce wynosi się jak myszki w Białym Drzewie: stanąć w drzwiach i zanieść na łąkę. Z owcą na rękach nie da się lać wody. Trzeba ugasić wszystko i uratować co najmniej połowę owiec.
+- **Pożar w wiosce** (pinezka z płomieniem): domy płoną, a wrogów tu nie ma. Zamiast broni każdy ma **wiadro**. Na brzegu jeziorka wiadro samo się napełnia (3 porcje wody, a pełne wiadro goi jedno serce), a **X** wylewa porcję przed siebie. Płomień na trawie gaśnie od jednej porcji, dom od kilku. Z płonących domów lecą iskry i zapalają trawę, a dom, który pali się za długo, zawala się i mieszkańcy uciekają. Mieszkańców wynosi się jak myszki w Białym Drzewie: stanąć w drzwiach i zanieść na łąkę. Niosąc kogoś, nie da się lać wody. Trzeba ugasić wszystko i uratować co najmniej połowę mieszkańców.
 - **Czerwone Piaski**: **wydmy** spowalniają, ale nie blokują,
 - **Oaza**: jeziorko na środku spowalnia jak rzeka; dookoła piaszczysty brzeg i palmy, które blokują ruch i strzały,
 - **Orla Przełęcz**: u góry i u dołu skalne ściany; świnie i knury, a kilku wężów-łuczników chowa się za **kamiennymi murkami**, które blokują ruch i strzały bohaterów, ale da się je rozbić (są twardsze niż barykady).
 
-- **Dolina Kurhanów** i **Cmentarzysko**: wrogowie wychodzą spod nagrobków, więc nie warto stać tuż przy nich. Na Cmentarzysku jest noc i wrogów jest dwa razy więcej.
+- **Dolina Kurhanów** i **Cmentarzysko**: wrogowie wychodzą spod nagrobków, więc nie warto stać tuż przy nich. Na Cmentarzysku jest noc, wrogów jest dwa razy więcej, a na końcu czeka **Lisz**.
 - **Krypta Smoka**: **Kościany Smok** rzuca wachlarzem kości, zamiata ogonem dookoła i zapala pod bohaterami zielony ogień (uciekajcie z zielonych kół). W połowie życia rozsypuje się w stertę kości, której nie da się zranić, woła szkielety i po chwili składa się na nowo.
 - **Skalne Gniazdo**: hieny i knury oblegają zamek na skale. Każdy bohater prowadzi trzech orlich strażników. Gdy mury stracą całe życie, gra się kończy.
 

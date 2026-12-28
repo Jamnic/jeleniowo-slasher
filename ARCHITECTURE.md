@@ -12,7 +12,7 @@ Zasady gry i sterowanie są w `README.md`; tutaj jest opisane, **jak to jest zbu
     Po każdej zmianie kod (`logika.js`, `game.js`, skrypty w HTML) jest sprawdzany parserem `acorn` z `ecmaVersion: 5`.
   - **Bez bibliotek, bez plików graficznych i dźwiękowych**: wszystko jest rysowane kodem na Canvas 2D,
     a dźwięki i muzyka są generowane przez WebAudio.
-  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=47`, także dla `logika.js`; ten sam numer przy `config.js` w `index.html` i `pad.html`).
+  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=57`, także dla `logika.js`; ten sam numer przy `config.js` w `index.html` i `pad.html`).
 
 ## Pliki
 
@@ -119,8 +119,10 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
    - Sztuczka z `history.pushState`, żeby Kółko nie działało w przeglądarce PS4 jak „wstecz”.
 7. **Stan gry**: `state` przyjmuje wartości `lobby | test | play | pause | gameover`. `lobby` to Podgrodzie (dawniej Jeleniowo): kraina 0 (`HOME_LAND`, układ w `HOME`),
    do której wchodzi się przez `goHome()`; `land.home` rozpoznaje ją także w pauzie. `autoPlayer` stawia bohatera (`p.auto`), którego przejmuje pierwsze
-   źródło (`joinHome`). Budynki: `HOME.shops`, `p.shop` = pokój, w którym jest gracz. Wnętrza (`roomOf`, `updateRoom`, `nearItem`, `takeItem`) leżą w tym samym świecie
-   daleko pod planszą (y od `ROOM_Y`), a rysują je `roomPic`, `drawItem` i `renderRoomSigns`; podzielony ekran działa bez zmian. Brama: `readyCount`, `gateT` → `startGame`.
+   źródło (`joinHome`). Budynki: `HOME.shops`, `p.shop` = pokój, w którym jest gracz. Wnętrza (`roomOf`, `updateRoom`, `nearItem`, `takeItem`) leżą na planszy
+   dokładnie tam, gdzie stoi budynek (wymiary: `ROOM_DIM`, ściany: `ROOM_WALL`, `ROOM_SIDE`, `ROOM_FRONT`, przejście: `ROOM_DOOR`). Dla reszty świata budynek to jedna przeszkoda `townhouse` z polem `shop`; przez próg przechodzi się
+   bez przeskoku (`enterShop`, `leaveShop` zmieniają tylko `p.shop`). Budynków nie ma w tle miasta: `roomPic` = wnętrze, `shopShell` = dach z fasadą, a `roofs` mówi, jak bardzo dach jest przezroczysty (otwiera go każdy gracz w środku, widzą to wszyscy).
+   Do kolejki rysowania dokłada je `listShop`. Układy miast są zapisane dla dawnych małych sklepów, a rozsuwa je `roomy(M)`; `M.at(x, y)` przelicza punkt z zapisu na planszę. Zmiana układu = podbij ostatnią liczbę w `syncVersion`. Brama: `readyCount`, `gateT` → `startGame`.
    Mieszkańcy: `folk`, `updateFolk`, hasła w `FOLK_*`; goście dostają ich w skrócie (`packFolk`), rysuje `drawFolk` i `drawTalk`.
    **Wyposażenie**: `p.gear` {h, w, s, f, c} (postać, broń, dystansowa, strój, kolor; -1 = własne) → `applyGear` → `p.hero = mixHero(h, w, s)`.
    Bronie są w `WEAPONS` (0–7 z `HEROES`, 8–10 z kuźni, 11 łuk, 12 kusza, 13–16 różdżki, 17–20 z miasteczek, 21 katana: `iai` = mnożnik ciosu zaraz po uniku, 22 szabla, 24 trójząb, 23 czarna szabla z białą tarczą; `back` = drugi cios w połowie, `crush` = mnożnik na kamień i skrzynie; numerów nie zmieniać, bo są w zapisie).
@@ -170,7 +172,7 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
 
    Wspólne dla wszystkich: omijanie przeszkód (`blockT`, `slideDir`) i spowolnienie terenu (`terrainAt`).
 10. **Aktualizacja stanów**: `updateLobby`, `updatePause`, `updatePlay` (pociski, znajdźki, fale, przejście `travel`).
-11. **Krainy**: `LANDS` to 10 krain: Królewskie Łąki, Zarzecze (dawna Rzeczka Jeleniówka), Hienowy Las, Obóz Hien
+11. **Krainy**: `LANDS` to 10 krain: Królewskie Łąki, Zarzecze (dawna Rzeczka Jeleniówka), Hienowy Las, Czerwony Zamek
     (krainy hien), Góry Borsucze, Statek, Złota Dolina, Krecie Wybrzeże (flaga `gulls`: `buildWave` zamienia
     hieny na mewy według `GULL_OF`), Żabie Bagna i Czarne Moczary
     (flaga `bugs`: owady według `INSECT_OF`). Flaga `king` (Hienowy Las, Złota Dolina) = obrona króla.
@@ -181,10 +183,15 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
     `wide: true` = kraina bez skrzyżowania (Kretonia, Egalia, Kraina Północy, Zagórski Las, Złota Dolina, Sawanny Burz, Słoneczne Wybrzeże): `x`, `y` to miejsce nazwy, dróg nie ma, `goToMap` stawia drużynę w `wideSpot` (kawałek drogi w tej krainie). `area` = dodatkowe punkty terenu (pasmo gór Egalii).
     **Nazwy krain** są wmalowane w tło mapy po łuku (`placeLabel` szuka miejsca, rozmiaru, nachylenia i wygięcia, `labelPoint` ustawia literę, `paintLabel` rysuje); `mapName` podpisuje już tylko lokacje i rysuje chorągiewki.
     `off: true` = miejsce zdjęte z mapy (Śpiący Olbrzym, Smocze Jajo): kod i testy przygód zostają, żeby je przywrócić, usuń `off` i podaj `x`, `y`, `par`, `in`. `offMap(n)` = nie ma go na mapie (`off` albo `talk`).
-    `regionAt` liczy teren z gotowej listy punktów `MAP_SEEDS`. Gęstość drzew: `DENSE` w `paintMap` (lasy gęste, reszta rzadka); pasma gór (`PEAKS`) stoją wzdłuż granic podanych par krain. Drzewa z rysunków zabudowań, które stanęłyby na drodze, są pomijane (`onRoad`). `ROAD_BOW` wygina wybraną drogę.
+    `regionAt` liczy teren z gotowej listy punktów `MAP_SEEDS`. Gęstość drzew: `DENSE` w `paintMap` (lasy gęste, reszta rzadka); pasma gór (`PEAKS`) stoją wzdłuż granic podanych par krain. Drzewa z rysunków zabudowań, które stanęłyby na drodze, są pomijane (`onRoad`). Droga (`roadPoint`) to krzywa Hermite'a: `roadTangent(n, m)` łączy w miejscu `n` naprzeciwległe drogi w pary o wspólnej stycznej, więc biegną przez nie bez załamania. `ROAD_BOW` wygina wybrany szlak (morskie).
     Biała Przystań ma wystrój Cezarei (`theme: 'coast'`), a `own: 'gull'` daje jej własnego karczmarza, kapłana, dachy i pokoje. Mieszkańcy 24 kot, 25 borsuk, 26 mewa; nowy gatunek musi mieć wpis w `FOLK_SPEED`, bez niego znika. Morze: `mapSea` (zachód i wschód).
-    **Most** na mapie jest jeden, na skrzyżowaniu Zarzecza (16): rzeczka (`RIVER` w `paintMap`) płynie dokładnie przez nie, więc drogi na zachód muszą zaczynać się od 16.
-    **Najazdy** (`raids`, `raidT`, `updateRaids`): krainy z `settle` (klucz w `SETTLERS`: gatunek mieszkańców, napastnicy, teksty) działają jak Chomiczówka (`hamlet`), gdy `raidOn(n)`; bez najazdu `hamlet.calm` i `visiting()`: brak wrogów, wyjście lewą krawędzią. Pinezka: `drawRaidPin`.
+    **Most** w Zarzeczu (16) stoi wzdłuż drogi (`roadTangent`): rzeczka (`RIVER` w `logika.js`) płynie dokładnie przez nie, więc drogi na zachód muszą zaczynać się od 16.
+    **Najazdy** (`raids` = [{ n, t, max, lv }], `updateRaids`): krainy z `settle` (klucz w `SETTLERS`) to wioski. `raidOn(n)` = trwa najazd: `enterStage` ustawia `diff = lv` (poziom graczy czeka w `mapDiff`, `restoreDiff` w `goToMap` i `goHome`), a `stagePart = -1` daje planszę z `NIGHT_LANDS` (kopia krainy z `town`, `dark`, `night`; bandy z `VILLAGES[settle].gangs`). `winRaid` zapisuje następny poziom w `done['raid_' + klucz]`. Kolory: `RAID_COL` w `game.js`, pinezka: `drawRaidPin`.
+    Bez najazdu `hamlet.calm` i `visiting()`: brak wrogów, wyjście każdą drogą (`exitAt`, `leaveByRoad`). `first: true` = za pierwszym razem porywacze (`raided(n)`, `updateHamlet`).
+    **Polany** (`glades: [plansza, ile]` w `STAGES`): `stagePart` 1..ile to polany, 0 = sama lokacja. `landNow(n)` oddaje planszę obecnej części; `openGlade` otwiera wyjście (`gladeOut`), `updateGladeExit` przechodzi dalej. Fala na polanie to `GLADE_SHARE` zwykłej. Plansza polany nie może mieć `road`, `chase`, `ship` ani `town`. Gość rozpoznaje tło po `bgKey()` (numer krainy i `stagePart`). Zamiast jednej planszy może być lista (`[[a, b, c], 3]`, `gladeLand`): tak Bazyliszek ma podziemia od drugiej części (`CELLAR_LAND`), a Cmentarzysko nocną hordę przed Liszem.
+    **Połączone lochy** (`next` w `STAGES`): po ukończeniu 35 (Ruiny Uldahar) od razu zaczyna się 36 (`at: 35`, bez własnego miejsca na mapie). `missionAt(35)` oddaje 36, gdy kryształy są już zebrane, a Golem jeszcze nie; chorągiewka i twarz bossa na mapie są z `lastOf(35)`.
+    **Łódki** (`boats`, `PIKE_LAND`): `terrainAt` oddaje `'float'`, ruch jak na lodzie, ale z `BOAT_GRIP`; `heroBoat` rysuje łódkę za i przed bohaterem, `drawReeds` trzciny (`slows` `reeds`), `paintPond` jezioro. Ryby `perch` i `bream` (AI `blue`) rysuje `drawFish`.
+    **Cezarea** (54) i jej port (32, `at: 54` = nie ma go osobno na mapie): `missionAt(54)` oddaje port, dopóki `done.port` jest puste albo trwa najazd na Cezareę.
     **Oblężenie** (`siege`, zamek Skalne Gniazdo): `king` z `nest: true` (`makeNest`, `drawNest`), drużyny jak w bitwie z `eagle: true`. `graves` = wrogowie wychodzą spod nagrobków (`spawnPoint`), `undead`, `besiegers` = składy fal.
     Z odległości liczą się `d` i `lvl` (= 1 + 3·d); `lvl()` skaluje liczbę, życie i szybkość wrogów.
     `buildWave` mnoży wrogów przez liczbę graczy i trudność. `changeDiff` działa tylko, gdy `canChangeDiff()` (Podgrodzie i mapa).
@@ -197,15 +204,18 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
       Lód: `terrainAt` zwraca `'ice'` (kałuże z `ice: true` w `pools`; z `life` = ślizgawka po smoku, `iceFloor`), prędkość po lodzie `p.ix/iy`.
       `iceHit`: `frozenT` (zamrożony), `frostImm` (chwila odporności), `chillT` (spowolniony). Boss: `updateIceDragon`, w locie `e.air`.
       Rysowanie: `drawIceFoe`, `drawIceDragon`, `drawIceSpike`, `paintSnowDeco`, `paintIceLake`.
-    - Podgrodzie jest też na mapie: `STAGES[HOME_NO]` (środek, `x`, `y` = 0). Wejście = `goHome()`. Królewskie Łąki mają `d: 0`, żeby szkolenie zostało najłatwiejsze.
+    - Podgrodzie jest też na mapie: `STAGES[HOME_NO]` (środek, `x`, `y` = 0). Wejście = `goHome()`. Królewskie Łąki mają `d: 0`, żeby szkolenie zostało najłatwiejsze; są krainą bez skrzyżowania (`wide`), a na skrzyżowaniu stoją Wielkie Mysiary (`STAGES[73]`).
+    - Turniej (`FAIR_NO`) ma `talk: true`, więc nie ma go na mapie: `HOME.marshal`, `nearMarshal`, `talkMarshal`, `backToMarshal`; pytanie rysuje `askBox` (wspólne z karczmarzem).
     - Miasteczka: krainy z `home: true` i polem `map` (`HOME`, `SANDS`, `FOXTOWN`, `BARBAR`, `MOLETOWN`, `KUMAKI`, `CEZAREA`, `GOLCOWKA`; nowe składa `makeCity`). `CITY` = miasto, w którym stoi drużyna
       (ustawia je `setLand`, u gościa `setSyncState`); cały kod lobby czyta `CITY`, nie `HOME`. Towar: `wpns`, `mags`, `fits` → przedmioty w `roomOf` (skrzynia `own` = własna broń albo strój). `need` w `STAGES`: co ukończyć, żeby miasteczko się otworzyło (`townMissing`). Doświadczenie: `teamXp` liczone wprost z `done`, poziom → `heroPower`, `heroMaxHp` (`p.maxhp`).
       Wejście z mapy `goHome(numer)`, brama `startGame` wraca na mapę do tego samego miasta. Mieszkańcy: `folk` [gatunek, dorośli, dzieci], hasła `say`.
       Rysowanie: `paintHome` (Podgrodzie), `paintCity` (`theme`, kolory w `CITY_LOOK`), ozdoby `drawCityProp`, ubrania mieszkańców wg `theme` w `drawFolk`, stroje `outfitFromTown`.
     - Podziemia Uldahar (`UNDER_LAND`, flaga `under`): boss `titan` (`TITAN_*`, `roofRocks`: `hazards` `boulder` z `roof`), rysuje go `drawTitan`; kryształy ze światłem w `land.crystals`.
     - Skały: `crag` (wielościan z palety `ROCK_PAL`, kształt zależy od `v`), używają go przeszkody, brzegi krain i lecące kamienie.
-    - Chomiczówka (`HAMLET_LAND`, w zapisach nadal klucz `wioska`, flaga `hamlet`): stan `hamlet` = { `folk`, `total`, `lost`, `max` }. `updateHamlet`: chomiki chodzą, uciekają, `by` = id hieny,
-      która je niesie; hiena ma `carry` i idzie do brzegu (`exitFor`). `thiefStep` daje kierunek porywacza, `aroundCottages` omija chatki.
+    - Układ wiosek: `VILLAGE_DEF` (uprawy, kapliczka, młyn, tartak `saw`, gęstość lasu `woods`) i `layVillage`, które przy starcie układa `VILLAGES[settle]` = { `exits`, `roads`, `houses`, `fields`, `obs` }. Kierunki dróg pochodzą z `stageLinks` i `roadPoint`, więc zmiana mapy wyprawy sama zmienia drogi w wiosce. Losowanie ma stałe ziarno, a u gości i gospodarza układ jest ten sam (`VIL_OBS` w `CONST_ROOTS`). `bigLand(L)`: plansza większa niż ekran (miasto albo wioska).
+      Rysowanie: `paintVillage` (ziemia i drogi), `listVillage` i `cropRow` (rzędy roślin, `CROP`), `drawChapel`, `drawWindmill`, `drawVStand`, `drawSignpost`, `renderHamletHud`.
+    - Króliczówka ma w zapisach klucz `wioska`, Chomiczówka `chomiczowka`. Stan `hamlet` = { `folk`, `total`, `lost`, `max` }. `updateHamlet`: mieszkańcy chodzą, uciekają, `by` = id porywacza,
+      który ich niesie; porywacz ma `carry` i idzie do brzegu (`exitFor`). `thiefStep` daje kierunek porywacza, `aroundCottages` omija domy (przeszkody z `hut`).
       Przegrana to `villageLost`. Rysowanie: `drawHamster`, `drawCottage`.
     - Sawanny Burz (`storm: true`): stan `storm` = { `t`, `n`, `tw` }. `updateStorm` najpierw ostrzega (`tw.wait`), potem tornado `tw` jedzie
       przez planszę; `tossAway` wyrzuca bohatera albo wroga (`o.toss`, lot liczy `moveToss`), wróg w locie ma `air`. Rysowanie: `drawTornado`, `renderStorm`.
@@ -213,7 +223,7 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
       i wstawia je znów z prawej; zderzenie to `crashInto` (`p.crashT`), a nie `pushOut`. Król: `updateChaseKing`. Boss: `updateWyvern`
       (`mode`: fly, wind, dive, land, rest; `z` = wysokość, `air` = nie da się trafić). Hieny nie atakują tu króla. Rysowanie: `drawRider`
       (koń to `drawHorse` z `ride`), `drawWyvern`, `drawWyvernWarn`, `paintChaseBg`; u gościa przeszkody jadą razem z tłem (`G.rolling`).
-    - Jagódkowo: `BERRY_LAND` (`village` + `bucket`): domy, owce i łąka działają jak w Białym Drzewie (`updateVillage`), ale bez wrogów.
+    - Pożar w wiosce (najazd z `kind: 'fire'`, zapis `done['fire_' + klucz]`; plansza z `BERRY_LAND`: `village` + `bucket`): domy, owce i łąka działają jak w Białym Drzewie (`updateVillage`), ale bez wrogów.
       `useBucket` zastępuje `useWeapons` (`p.water`, `p.pourT`), `pourWater` gasi `slows` `fire` i zmniejsza `h.fire` domu, `updateFires` liczy
       ogniska (`village.fires`) i rzuca iskry (`spark`). Jeziorko to `pools[0]` = `village.lake`. Rysowanie: `drawBucket`, `drawVillager`, `drawLakeHint`.
     - **Jeleniowo** (`TOWN_LAND`, flaga `town`): miasto 1960×1420. `buildLand` ustawia granice `ARENA` na rozmiar krainy.
@@ -241,7 +251,7 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
       Żołnierze to `allies` z `st` ('idle' | 'follow' | 'post') i `grp`: `makeGuards`, `guardOrder`/`giveOrder` (□), `updateGuards` (idą śladem bohatera `TRAIL`). Bitwa używa `updateAllies` i `land.battle`.
     - Duże plansze (`townMap`): miasto, `MINE`, `PORT`, `ULDAHAR`, `CASTLE`, `HOME`. `updateViews`: wspólna kamera najpierw się oddala (`VZ`, najwyżej do `ZOOM_OUT`; widok mieści `VW` × `VH` świata),
       potem ekran się dzieli (`cutPoly`, `drawViews`, `drawSeams`). Miejsca grupek na ekranie (`viewSpots`) przesuwają się najwyżej `SPOT_SPEED`, a przy zmianie grupek widok dopływa (`ex`, `ey`), więc linie nie skaczą.
-      Kto jest w budynku, liczy się w układzie jako stojący przed drzwiami (`viewPlace`). Rysowanie na dużej planszy musi używać `VW`/`VH`, nie `W`/`H`.
+      Rysowanie na dużej planszy musi używać `VW`/`VH`, nie `W`/`H`.
     - Przeszkody w `obstacles`: prostokątne mają pole `w` (barykada, skrzynia: da się rozbić, nie zatrzymują pocisków),
       okrągłe mają `r` (drzewo, drzewo owocowe `fruittree` z polem `fruit`, kamień, beczka, maszt, kretowisko).
     - `slows`: krzaki (`bush`, rysowane z sortowaniem po `y`) i kamyki (`rubble`, w tle) tylko spowalniają.
@@ -354,6 +364,18 @@ Starsze skrypty pomocnicze leżały w folderze tymczasowym sesji, poza repozytor
     Nocny Pociąg na krętym torze, azteckie Kumaki, kamienice w Kretowisku, Złoty Zamek, trzy nowe lasy, poziom trudności pod nazwą krainy, kuchnia po rozmowie z szopem.
 27. **Po v0.7**: krainy z lokacjami, Jeleniowo tuż obok Podgrodzia (kamienice za murem i drewniane domy: `tenement`, `woodHouse`), nowe krainy Jeleniowy Las, Książęce Wybrzeże i Kretonia, nowe miasta Cezarea (`theme: 'coast'`) i Golcówka (`theme: 'golc'`, `pierHouse`), mieszkańcy 19 wydra i 20 golec, stroje 29–32. Mewie Skały to teraz Góry Borsucze.
     Potem: małe wioski z najazdami (Świniary, Szpakowo, Leśnowo, Złotkowo), Dolina Kurhanów z Cmentarzyskiem i Kryptą Smoka (`updateBoneDragon`), Egalia z Orlą Przełęczą (dawny Kamienny Wąwóz) i zamkiem Skalne Gniazdo, Kraina Północy, Zagórski Las (dawna Droga na Zagórzu), Czerwone Piaski (dawne Pustynne) pod Sawannami, Złotoryja na skrzyżowaniu Kretonii połączona z Cezareą. Mieszkańcy 21 świnka, 22 szczur, 23 złoty pies.
+    Budynki w miastach nie otwierają się już na osobnym ekranie: stoją na ulicy w prawdziwej wielkości, z ciasnymi wnętrzami pod znikającym dachem.
+    Duże wioski z uprawami i drogami jak na mapie, Wielkie Mysiary, Króliczówka (na miejscu Chomiczówki) i Chomiczówka (na miejscu Turnieju), Marszałek Nosorożec w Podgrodziu. Ptaki mają skrzydła i ptasie nogi (`birdWing`, `birdLeg`, `birdBill`). Mieszkańcy 27 mysz, 28 nosorożec.
+    Przebudowana mapa na północy i zachodzie: skrzyżowanie dawnych Czarnych Moczarów należy do Żabich Bagien (`STAGES[13]`), a Kumaki stoją na ich starym skrzyżowaniu; Czarne Moczary i Góry Borsucze są `wide`. Nowa kraina Krecie Wzgórza (74, `wzgorza`) i wioska Grabno (75, `grabno`, mieszkańcy 29 świstak). Brzeg Kretonii jest prosty (`mapSea`), mosty stoją wszędzie, gdzie rzeka przecina drogę (`FLOW`).
+    Morze Księżycowe (dawniej Na Morzu, `SEA_NO`): `regionAt` oddaje mu całą wodę na zachodzie (`mapSea`, teraz w `logika.js`). Brzegi mają pasek piasku. Jeleniówka zaczyna się w górach pod Śnieżnymi Szczytami. Zimowy Las (24) ma `off: true`: jego miejsce zajęła Wioska Barbarzyńców. Hienowy Las (7) ma skrzyżowanie na drodze Szpakowo–Mruczki, a z niego ścieżka w prawo prowadzi do Czerwonego Zamku. Leśnowo stoi na dawnym miejscu Jagódkowa i robi meble (`planks`), Jagódkowo jest bliżej Cezarei.
+    Kolorowe pinezki i nocne najazdy na wioski, polany przed lokacjami i bossami, gładkie drogi, Grzybowy Las w Żabich Bagnach, Cezarea połączona z portem, Biała Przystań nad samą wodą. Jeleniówka jest granicą między Kretonią i Górami Borsuczymi a Mewimi Skałami (`riverY`, `NORTH_BANK`, `SOUTH_BANK`), z dużymi górami na południowym brzegu.
+
+    Jezioro Szczupaka (76, `szczupak`), Lisz (`updateLich`), Królowa Os w Ruinach Roju (`updateWaspQueen`, roje `wasps` jak `bees`, `isSwarm`), Pampa (`updatePampa`) w Pajęczej Sieci (77, `WEB_LAND`; klejące miejsca to `slows` `web`, trzymają przez `p.rootT` z `p.rootK = 'web'`), schody z bagien do lochów (`STAIRS_LAND`, `gladeExit`, `paintStairs`), Wiedźma Kaczka (`updateWitch`, `witchDodge`; `p.frogT` żabka, `p.rootT` korzenie, pocisk `bees` skręca w `steerBees`) w Chatce Wiedźmy (49, `WITCH_LAND`, klucz `grzybowylas` bez zmian) i grzyboludki (`SHROOM_FOLK`, `drawShroomer`). Brzozowy Las to teraz Stary Las (klucz `brzozowylas` bez zmian, przeszkoda `hollow`), a oba Uldahary to jeden loch w tym lesie. Egalia jest niebieska, otoczona górami (`PEAKS`, para `[64, 0]`) i ma dolinki (`valleys`); wzgórza na mapie rysuje `mMound` (półkola), a góry `mHill`.
+    Czerwony Zamek (`czerwonyzamek`, `land.redcastle`, 4 części: `paintRedCastle`, `drawThrone`) zamiast Obozu Hien; gawrony (`drawRook`), berserk i płomienna tarcza, przewracanie (`knockDown`, `drawFalling`), pożary jako drugi rodzaj najazdu.
+    **Sołtysi**: tabela `CHIEFS` (wioska, boss, nagroda, prośba) jest jedynym miejscem z zadaniami. `talkChiefs` (X przy `VILLAGES[k].chief`), stan w `done['sol_' + wioska]` (0 = przyjęte, 1 = nagroda), `chiefPrize` w `markDone`. Nowa wioska potrzebuje wpisu (pilnuje test).
+    **Warsztat** (`JELENIOWO`, sklep `bob`): `missionAt(21)` oddaje spokojne miasto (82) po wygranej nocy. Bronie 25–34 mają zachowanie zwykłych broni z `WPN_BASE` (`wpnBase`), a własny wygląd w `drawWeapon` i siłę w `WEAPONS`; zbroje 33–35: `FIT_HP`, `BONE_FIT`, `WYVERN_FIT`.
+    **Zasada poziomów**: `gateOf(n)` = kraina, od której zależy lokacja, `gateLevel`, `gateShut` (blokuje X w `updateMap`; `startRaid` obniża do niej `lv`).
+    **Morze Gwiazd** (81) i Majorka (79) z portem Can Picafort (80): `southShore(x)` to brzeg na południu, `isIsle` obrys wyspy. Szlaki wygina `ROAD_BOW`; test pilnuje, żeby nie szły po lądzie. Wioska z `port: true` w `VILLAGE_DEF` dostaje zatokę (`paintHarbor`, przeszkoda `harbor`, której nikt nie rysuje osobno). Dżinn: `updateDjinn`, `drawDjinn`, `hazards` `geyser` i `flame`.
 
 ## Znane problemy i plany
 
