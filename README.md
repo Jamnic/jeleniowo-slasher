@@ -533,7 +533,20 @@ Po przegranej, po ukończeniu krainy i po przerwaniu jej w pauzie (Trójkąt) wr
 
 ## Muzyka
 
-Muzyka gra w tle (osobna w Podgrodziu i na mapie, w walce i przy bossie). **Kwadrat** w pauzie (klawisz K) włącza/wyłącza muzykę.
+Muzyka gra w tle. Osiem okolic ma własną melodię, która towarzyszy drużynie na mapie, w miastach, wioskach i w walce (wtedy jest szybsza i ma mocniejsze bębny):
+
+| Okolica | Muzyka |
+|---|---|
+| Dolina Kurhanów | żałobny walc: organy, chór i dzwon |
+| Żabie Bagna, Czarne Moczary | niska piszczałka i bębny we mgle |
+| Śnieżne Szczyty, Kraina Północy | czelesta i harfa |
+| Kretowisko, Kretonia, Krecie Wzgórza, Góry Borsucze | nakręcana pozytywka i młotek o kowadło |
+| Sawanny Burz | rogi i plemienne bębny |
+| Złota Dolina | rycerskie rogi i smyczki |
+| Stary Las i Uldahar | wiolonczela w lochu |
+| Zagórski Las | taneczny flet i harfa |
+
+Pozostałe krainy, Podgrodzie i bossowie mają muzykę wspólną. **Kwadrat** w pauzie (klawisz K) włącza/wyłącza muzykę.
 
 Powalony gracz może się powoli czołgać. Kolega podnosi go, stojąc obok przez chwilę.
 Po każdej krainie wszyscy wracają do gry. Na końcu każdej drogi czeka boss, do którego co kilkanaście sekund przychodzą posiłki.

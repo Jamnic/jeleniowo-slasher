@@ -83,7 +83,7 @@
   // ---------------------------------------------------------------------------
   // Muzyka w tle (grana na bieżąco przez syntezator, bez plików)
   // ---------------------------------------------------------------------------
-  var music = { on: true, track: null, step: 0, nextT: 0, gain: null, noise: null };
+  var music = { on: true, track: null, step: 0, nextT: 0, gain: null, noise: null, bus: null, echo: null, fight: false, want: '', wantT: 0, pos: {} };
   try { music.on = window.localStorage.getItem('jeleniowo_music') !== '0'; } catch (e) {}
 
   // Melodia: 8 ósemek na takt. Liczba = nuta (MIDI), '-' = przedłużenie, '.' = pauza.
@@ -118,6 +118,87 @@
     }
   };
 
+  // Melodie krain. Zapis: nuta:długość w ósemkach (bez liczby = 1), r = pauza, | dzieli takty; n = ósemek w takcie.
+  // Nastrojem przypominają muzykę miast ze starych gier strategicznych, ale nuty są własne. Utwór ma dwie zwrotki: w drugiej gra lead2.
+  // arp: składniki akordu po kolei (3 = pryma oktawę wyżej), bass: półtony nad prymą, d: bębny w spokoju, f: bębny w walce (k kocioł, t tom, s werbel, h grzechotka, b dzwon).
+  var THEMES = {
+    necro: { // Dolina Kurhanów: żałobny walc na organach, chór i dzwon
+      bpm: 84, n: 6, lead: 'organ', lead2: 'violin', pad: 'choir', arpI: 'harp', arp: '012321', bass: '0.....', d: { b: 'x.....|......|......|......' }, f: { k: 'x..x..', s: '..x.xx', b: 'x.....|......|......|......' }, echo: 0.4,
+      ch: 'Dm Bb Gm A Dm Gm Edim A F C Gm Dm Bb Gm A Dm',
+      mel: 'D5:3 E5 F5:2 | D5:4 Bb4:2 | G4:3 A4 Bb4:2 | A4:4 C#5:2 | D5:3 E5 F5:2 | G5:4 F5:2 | E5:3 G5 Bb5:2 | A5:6 | A5:3 G5 F5:2 | G5:4 E5:2 | G5:3 F5 D5:2 | F5:4 D5:2 | D5:3 F5 Bb4:2 | Bb4:2 A4:2 G4:2 | A4:3 C#5 E5:2 | D5:6'
+    },
+    swamp: { // Żabie Bagna i Czarne Moczary: niska piszczałka i bębny w mgle
+      bpm: 92, n: 8, lead: 'reed', lead2: 'flute', pad: 'drone', arpI: 'marimba', arp: '0..2..1.', bass: '0..0..7.', d: { t: 'x..x..x.', h: '....x...' }, f: { k: 'x...x...', t: '..xx.xx.', h: 'x.x.x.x.' }, echo: 0.3,
+      ch: 'Am Am Bb Am Am F Gm Am Dm Am Bb Am Dm F Gm Am',
+      mel: 'A4:2 C5 A4 E4:2 G4 A4 | A4:3 G4 E4:4 | F4:2 Bb4 F4 D5:2 C5 Bb4 | A4:6 r:2 | A4:2 C5 A4 E5:2 D5 C5 | A4:3 C5 F4:4 | G4:2 Bb4 D5 C5:2 Bb4 G4 | A4:6 r:2 | D5:3 E5 F5:2 E5 D5 | E5:3 C5 A4:4 | D5:3 C5 Bb4:2 F4 Bb4 | A4:2 E4:2 A4:4 | F5:3 E5 D5:2 C5 D5 | C5:3 A4 F4:4 | G4 A4 Bb4 D5 C5:2 Bb4 G4 | A4:8'
+    },
+    snow: { // Śnieżne Szczyty i Kraina Północy: czelesta i harfa, jak spadający śnieg
+      bpm: 104, n: 6, lead: 'celesta', lead2: 'flute', pad: 'choir', arpI: 'harp', arp: '012321', bass: '0.....', d: {}, f: { k: 'x..x..', s: '..x..x', h: 'xxxxxx' }, echo: 0.55,
+      ch: 'Bm G D A Bm G Em F# D A Bm G Em G F# Bm',
+      mel: 'F#5 B5 D6 C#6 B5:2 | D6:2 B5 G5:3 | A5 D6 F#6 E6 D6:2 | C#6:4 A5:2 | F#5 B5 D6 C#6 B5:2 | D6:2 B5 G5:3 | E5 G5 B5 C#6 B5:2 | A#5:4 C#6:2 | F#6:3 E6 D6:2 | E6:3 C#6 A5:2 | D6:3 C#6 B5:2 | B5:4 D6:2 | G6:2 F#6 E6:3 | D6:2 B5 G5:3 | F#5 A#5 C#6 E6 C#6:2 | B5:6'
+    },
+    mole: { // Kretowisko i Księstwo Kreta: ta sama czelesta, ale jak nakręcana maszyna w kopalni
+      bpm: 112, n: 8, v: 1.15, lead: 'musicbox', lead2: 'reed', pad: 'strings', arpI: 'pizz', arp: '.1.2.1.2', bass: '0...7...', d: { h: 'x.x.x.x.', a: '....x...' }, f: { k: 'x.x.x.x.', a: '..x...x.', h: 'xxxxxxxx' }, echo: 0.25,
+      ch: 'Gm Eb Bb F Gm Eb Cm D Bb F Gm Eb Cm Gm D Gm',
+      mel: 'G5 r D5 G5 Bb5:2 A5 G5 | Bb5 r G5 r Eb5:4 | F5 r D5 F5 Bb5:2 C6 D6 | C6:2 A5 r F5:4 | G5 r D5 G5 Bb5:2 A5 G5 | Bb5 r G5 r Eb5:4 | C6 r G5 C6 Eb6:2 D6 C6 | D6:2 A5 r F#5:4 | D6:3 C6 Bb5:2 F5:2 | C6:3 Bb5 A5:2 F5:2 | Bb5:3 A5 G5:2 D5:2 | G5:3 Bb5 Eb5:4 | Eb6 D6 C6 G5 Eb5:2 G5:2 | D6 C6 Bb5 G5 D5:2 G5:2 | A5 r F#5 A5 D6:2 C6 A5 | G5:6 r:2'
+    },
+    savanna: { // Sawanny Burz: rogi i plemienne bębny
+      bpm: 116, n: 8, lead: 'horn', lead2: 'flute', pad: 'drone', arpI: 'marimba', arp: '0.2.0.12', bass: '0..0..0.', d: { t: 'x..xx.x.', k: 'x.......', h: '..x...x.' }, f: { k: 'x..x..x.', t: '.xx.xx.x', h: 'x.x.x.x.' }, echo: 0.2,
+      ch: 'Em Em D Em Em G D Em C D Em Em C D Bm Em',
+      mel: 'E5:3 D5 E5:2 G5:2 | E5:2 D5 B4 r:4 | D5:3 E5 D5:2 A4:2 | B4:6 r:2 | E5:3 D5 E5:2 G5:2 | B5:3 A5 G5:4 | A5:2 G5 E5 D5:2 F#5:2 | E5:6 r:2 | G5:3 E5 G5:2 A5:2 | A5:3 F#5 D5:4 | B5:3 A5 G5:2 E5:2 | G5 E5 D5 B4 E5:4 | E5:3 G5 C5:4 | F#5:3 A5 D5:4 | B5 A5 F#5 D5 F#5:2 D5:2 | E5:6 r:2'
+    },
+    castle: { // Złota Dolina: rycerskie rogi i smyczki
+      bpm: 100, n: 8, lead: 'horn', lead2: 'violin', pad: 'strings', arpI: 'harp', arp: '01232123', bass: '0...7...', d: { k: 'x.......' }, f: { k: 'x...x...', s: '..x.x.xx', h: 'x.x.x.x.' }, echo: 0.3,
+      ch: 'D Bm G A D Bm Em A G D Em Bm G D A D',
+      mel: 'D5:3 E5 F#5:2 A5:2 | B5:3 A5 F#5:4 | G5:3 F#5 E5:2 D5:2 | E5:6 A4:2 | D5:3 E5 F#5:2 A5:2 | D6:3 C#6 B5:4 | G5:2 B5:2 A5:2 G5:2 | A5:6 r:2 | B5:3 A5 G5:2 B5:2 | A5:3 G5 F#5:4 | G5:3 F#5 E5:2 G5:2 | F#5:3 E5 D5:4 | B4:2 D5:2 G5:2 B5:2 | A5:3 F#5 D5:4 | E5:3 F#5 G5:2 E5:2 | D5:6 r:2'
+    },
+    dungeon: { // Uldahar i Stary Las: wiolonczela w lochu i niespokojne pizzicato
+      bpm: 96, n: 8, lead: 'cello', lead2: 'organ', pad: 'choir', arpI: 'pizz', arp: '0121.121', bass: '0.....0.', d: { t: 'x.....x.', b: 'x.......|........|........|........' }, f: { k: 'x.x...x.', s: '....x...', h: 'x.xxx.xx' }, echo: 0.5,
+      ch: 'Fm Fm Db C Fm Bbm C Fm Ab Eb Db C Bbm Fm C Fm',
+      mel: 'F4:2 Ab4 G4 F4:2 C5:2 | Ab4:3 G4 F4:4 | Db5:2 C5 Ab4 F4:2 Ab4:2 | G4:4 E4:4 | F4:2 Ab4 G4 F4:2 C5:2 | Db5:3 C5 Bb4:4 | C5:2 Bb4 G4 E4:2 G4:2 | F4:6 r:2 | C5:3 Db5 Eb5:4 | Bb4:3 C5 Db5:4 | Ab4:2 Db5:2 F5:4 | E5:4 C5:4 | F5:3 Db5 Bb4:4 | C5:3 Ab4 F4:4 | G4:2 Bb4 G4 E4:4 | F4:8'
+    },
+    forest: { // Zagórski Las: flet i harfa, taniec na polanie
+      bpm: 108, n: 6, lead: 'flute', lead2: 'violin', pad: 'strings', arpI: 'harp', arp: '012321', bass: '0..7..', d: { h: '..x..x' }, f: { k: 'x..x..', s: '..x..x', h: 'x.xx.x' }, echo: 0.35,
+      ch: 'G D Em C G D C D Em Bm C G Am C D G',
+      mel: 'G5:2 A5 B5:2 D6 | A5:3 F#5:3 | G5:2 B5 A5:2 G5 | E5:6 | G5:2 A5 B5:2 D6 | F#6:2 E6 D6:3 | E6:2 D6 C6:2 G5 | A5:6 | B5:2 G5 E5:3 | F#5:2 B5 D6:3 | C6:2 B5 A5:2 G5 | B5:3 D5:3 | C6:2 B5 A5:2 E5 | G5:2 E5 G5:3 | F#5:2 G5 A5:2 C6 | G5:6'
+    }
+  };
+  var THEME_OF = { // kraina (klucz z STAGES, razem ze swoimi lokacjami) → melodia; pozostałe mają zwykłą muzykę
+    kurhany: 'necro', bagna: 'swamp', moczary: 'swamp', szczyty: 'snow', polnoc: 'snow', zimowylas: 'snow', kretonia: 'mole', wzgorza: 'mole', skaly: 'mole',
+    sawanny: 'savanna', dolina: 'castle', brzozowylas: 'dungeon', droga: 'forest'
+  };
+  // Instrumenty: p = składowe [krotność, kształt fali, głośność], a = narastanie (s), pluck = szarpnięcie, które gaśnie samo przez tyle sekund, lp = filtr, vib = drżenie dźwięku, v = głośność
+  var INSTR = {
+    organ: { p: [[1, 'sine', 1], [2, 'sine', 0.55], [3, 'sine', 0.25], [4, 'sine', 0.2]], a: 0.04, v: 0.048 },
+    choir: { p: [[1, 'triangle', 1], [1.006, 'triangle', 0.8]], a: 0.35, v: 0.02, lp: 900 },
+    strings: { p: [[1, 'sawtooth', 1], [1.007, 'sawtooth', 0.8]], a: 0.25, v: 0.012, lp: 1100 },
+    drone: { p: [[0.5, 'triangle', 1], [1.004, 'sawtooth', 0.3]], a: 0.4, v: 0.022, lp: 500 },
+    violin: { p: [[1, 'sawtooth', 1], [1.004, 'sawtooth', 0.6]], a: 0.07, v: 0.03, lp: 2400, vib: 5.5 },
+    cello: { p: [[1, 'sawtooth', 1], [0.5, 'triangle', 0.7]], a: 0.07, v: 0.045, lp: 1300, vib: 5 },
+    horn: { p: [[1, 'sawtooth', 1], [1, 'triangle', 0.9]], a: 0.05, v: 0.04, lp: 1500 },
+    reed: { p: [[1, 'square', 0.6], [1, 'triangle', 1]], a: 0.04, v: 0.045, lp: 1500, vib: 4.5 },
+    flute: { p: [[1, 'sine', 1], [2, 'triangle', 0.16]], a: 0.05, v: 0.07, vib: 5 },
+    celesta: { p: [[1, 'sine', 1], [4, 'sine', 0.22]], pluck: 1.3, v: 0.085 },
+    musicbox: { p: [[1, 'triangle', 1], [3, 'sine', 0.25]], pluck: 0.55, v: 0.075 },
+    harp: { p: [[1, 'triangle', 1]], pluck: 0.9, v: 0.03 },
+    pizz: { p: [[1, 'triangle', 1], [2, 'sine', 0.3]], pluck: 0.28, v: 0.036 },
+    marimba: { p: [[1, 'sine', 1], [4, 'sine', 0.18]], pluck: 0.4, v: 0.045 }
+  };
+  var NOTE_NO = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  function noteNo(s) { return NOTE_NO[s.charAt(0)] + (s.charAt(1) === '#' ? 1 : s.charAt(1) === 'b' ? -1 : 0); }
+  function readTheme(T) { // napisy → liczby, raz przy pierwszym graniu
+    T.bars = T.mel.split('|').map(function (b) {
+      var out = [], at = 0;
+      b.replace(/^\s+|\s+$/g, '').split(/\s+/).forEach(function (w) { var q = w.split(':'), l = Number(q[1]) || 1; if (q[0] !== 'r') out[at] = [noteNo(q[0]) + 12 * (Number(q[0].slice(-1)) + 1), l]; at += l; });
+      out.len = at; return out;
+    });
+    T.chords = T.ch.split(' ').map(function (c) {
+      var r = noteNo(c), k = c.replace(/^[A-G][#b]?/, ''), root = (r + 12) % 12;
+      return { bass: 36 + root + (root < 3 ? 12 : 0), t: [0, k ? 3 : 4, k === 'dim' ? 6 : 7].map(function (x) { return root + x; }) };
+    });
+    return T;
+  }
+
   function mFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
   function mNote(midi, t, dur, type, vol) {
     var o = actx.createOscillator(), g = actx.createGain();
@@ -126,7 +207,7 @@
     g.gain.linearRampToValueAtTime(vol, t + 0.01);
     g.gain.setValueAtTime(vol, t + dur * 0.6);
     g.gain.linearRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(music.gain);
+    o.connect(g); g.connect(music.bus);
     o.start(t); o.stop(t + dur + 0.02);
   }
   function mNoise(t, dur, vol, hp) {
@@ -140,15 +221,87 @@
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
     var node = src;
     if (actx.createBiquadFilter) { var f = actx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp; src.connect(f); node = f; }
-    node.connect(g); g.connect(music.gain);
+    node.connect(g); g.connect(music.bus);
     src.start(t); src.stop(t + dur + 0.02);
   }
   function mKick(t) {
     var o = actx.createOscillator(), g = actx.createGain();
     o.type = 'sine'; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
     g.gain.setValueAtTime(0.22, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
-    o.connect(g); g.connect(music.gain);
+    o.connect(g); g.connect(music.bus);
     o.start(t); o.stop(t + 0.17);
+  }
+  function mInstr(name, midi, t, dur, vol) { // jedna nuta na instrumencie z tabeli INSTR
+    var I = INSTR[name], g = actx.createGain(), out = g, end = I.pluck ? t + I.pluck : t + dur + 0.12, v = I.v * vol, a = Math.min(I.a || 0.005, dur * 0.4), lfo, lg;
+    if (I.lp && actx.createBiquadFilter) { out = actx.createBiquadFilter(); out.type = 'lowpass'; out.frequency.value = I.lp; out.connect(g); }
+    g.gain.setValueAtTime(0.0001, t);
+    if (I.pluck) { g.gain.linearRampToValueAtTime(v, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0004, end); }
+    else { g.gain.linearRampToValueAtTime(v, t + a); g.gain.setValueAtTime(v * 0.9, Math.max(t + a, t + dur * 0.8)); g.gain.linearRampToValueAtTime(0.0001, end); }
+    if (I.vib && dur > 0.45) { lfo = actx.createOscillator(); lg = actx.createGain(); lfo.frequency.value = I.vib; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(mFreq(midi) * 0.006, t + 0.45); lfo.connect(lg); lfo.start(t); lfo.stop(end + 0.02); }
+    I.p.forEach(function (q) {
+      var o = actx.createOscillator(), h = actx.createGain();
+      o.type = q[1]; o.frequency.setValueAtTime(mFreq(midi) * q[0], t); h.gain.value = q[2];
+      if (lg) lg.connect(o.frequency);
+      o.connect(h); h.connect(out); o.start(t); o.stop(end + 0.02);
+    });
+    g.connect(music.bus);
+  }
+  function mTom(t, f, vol) {
+    var o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.55, t + 0.2);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+    o.connect(g); g.connect(music.bus); o.start(t); o.stop(t + 0.28);
+  }
+  function mBell(t, f, vol, len) { // dzwon i młotek o kowadło: składowe, które nie są wielokrotnościami
+    [[1, 1], [2.76, 0.5], [5.4, 0.25]].forEach(function (q) {
+      var o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(f * q[0], t); g.gain.setValueAtTime(vol * q[1], t); g.gain.exponentialRampToValueAtTime(0.0004, t + len / Math.sqrt(q[0]));
+      o.connect(g); g.connect(music.bus); o.start(t); o.stop(t + len + 0.02);
+    });
+  }
+  function drumHit(D, k, bar, i) { var s = D[k], q; if (!s) return false; q = s.split('|'); return q[bar % q.length].charAt(i) === 'x'; }
+  function playTheme(T, step, t, sd, fight) { // jedna ósemka melodii krainy; w walce szybciej, z mocniejszymi bębnami i basem
+    if (!T.bars) readTheme(T);
+    var N = T.bars.length, bar = Math.floor(step / T.n), i = step % T.n, second = bar >= N, C, m, k, D = fight ? T.f : T.d, b;
+    bar %= N; C = T.chords[bar]; m = T.bars[bar][i];
+    if (m) {
+      mInstr(second ? T.lead2 : T.lead, m[0], t, sd * m[1] * 0.96, 1);
+      if (second && i === 0) mInstr(T.lead, m[0] - 12, t, sd * m[1] * 0.96, 0.4); // w drugiej zwrotce pierwszy instrument cicho wtóruje
+    }
+    if (i === 0) C.t.forEach(function (x) { mInstr(T.pad, 48 + x + (x < 5 ? 12 : 0), t, sd * T.n * 0.98, fight ? 0.7 : 1); });
+    k = T.arp.charAt(i); if (k !== '.') mInstr(T.arpI, 60 + (k === '3' ? C.t[0] + 12 : C.t[+k]) - (C.t[0] > 6 ? 12 : 0), t, sd, 1);
+    k = T.bass.charAt(i); if (fight && k === '.' && i % 2 === 0) k = '0';
+    if (k !== '.') mNote(C.bass + Number(k), t, sd * (fight ? 0.9 : T.bass.charAt(i + 1) === '.' ? 1.9 : 0.9), 'triangle', 0.07);
+    if (drumHit(D, 'k', bar, i)) mKick(t);
+    if (drumHit(D, 't', bar, i)) mTom(t, i % 4 === 0 ? 95 : 135, 0.11);
+    if (drumHit(D, 's', bar, i)) mNoise(t, 0.12, 0.04, 1200);
+    if (drumHit(D, 'h', bar, i)) mNoise(t, 0.04, fight ? 0.018 : 0.012, 6000);
+    if (drumHit(D, 'a', bar, i)) mBell(t, 1250, 0.02, 0.35);
+    if (drumHit(D, 'b', bar, i)) mBell(t, mFreq(C.bass + 12), 0.05, 2.6);
+  }
+  function newBus(echo, vol) { // każdy utwór ma własną szynę, żeby stary mógł ucichnąć, gdy zaczyna się nowy
+    var old = music.bus, now = actx.currentTime, b = actx.createGain(), s;
+    if (!music.echo && actx.createDelay) { // wspólne echo
+      music.echo = actx.createDelay(1); music.echo.delayTime.value = 0.36; s = actx.createGain(); s.gain.value = 0.34;
+      music.echo.connect(s); s.connect(music.echo); music.echo.connect(music.gain);
+    }
+    b.gain.setValueAtTime(old ? 0.0001 : vol, now); if (old) b.gain.linearRampToValueAtTime(vol, now + 0.5);
+    b.connect(music.gain);
+    if (music.echo && echo) { s = actx.createGain(); s.gain.value = echo; b.connect(s); s.connect(music.echo); b.send = s; }
+    if (old) {
+      old.gain.cancelScheduledValues(now); old.gain.setValueAtTime(old.gain.value, now); old.gain.linearRampToValueAtTime(0.0001, now + 0.9);
+      setTimeout(function () { try { old.disconnect(); if (old.send) old.send.disconnect(); } catch (e) {} }, 1500);
+    }
+    music.bus = b;
+  }
+  function wantedTrack() { // co ma grać: melodia krainy, w której jest drużyna, a przy bossie jego muzyka
+    var play = state === 'play' || state === 'pause', map = play && waveState === 'travel', n = land.home || !play ? landNo : map ? travelLand() : wave, th;
+    music.fight = false;
+    if (land.home && !(n > 0) || !STAGES[n] || n === HOME_NO) return 'menu';
+    th = THEME_OF[STAGES[rootOf(n)].key];
+    if (land.home && !map || map || !play || visiting() || land.quest === 'ball') return th || 'menu';
+    if (isBoss(wave) && !stagePart) return 'boss';
+    music.fight = true; return th || 'battle';
   }
   function playStep(T, step, t, sd) {
     var bar = Math.floor(step / 8) % T.mel.length, i = step % 8, tr = T.transpose || 0;
@@ -167,8 +320,14 @@
     }
   }
   function musicSetTrack(name) {
-    if (music.track === name) return;
-    music.track = name; music.step = 0; music.nextT = 0;
+    if (music.track === name) { music.want = ''; return; }
+    if (music.track) {
+      if (music.want !== name) { music.want = name; music.wantT = time; }
+      if (name !== 'boss' && time - music.wantT < 0.7) return; // przejście samym skrajem krainy nie zmienia muzyki
+      music.pos[music.track] = { step: music.step, t: time };
+    }
+    var q = music.pos[name];
+    music.track = name; music.want = ''; music.step = q && time - q.t < 25 ? q.step : 0; music.nextT = 0; music.fresh = true; // po krótkiej przerwie melodia gra dalej, a nie od początku
   }
   function musicUpdate() {
     if (!actx || !music.track) return;
@@ -176,12 +335,13 @@
       if (!music.gain) { music.gain = actx.createGain(); music.gain.connect(actx.destination); }
       music.gain.gain.value = !music.on ? 0 : (state === 'pause' ? 0.3 : 0.8);
       if (!music.on) { music.nextT = 0; return; }
-      var T = TRACKS[music.track], sd = 60 / T.bpm / 2;
+      var H = THEMES[music.track], T = H || TRACKS[music.track], sd = 60 / T.bpm / 2 / (H && music.fight ? 1.22 : 1);
+      if (music.fresh || !music.bus) { newBus(H ? H.echo : 0, H ? H.v || 0.76 : 1); music.fresh = false; } // melodie krain są gęstsze, więc grają odrobinę ciszej
       if (music.nextT < actx.currentTime - 0.3) music.nextT = actx.currentTime + 0.05;
       while (music.nextT < actx.currentTime + 0.25) {
-        playStep(T, music.step, music.nextT, sd);
+        if (H) playTheme(T, music.step, music.nextT, sd, music.fight); else playStep(T, music.step, music.nextT, sd);
         music.nextT += sd;
-        music.step = (music.step + 1) % (T.mel.length * 8);
+        music.step = (music.step + 1) % (H ? T.bars.length * T.n * 2 : T.mel.length * 8);
       }
     } catch (e) { music.on = false; }
   }
@@ -10940,7 +11100,7 @@
       pollInput();
       menuKeys();
       if (!net.guest) gameStep(dt); // gość tylko rysuje stan od gospodarza
-      musicSetTrack(!land.home && (state === 'play' || state === 'pause') ? (waveState === 'travel' ? 'menu' : (isBoss(wave) && !stagePart ? 'boss' : 'battle')) : 'menu');
+      musicSetTrack(wantedTrack());
       musicUpdate();
       render();
       netTick(dt);

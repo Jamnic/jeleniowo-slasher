@@ -12,7 +12,7 @@ Zasady gry i sterowanie są w `README.md`; tutaj jest opisane, **jak to jest zbu
     Po każdej zmianie kod (`logika.js`, `game.js`, skrypty w HTML) jest sprawdzany parserem `acorn` z `ecmaVersion: 5`.
   - **Bez bibliotek, bez plików graficznych i dźwiękowych**: wszystko jest rysowane kodem na Canvas 2D,
     a dźwięki i muzyka są generowane przez WebAudio.
-  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=57`, także dla `logika.js`; ten sam numer przy `config.js` w `index.html` i `pad.html`).
+  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=58`, także dla `logika.js`; ten sam numer przy `config.js` w `index.html` i `pad.html`).
 
 ## Pliki
 
@@ -79,7 +79,8 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
    że postać lata: omija ją `pushOut` i spowolnienie terenu. `isBossType`, `bossTypeFor(kraina)` (z tablicy `STAGES`)
    i `BOSS_NAMES`. Stałe spowolnienia: `WATER_SLOW`, `BUSH_SLOW`, `RUBBLE_SLOW`.
 4. **Dźwięk (`SND`)**: krótkie efekty z syntezatora (`sfx`).
-5. **Muzyka**: sekwencer z wyprzedzeniem 0,25 s, trzy utwory (`menu`, `battle`, `boss`).
+5. **Muzyka**: sekwencer z wyprzedzeniem 0,25 s, trzy proste utwory (`TRACKS`: `menu`, `battle`, `boss`) i melodie krain: `THEMES` (nuty zapisane napisami, czyta je `readTheme`), `INSTR` (instrumenty), `THEME_OF` (klucz krainy → melodia, lokacje biorą ją po `rootOf`).
+   `wantedTrack` wybiera utwór, `playTheme` gra jedną ósemkę, `newBus` robi płynne przejście i echo; po powrocie w ciągu 25 s melodia gra od miejsca, w którym ucichła. Takty i akordy sprawdza test.
    Włączanie i wyłączanie kwadratem; ustawienie zapisane w `localStorage` (`jeleniowo_music`).
 6. **Sterowanie**:
    - Gamepad API w standardowym układzie (0=X, 1=O, 2=□, 3=△, 4=L1, 5=R1, 6=L2, 7=R2, 9=OPTIONS, 12–15=krzyżak)

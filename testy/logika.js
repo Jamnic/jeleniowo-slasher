@@ -21,6 +21,22 @@ var fails = 0, PART = Number(process.argv[2]) || 0; // 0 = wszystko
 function part(n) { return !PART || PART === n; }
 function ok(cond, msg) { console.log((cond ? 'OK    ' : 'BŁĄD  ') + msg); if (!cond) fails++; }
 
+try { new vm.Script(gameSrc); ok(true, 'game.js: składnia'); } catch (e) { ok(false, 'game.js: ' + e.message); }
+// 0. Melodie krain (THEMES w game.js): równe takty, tyle akordów co taktów, znane instrumenty, a na początku taktu nuta z akordu
+(function () {
+  var a = gameSrc.indexOf('  var THEMES = {'), b = gameSrc.indexOf('  function mFreq(m)'), M = vm.createContext({}), bad = [];
+  vm.runInContext(gameSrc.slice(a, b), M);
+  Object.keys(M.THEMES).forEach(function (k) {
+    var T = M.readTheme(M.THEMES[k]);
+    if (T.bars.length !== T.chords.length || T.arp.length !== T.n || T.bass.length !== T.n) bad.push(k + ': długości');
+    [T.lead, T.lead2, T.pad, T.arpI].forEach(function (q) { if (!M.INSTR[q]) bad.push(k + ': instrument ' + q); });
+    [T.d, T.f].forEach(function (D) { Object.keys(D).forEach(function (q) { D[q].split('|').forEach(function (s) { if (s.length !== T.n) bad.push(k + ': bęben ' + q); }); }); });
+    T.bars.forEach(function (m, i) { if (m.len !== T.n) bad.push(k + ': takt ' + (i + 1)); if (m[0] && T.chords[i].t.every(function (x) { return (x - m[0][0]) % 12; })) bad.push(k + ': fałsz w takcie ' + (i + 1)); });
+  });
+  Object.keys(M.THEME_OF).forEach(function (k) { if (!M.THEMES[M.THEME_OF[k]] || src.indexOf("key: '" + k + "'") < 0) bad.push('kraina ' + k); });
+  ok(Object.keys(M.THEMES).length === 8 && !bad.length, 'muzyka: osiem melodii krain ' + bad.join(', '));
+})();
+
 // 1. Żadnych odwołań do przeglądarki (poza komentarzami i napisami)
 var code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '').replace(/'(?:[^'\\\n]|\\.)*'/g, "''");
 var BROWSER = ['window', 'document', 'navigator', 'localStorage', 'canvas', 'ctx', 'AudioContext', 'setTimeout', 'setInterval', 'requestAnimationFrame', 'location', 'WebSocket'];
@@ -682,7 +698,7 @@ try {
         } else { var hm = V.houses.filter(function (h) { return h.mice > 0; }); goal = hm.length ? G.doorOf(hm[pi % hm.length]) : p; }
         var dx = goal.x - p.x, dy = goal.y - p.y, m = Math.sqrt(dx * dx + dy * dy) || 1, near = m < 6;
         var c = last[pi] || (last[pi] = { x: 0, y: 0, t: 0, s: 1 }); // utknął: chwilę idzie bokiem
-        if (fr % 30 === 0) { if (!near && !atk && G.dist2(c.x, c.y, p.x, p.y) < 200) { c.t = 40; c.s = Math.random() < 0.5 ? 1 : -1; } c.x = p.x; c.y = p.y; }
+        if (fr % 30 === 0) { if (!near && !atk && G.dist2(c.x, c.y, p.x, p.y) < 200) { c.t = 40; c.s = M.random() < 0.5 ? 1 : -1; } c.x = p.x; c.y = p.y; }
         zs.forEach(function (z) { // omija płomienie
           var ax = p.x - z.x, ay = p.y - z.y, ad = Math.sqrt(ax * ax + ay * ay) || 1, sd = dx * ay - dy * ax > 0 ? 1 : -1;
           if (goal === z || ad > 52 || (ax * dx + ay * dy) > 0) return;
