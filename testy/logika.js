@@ -9,7 +9,7 @@
  *     pokonuje wszystkich wrogów, żeby fale szły dalej. Każdy wyjątek w logice kończy test błędem.
  *     Co 5 s stan jest kodowany (encodeState), rozkodowany w osobnym „gościu” (decodeState) i kodowany
  *     jeszcze raz — obie paczki muszą być identyczne. Test podaje też rozmiar paczki.
- * Szybciej, w częściach naraz:  node testy/logika.js 1  (i 2, 3, 4) — 1, 2: krainy na zmianę, 3: przygody i miasteczka, 4: pozostałe.
+ * Szybciej, w częściach naraz:  node testy/logika.js 1  (i 2 … 8) — 1, 2, 5, 6: krainy na zmianę, 3: miasteczka, 7: przygody, 8: wioski, 4: pozostałe.
  * Losowanie ma stałe ziarno, więc wynik jest zawsze ten sam.
  */
 'use strict';
@@ -18,7 +18,8 @@ var DIR = path.join(__dirname, '..');
 var src = fs.readFileSync(path.join(DIR, 'logika.js'), 'utf8');
 var gameSrc = fs.readFileSync(path.join(DIR, 'game.js'), 'utf8');
 var fails = 0, PART = Number(process.argv[2]) || 0; // 0 = wszystko
-function part(n) { return !PART || PART === n; }
+function part() { return !PART || Array.prototype.indexOf.call(arguments, PART) >= 0; } // czy teraz idzie któraś z tych części
+var LAND_PARTS = [1, 2, 5, 6]; // części, które dzielą się krainami
 function ok(cond, msg) { console.log((cond ? 'OK    ' : 'BŁĄD  ') + msg); if (!cond) fails++; }
 
 try { new vm.Script(gameSrc); ok(true, 'game.js: składnia'); } catch (e) { ok(false, 'game.js: ' + e.message); }
@@ -64,6 +65,7 @@ M.random = function () { seed = (seed * 16807) % 2147483647; return (seed - 1) /
 var fx = {};
 var ctx = vm.createContext({ Math: M, JSON: JSON, console: console });
 vm.runInContext(src, ctx, { filename: 'logika.js' });
+ctx.HEAVY_BLOCK = 0; // szczęście ciężkich pancerzy przeszkadzałoby w liczeniu ciosów; sprawdza je testy/druzyna.js
 var G = ctx;
 // gość: druga, osobna kopia logiki, która tylko przyjmuje stan
 var guest = vm.createContext({ Math: M, JSON: JSON, console: console });
@@ -354,7 +356,7 @@ try {
   var landK = 0;
   for (n = 1; n <= N; n++) {
     if (G.STAGES[n].L.home || G.STAGES[n].L.quest || G.STAGES[n].off) continue; // miasta i przygody, osobne testy niżej; off: nie ma ich na mapie
-    if (PART && PART !== 1 + landK++ % 2) continue;
+    if (PART && PART !== LAND_PARTS[landK++ % 4]) continue;
     if (G.state === 'gameover') { wait(80); tap('atk'); wait(60); }
     var vilg = !!G.STAGES[n].L.settle, siege = n === G.SIEGE_NO, legs = G.gladesOf(n), legSeen = [];
     if (n === 36) { G.done.uldahar = 0; delete G.done.podziemia; } // Podziemia Uldahar: X zaczyna je, gdy kryształy są już zebrane
@@ -391,9 +393,9 @@ try {
     wait(60); if (gk) { if (gv === undefined) delete G.done[gk]; else G.done[gk] = gv; }
   }
   console.log('      ' + results.join('\n      '));
-  if (PART === 1 || PART === 2) { ok(results.length === (PART === 1 ? Math.ceil(landK / 2) : Math.floor(landK / 2)) && landK === N - 21, 'przejrzane krainy: ' + results.length + ' z ' + landK); koniec(); }
+  if (LAND_PARTS.indexOf(PART) >= 0) { ok(results.length === Math.floor((landK + 3 - LAND_PARTS.indexOf(PART)) / 4) && landK === N - 21, 'przejrzane krainy: ' + results.length + ' z ' + landK); koniec(); }
   poczatek: {
-  if (!part(3)) break poczatek;
+  if (!part(3, 7)) break poczatek;
   // wóz: sam jedzie powoli, z bohaterem szybciej
   var speedOf = function (on) { G.enterStage(3); G.beginStage(); G.waveState = 'fight'; for (var k = 0; k < 180; k++) { G.enemies = []; G.marks = []; G.spawnTimer = 9; G.players[0].x = on ? G.cart.x : 500; G.players[0].y = on ? G.cart.y : 120; step({}); } return G.cart.speed; };
   var s0 = speedOf(false), s1 = speedOf(true);
@@ -483,10 +485,11 @@ try {
   for (i = 0; i < 1900; i++) { G.enemies = []; G.marks = []; G.quest.spawnT = 9; G.quest.fire = 90; godMode(); var P0 = G.players[0], still = i < 900; step(still ? { sp: true } : { mx: Math.sin(i / 70), my: Math.cos(i / 47) }); var Pt = G.trainPoses(G.quest.s), cz = G.carOf(Pt, P0.x, P0.y, 0), lz = G.carLocal(Pt[Math.floor(cz)], P0.x, P0.y); onG[cz] = 1; if (cz % 1 === 0 && (Math.abs(lz[0]) > (Math.abs(lz[1]) < 9 ? 66 : 57) || Math.abs(lz[1]) > 25)) offT++; if (still) { if (!l0) l0 = lz; drift = Math.max(drift, Math.abs(lz[0] - l0[0]) + Math.abs(lz[1] - l0[1])); } }
   ok(!offT && drift < 3, 'pociąg: bohater jedzie razem z wagonem i z niego nie spada (przesunięcie ' + drift.toFixed(1) + ', był na ' + Object.keys(onG).length + ' polach)'); G.players[0].duck = false;
   G.diff = 2;
-  Object.keys(BOTS).forEach(function (k) { seed = 4242; // przygody nie zależą od losowania we wcześniejszych testach
+  if (part(7)) Object.keys(BOTS).forEach(function (k) { seed = 4242; // przygody nie zależą od losowania we wcześniejszych testach
     var r = play(k, 260, BOTS[k], true); ok(typeof r === 'number', 'przygoda ' + G.landDef(questNo(k)).name + ': bot przechodzi (' + r + (typeof r === 'number' ? ' s)' : ')')); if (G.state === 'gameover') { wait(80); tap('atk'); wait(60); }
     var z = play(k, 400, function () { return k === 'giant' ? { mx: G.players[0].x < 300 || frameNo % 60 < 30 ? 1 : -1, my: 0, dash: pulse() } : {}; }, k !== 'egg'); ok(/^przegrana: ./.test(z), '   a gdy nikt się nie stara: ' + z); if (G.state === 'gameover') { wait(80); tap('atk'); wait(60); }
   });
+  if (PART === 7) koniec();
   G.done = {}; G.goHome(); ok(!G.folk.some(function (f) { return f.k === 12; }), 'bez Smoczego Jaja nie ma smoczka w Podgrodziu'); G.done.jajo = 0; G.goHome(); wait(600); ok(G.folk.filter(function (f) { return f.k === 12; }).length === 1, 'po Smoczym Jaju smoczek mieszka w Podgrodziu');
   G.DEBUG = true; G.done = {}; ok(!G.townMissing(37).length, 'wersja lokalna: miasteczka otwarte'); G.DEBUG = false; ok(G.townMissing(37).length === 3, 'na stronie: miasteczka zamknięte'); G.diff = oldDf;
   G.startGame(); ok(G.travelT >= 0.5, 'wejście na mapę zaczyna się od ciemnego ekranu, bez Królewskiej Łąki'); wait(60);
@@ -514,7 +517,7 @@ try {
   G.diff = oldDiff; G.done = {}; for (i = 1; i <= N; i++) G.done[G.STAGES[i].key] = 2; // dalej wszystkie miasteczka są otwarte
   G.goHome(); G.startGame(); wait(60);
   // Miasteczka: wejście z mapy, każdy sklep i jego towar, mieszkańcy, brama prowadzi z powrotem na mapę w to samo miejsce
-  var towns = [[37, 'Castelvetrano', '7,9,1,3,21,22', 'fire', '3,4'], [38, 'Lisia Huta', '6,10,8,11', 'wind', '1,9'], [39, 'Wioska Barbarzyńców', '17,2,5,23', 'water', '5,6'], [40, 'Kretowisko', '18,19,20', 'earth', '7,8'], [47, 'Kumaki', '24,3,9,22', 'water', '25,26,27,28'], [54, 'Cezarea', '1,2,9,21', 'water', '10,29,30'], [56, 'Golcówka', '24,20,6,5', 'earth', '1,31,32'], [71, 'Biała Przystań', '1,3,22,24', 'wind', '11,29'], [65, 'Skalne Gniazdo', '7,2,9,11', 'wind', '0,8,10']];
+  var towns = [[37, 'Castelvetrano', '7,9,1,3,21,22', 'fire', '3,4'], [38, 'Lisia Huta', '6,10,8,11', 'wind', '1,9'], [39, 'Wioska Barbarzyńców', '17,2,5,23', 'water', '5,6'], [40, 'Kretowisko', '18,19,20', 'earth', '7,8'], [47, 'Kumaki', '24,3,9,22', 'water', '40,26,39,28'], [54, 'Cezarea', '1,2,9,21', 'water', '10,29,30'], [56, 'Golcówka', '24,20,6,5', 'earth', '1,31,32'], [71, 'Biała Przystań', '1,3,22,24', 'wind', '11,29'], [65, 'Skalne Gniazdo', '7,2,9,11', 'wind', '0,8,10']];
   ok(G.mapNeighbor(10, 0, 1) === 37 && G.mapNeighbor(2, 1, 0) === 38 && G.mapNeighbor(38, 1, 0) === 4 && G.mapNeighbor(4, 1, 0) === 5 && G.mapNeighbor(5, 1, 0) === 6 && !G.stageLinks(43).length && !G.stageLinks(46).length && G.mapNeighbor(25, 0, -1) === 26 && G.mapNeighbor(40, -1, 0) === 19 && G.mapNeighbor(40, 0, 1) === 75 && G.mapNeighbor(40, 0, -1) === 54 && G.stageLinks(40).sort().join() === '19,31,54,75' && G.mapNeighbor(56, -1, -1) === 18 && G.mapNeighbor(56, 0, -1) === 54 && G.stageCount() === N - 16 && G.stageLinks(47).sort().join() === '13,30,52,59' && G.stageLinks(48).sort().join() === '13,15' && !G.stageLinks(14).length && G.stageLinks(50).sort().join() === '13,35' && G.STAGES[15].d === 3 && G.mapNeighbor(13, -1, 0) === 49 && G.rootOf(49) === 13 && G.stageLinks(49).join() === '13' && G.mapNeighbor(13, 0, -1) === 50 && G.mapNeighbor(50, 0, -1) === 35 && G.STAGES[35].d === 3 && G.mapNeighbor(59, 0, -1) === 51 && G.mapNeighbor(51, 0, -1) === 23 && G.STAGES[23].d === 3 && G.mapNeighbor(22, -1, 0) === 53 && G.mapNeighbor(53, -1, 0) === 54 && G.mapNeighbor(54, 0, 1) === 56 && G.offMap(32), 'mapa: miasteczka pod Oazą, w Zagórskim Lesie, za Jeziorem, w Kretonii i na Książęcym Wybrzeżu');
   var seenH = {}; G.HOME.heroes.forEach(function (h) { seenH[h] = 1; });
   towns.forEach(function (T) {
@@ -569,7 +572,7 @@ try {
   goVil(); G.spawnQueue = []; G.enemies = []; step({}); ok(G.waveState === 'clear' && G.done.wioska !== undefined, 'Wioska: bez porywaczy jest uratowana');
   // Małe wioski: bez najazdu spokojne odwiedziny, w czasie najazdu obrona mieszkańców
   var vill = [22, 30, 44, 57, 58, 59, 60, 68, 69, 73, 75, 78, 80], vBad = [];
-  G.raids = []; vill.forEach(function (n) { // drogi jak na mapie, domy i pola na planszy, wszędzie da się dojść
+  G.raids = []; if (part(8)) vill.forEach(function (n) { // drogi jak na mapie, domy i pola na planszy, wszędzie da się dojść
     G.enterStage(n); var V = G.townMap(G.land), s = G.STAGES[n];
     if (V.exits.map(function (e) { return e.n; }).sort().join() !== G.stageLinks(n).sort().join()) vBad.push('drogi ' + n);
     V.exits.forEach(function (e) { if (!!e.sea !== G.seaLink(n, e.n)) vBad.push('pomost ' + n + ' do ' + e.n); if (e.sea) return; var p = G.roadPoint(n, e.n, G.TOWN_R + 8); if (Math.abs(G.angDiff(Math.atan2(p.y - s.y, p.x - s.x), Math.atan2(e.y - V.cy, e.x - V.cx))) > 0.01) vBad.push('kierunek ' + n + ' do ' + e.n); });
@@ -577,7 +580,7 @@ try {
     var at = function (x, y) { return Object.keys(seen).some(function (z) { z = z.split(','); return G.dist2(z[0] * 12, z[1] * 12, x, y) < 45 * 45; }); };
     V.exits.forEach(function (e) { if (!at(e.x - Math.cos(e.a) * 30, e.y - Math.sin(e.a) * 30)) vBad.push('dojście do drogi ' + n + ' ' + e.n); }); V.houses.forEach(function (h) { if (!at(h[0], h[1] + 45)) vBad.push('dojście do domu ' + n); });
   });
-  vill.forEach(function (n) {
+  if (part(8)) vill.forEach(function (n) {
     G.done = {}; G.raids = []; if (G.STAGES[n].first) { if (!G.raided(n)) vBad.push('pierwszy raz ' + n); G.done[G.STAGES[n].key] = 2; } G.enterStage(n); G.beginStage(); for (i = 0; i < 300; i++) step({}); if (!G.visiting() || G.enemies.length || G.waveState !== 'fight' || !G.STAGES[n].first && G.done[G.STAGES[n].key] !== undefined) vBad.push('spokój ' + n);
     G.townMap(G.land).exits.forEach(function (e) { // każdą drogą wychodzi się z wioski na tę samą drogę na mapie
       G.enterStage(n); G.beginStage(); vh.x = e.x - Math.cos(e.a) * 110; vh.y = e.y - Math.sin(e.a) * 110; step({});
@@ -588,7 +591,7 @@ try {
     G.raids[0].t = 0.5; for (i = 0; i < 90; i++) step({}); if (!G.raidOn(n)) vBad.push('broniona wioska czeka ' + n);
     G.waveState = 'fight'; G.spawnQueue = []; G.enemies = []; G.marks = []; G.town.gangs.forEach(function (g) { g.out = true; g.q = []; }); step({}); if (G.raidLevel(n) !== 1) vBad.push('poziom ' + n); if (G.waveState !== 'clear' || G.raidOn(n) || G.done[G.STAGES[n].key] === undefined) vBad.push('koniec ' + n);
   });
-  ok(!vBad.length, 'wioski: odwiedziny, wyjście, najazd i jego koniec ' + vBad.join(', '));
+  ok(!vBad.length, 'wioski: odwiedziny, wyjście, najazd i jego koniec ' + vBad.join(', ')); if (PART === 8) koniec();
   // kolejne najazdy są coraz trudniejsze, aż do bardzo trudnego; wybrana trudność wraca na mapie
   G.done.laki = 4; G.diff = 2; G.raids = []; var lvs = []; for (k9 = 0; k9 < 6; k9++) { G.startRaid(58); G.enterStage(58); G.beginStage(); lvs.push(G.diff); G.waveState = 'fight'; G.town.gangs.forEach(function (g) { g.out = true; g.q = []; }); G.enemies = []; step({}); G.goToMap(58); if (G.diff !== 2) lvs.push('!'); }
   ok(lvs.join() === '0,1,2,3,4,4', 'najazdy: każdy następny trudniejszy (' + lvs.join() + ')');
@@ -808,15 +811,15 @@ try {
     ok(!fb2.length, 'pożary w wioskach ' + fb2);
     G.done = {}; G.done.oboz = 1; ok(G.townMissing(71).join() === '70', 'dawny Obóz Hien nadal otwiera Białą Przystań'); G.done = done0; G.raids = []; G.diff = df0; G.players.length = 1; G.state = 'play';
   })();
-  // Jagódkowo: wiadra zamiast broni, woda z jeziorka, gaszenie i owce
+  // Jagódkowo: wiadra zamiast broni, woda z balii, gaszenie i owce
   var fireAt22 = function (d) { G.raids = []; G.startRaid(22, 'fire'); G.raids[0].lv = d; G.enterStage(22); };
   G.diff = 2; delete G.done.jagodkowo; fireAt22(2); G.beginStage(); G.waveState = 'fight';
   var V = G.village, lake = V.lake, H0 = V.houses[0], fires = function () { return G.slows.filter(function (z) { return z.kind === 'fire'; }).length; }, i0;
-  ok(V.houses.length === 5 && V.total === 10 && fires() === 7 && lake.lake && !G.spawnQueue.length, 'Jagódkowo: 5 płonących domów, 10 owiec, płomienie i jeziorko, żadnych wrogów');
+  ok(V.houses.length === 5 && V.total === 10 && fires() === 7 && G.obstacles.some(function (o) { return o.kind === 'tub' && o.x === lake.x; }) && !G.hamlet && G.bigLand(G.land) && !G.spawnQueue.length, 'Jagódkowo: 5 płonących domów, 10 owiec, płomienie i balia na placu prawdziwej wioski, żadnych wrogów');
   var still = function (k, o) { for (var j = 0; j < k; j++) { hero.inv = 1; step(o || {}); } };
   hero.x = H0.x; hero.y = H0.y + H0.h / 2 + 20; hero.face = -Math.PI / 2; hero.hp = 5; i0 = H0.fire;
   still(3); tap('atk'); tap('sp'); tap('shot'); ok(H0.fire === i0 && !hero.water && !G.heroShots.length && hero.spT <= 0 && hero.atkT <= 0, 'puste wiadro nie gasi, a broni tu nie ma');
-  hero.x = lake.x - lake.rx - 14; hero.y = lake.y; still(60); ok(hero.water === 3, 'na brzegu jeziorka wiadro się napełnia'); checkSync();
+  hero.x = lake.x - lake.rx - 14; hero.y = lake.y; still(60); ok(hero.water === 3, 'przy balii wiadro się napełnia'); checkSync();
   hero.x = H0.x; hero.y = H0.y + H0.h / 2 + 20; hero.carry = false; hero.rescueT = -9; tap('atk'); checkSync(); ok(H0.fire === i0 - 1 && hero.water === 2, 'X wylewa jedną porcję i przygasza dom');
   var fz1 = G.slows.filter(function (z) { return z.kind === 'fire'; })[0], nf = fires(); hero.x = fz1.x - 60; hero.y = fz1.y; hero.face = Math.PI; still(30); hero.x = fz1.x - 60; hero.y = fz1.y; hero.face = 0.6; tap('atk'); ok(fires() < nf && G.slows.indexOf(fz1) < 0, 'woda gasi płomień na trawie');
   hero.carry = true; hero.water = 1; still(30); tap('atk'); ok(hero.water === 1, 'z owcą na rękach nie da się lać wody'); hero.carry = false;
@@ -1082,6 +1085,10 @@ try {
   // schody do lochów Bazyliszka: przed oczyszczeniem zamknięte, potem prowadzą do lochu
   G.enterStage(15, 1); G.beginStage(); var SE = G.gladeExit(); ok(G.terrainAt(SE.x - 40, SE.y) === '' && SE.x < G.ARENA.x1 - 90 && !G.obstacles.some(function (o) { return G.dist2(o.x, o.y, SE.x, SE.y) < 80 * 80; }), 'schody do lochu stoją na suchej wyspie, z wolnym dojściem');
   G.spawnQueue = []; G.marks = []; G.enemies = []; G.waveState = 'fight'; pl0.x = SE.x; pl0.y = SE.y; for (i = 0; i < 240 && G.stagePart === 1; i++) { pl0.x = SE.x; pl0.y = SE.y; step({}); } ok(G.stagePart === 2 && G.land.ruins && G.land.dark, 'schody prowadzą do lochu takiego jak sala Bazyliszka'); checkSync();
+  // wersja lokalna: każdą polanę można pominąć bez walki; na stronie wyjście jest zamknięte, dopóki są wrogowie
+  var skipBad = [], skipTo = function (n, k) { G.enterStage(n, k); G.beginStage(); G.waveState = 'fight'; for (var q = 0; q < 120 && G.stagePart === k; q++) { var X = G.gladeExit(); pl0.x = X.x - 30; pl0.y = X.y; pl0.hp = pl0.maxhp; pl0.down = false; pl0.inv = 1; step({}); } return G.stagePart; };
+  for (var sg = 1; sg <= N; sg++) for (var sp = 1; sp <= G.gladesOf(sg); sp++) { G.DEBUG = true; if (skipTo(sg, sp) !== (sp < G.gladesOf(sg) ? sp + 1 : 0) || G.wave !== sg) skipBad.push(sg + '/' + sp); G.DEBUG = false; if (skipTo(sg, sp) !== sp) skipBad.push('strona ' + sg + '/' + sp); }
+  ok(!skipBad.length, 'polany: bez walki przechodzi się tylko w wersji lokalnej ' + skipBad.join(', ')); checkSync();
   // Pajęcza Sieć: klejące miejsca trzymają, unikiem można je przeskoczyć, a na sieci nie ma szczurów
   G.enterStage(77); G.beginStage(); var wq = G.spawnQueue.concat(G.marks.map(function (m) { return m.type; })); ok(G.slows.length >= 6 && G.slows.every(function (z) { return z.kind === 'web'; }) && wq.length && wq.every(function (t) { return /^(pampa|spider|mosquito|dragonfly)$/.test(t); }) && G.gladeLand(77, 1).ratband, 'Pajęcza Sieć: klejące miejsca i same owady (' + wq.join(', ') + ')');
   G.spawnQueue = []; G.marks = []; G.enemies = [G.makeEnemy('spider', 900, 500)]; G.enemies[0].speed = 0; G.enemies[0].mode = 'rest'; G.enemies[0].modeT = 99; G.waveState = 'fight'; wreset(); G.slows = [{ kind: 'web', x: 360, y: 300, r: 34, v: 0.5 }]; pl0.webOn = false;

@@ -4,6 +4,8 @@
  * Ten sam protokół co pokoje w serwer.js:
  *   gra:  wss://…/ws?host&room=ABCD&key=<klucz gospodarza>
  *   pad:  wss://…/ws?pad&room=ABCD&cid=<id urządzenia>
+ *   wspólny świat: wss://…/ws?world&room=SWIAT
+ * W świecie każdy rozgłasza, gdzie jest ({t:'w', p}), albo pisze do jednego ({t:'to', to, m}); numer nadawcy (id) nadaje przekaźnik.
  * Każdy pokój (kod) to osobny Durable Object. Gra (gospodarz) wysyła {t:'info'} i stan gry {t:'st'}
  * (ten idzie tylko do gości, czyli padów z view = true). Pady i goście wysyłają {t:'in'} (s albo ss) i {t:'view'}.
  * Przekaźnik tylko je rozsyła, niczego nie zapisuje.
@@ -13,6 +15,7 @@ import { DurableObject } from 'cloudflare:workers';
 
 var MAX_PADS = 8;
 var MAX_MSG = 512 * 1024;
+var WORLD_MAX = 60, WORLD_MSG = 4096, WORLD_RATE = 25; // drużyny w świecie, znaki w wiadomości, wiadomości na sekundę
 
 export default {
   async fetch(req, env) {
@@ -28,7 +31,7 @@ export default {
 };
 
 export class Room extends DurableObject {
-  constructor(ctx, env) { super(ctx, env); }
+  constructor(ctx, env) { super(ctx, env); this.rate = new WeakMap(); }
 
   open(tag, except) {
     return this.ctx.getWebSockets(tag).filter(function (w) { return w !== except && w.readyState === 1; });
@@ -36,12 +39,26 @@ export class Room extends DurableObject {
   att(ws) { return ws.deserializeAttachment() || {}; }
   host(except) { var h = this.open('host', except); return h[h.length - 1] || null; }
   toHost(obj, except) { var h = this.host(except); if (h) { try { h.send(JSON.stringify(obj)); } catch (e) {} } }
+  toWorld(obj, except) { var s = JSON.stringify(obj); this.open('world', except).forEach(function (w) { try { w.send(s); } catch (e) {} }); }
   viewers(except) { var self = this; return this.open('pad', except).filter(function (w) { return self.att(w).view; }).length; }
 
   async fetch(req) {
     var q = new URL(req.url).searchParams;
     var pair = new WebSocketPair(), client = pair[0], ws = pair[1];
     var i;
+    if (q.has('world')) {
+      if (this.open('world').length >= WORLD_MAX) {
+        this.ctx.acceptWebSocket(ws, ['full']);
+        ws.send(JSON.stringify({ t: 'full' })); ws.close(4004, 'full');
+        return new Response(null, { status: 101, webSocket: client });
+      }
+      var id = crypto.randomUUID().replace(/-/g, '').slice(0, 10);
+      this.ctx.acceptWebSocket(ws, ['world', 'w:' + id]);
+      ws.serializeAttachment({ role: 'world', id: id });
+      ws.send(JSON.stringify({ t: 'hello', world: 1, id: id }));
+      this.toWorld({ t: 'join', id: id }, ws);
+      return new Response(null, { status: 101, webSocket: client });
+    }
     if (q.has('host')) {
       var key = (q.get('key') || '').slice(0, 40);
       var old = this.open('host');
@@ -79,6 +96,16 @@ export class Room extends DurableObject {
   async webSocketMessage(ws, msg) {
     var a = this.att(ws), i;
     if ((typeof msg === 'string' ? msg.length : msg.byteLength) > MAX_MSG) return;
+    if (a.role === 'world') {
+      if (typeof msg !== 'string' || msg.length > WORLD_MSG) return;
+      var r = this.rate.get(ws) || { s: 0, n: 0 }, sec = Math.floor(Date.now() / 1000), g;
+      if (r.s !== sec) { r.s = sec; r.n = 0; } this.rate.set(ws, r); if (++r.n > WORLD_RATE) return;
+      try { g = JSON.parse(msg); } catch (e) { return; }
+      if (!g || typeof g !== 'object') return;
+      if (g.t === 'w') this.toWorld({ t: 'w', id: a.id, p: g.p }, ws);
+      else if (g.t === 'to' && typeof g.to === 'string' && g.to !== a.id && /^[a-z0-9]{1,16}$/.test(g.to)) this.open('w:' + g.to).forEach(function (w) { try { w.send(JSON.stringify({ t: 'msg', id: a.id, m: g.m })); } catch (e) {} });
+      return;
+    }
     if (a.role === 'host') {
       if (ws !== this.host()) return;
       var pads = this.open('pad');
@@ -117,6 +144,7 @@ export class Room extends DurableObject {
   async webSocketClose(ws, code) {
     var a = this.att(ws);
     try { ws.close(1000, 'bye'); } catch (e) {}
+    if (a.role === 'world') { this.toWorld({ t: 'bye', id: a.id }, ws); return; }
     if (a.role === 'pad') {
       if (this.open('pad:' + a.cid, ws).length) return; // ten sam telefon już jest połączony od nowa
       this.toHost({ t: 'bye', id: a.cid }, ws);

@@ -1,7 +1,7 @@
 # Jeleniowo Slash — architektura i historia prac
 
 Notatki dla kogoś (człowieka albo AI), kto będzie dalej rozwijał grę.
-Zasady gry i sterowanie są w `README.md`; tutaj jest opisane, **jak to jest zbudowane i dlaczego**.
+Zasady gry i sterowanie są w `README.md`, a znaczenie nazw (Kraina, Lokacja, Loch, Polana…) w `SLOWNIK.md`; tutaj jest opisane, **jak to jest zbudowane i dlaczego**.
 
 ## Cel i ograniczenia
 
@@ -13,7 +13,7 @@ Zasady gry i sterowanie są w `README.md`; tutaj jest opisane, **jak to jest zbu
   - **Bez bibliotek, bez plików graficznych i dźwiękowych**: wszystko jest rysowane kodem na Canvas 2D,
     a dźwięki i muzyka są generowane przez WebAudio.
   - **Reset karty graficznej**: przeglądarka czyści wtedy wszystkie płótna. `repaintAll` (po zdarzeniu `contextrestored`) maluje od nowa tło i kasuje gotowe obrazki. Nowy obrazek malowany raz dopisz do tej funkcji; pilnuje tego test.
-  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=67`, także dla `logika.js`; ten sam numer przy `config.js` w `index.html` i `pad.html`).
+  - **Cache przeglądarki PS4**: po każdej zmianie podbij `game.js?v=N` w `index.html` (teraz `v=69`, także dla `logika.js`; ten sam numer przy `config.js` w `index.html` i `pad.html`).
 
 ## Pliki
 
@@ -27,6 +27,7 @@ Zasady gry i sterowanie są w `README.md`; tutaj jest opisane, **jak to jest zbu
 | `game.js`                  | przeglądarka (~4700 linii, jedna funkcja IIFE): rysowanie, dźwięk, muzyka, pady/klawiatura/dotyk, sieć, pętla gry |
 | `testy/logika.js`          | `node testy/logika.js`: logika w pustym środowisku Node, bot przechodzi wszystkie krainy z mapy, sprawdza dźwięki i brak odwołań do przeglądarki |
 | `testy/fabula.js`          | `node testy/fabula.js` (kilka sekund): cała opowieść od menu do finału, prawdziwymi przyciskami; walki pomija, każdy cel musi być osiągalny otwartymi drogami |
+| `testy/druzyna.js`         | `node testy/druzyna.js` (kilka sekund): klasy pancerzy, stroje za bossów, towarzysze, sieci pająków, pożary na mapie wioski |
 | `serwer.js`, `uruchom.bat` | wersja na komputer: serwer Node (tylko wbudowane moduły) na porcie 8080, bez cache, wypisuje adresy w sieci domowej, otwiera przeglądarkę; WebSocket `/ws` łączy grę z padami (też pokoje z kodem, jak przekaźnik) |
 | `pad.html`                 | strona pada dla telefonu / drugiego komputera (dotyk, klawiatura, pad; bez obrazu)  |
 | `README.md`                | instrukcja dla graczy: sterowanie, postacie, wrogowie, krainy                      |
@@ -114,6 +115,13 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
      po `id`, król, wóz) przesuwa płynnie między paczkami (`guestTick`); pociski lecą dalej po `vx/vy`.
      Kłopoty (łączenie, brak gospodarza, inna wersja) pokazuje `renderGuest`. Nowa zmienna stanu w logika.js musi trafić
      do `SYNC_VARS` (sprawdza to `testy/logika.js`). Przekaźnik Cloudflare przepuszcza jeszcze klatki obrazu dla starej v0.2.
+   - **Wspólny świat** (`world` w game.js): przy włączonym internecie druga wtyczka `/ws?world&room=SWIAT`. Przekaźnik nadaje `id` i rozsyła
+     `{t:'w', p}` (gdzie jest drużyna: `worldPos`; `k` = c miasto, v wioska, m mapa, f walka), a `{t:'to', to, m}` przekazuje jednemu jako `{t:'msg', id, m}`.
+     Dokładne miejsce idzie tylko wtedy, gdy ktoś jest obok; poza tym przy zmianie i co 10 s. Dane od obcych sprawdza `worldPeer` (inna `syncVersion` = niewidoczny).
+     Zaproszenie `inv` (kod pokoju) → `yes`: `worldJoin` odkłada własną grę (`encodeState` w `net.guest.world.save`) i wchodzi jako zwykły gość, a `joinFrom` (logika.js)
+     stawia go u gospodarza z jego wyposażeniem (`g` w `ss`). `worldLeave` odtwarza grę, dopisuje wspólne wygrane do `done` i wraca do Podgrodzia.
+     `left` / `part` = odłącza się gość / gospodarz. Ta sama rola jest w `serwer.js` i `przekaznik/worker.js`: zmieniaj oba. Stary przekaźnik: `world.old`, działa tylko gra na kod.
+     Próba lokalna: `?relay=ws://localhost:8080` w dwóch przeglądarkach (dwa profile, bo kod gry jest w `localStorage`).
    - Sieć domowa: serwer wstawia do `index.html` `window.JELENIOWO_LAN = 1`, wtedy gra łączy się z `/ws?host` (`net`,
      `netConnect`). Pady (`pad.html`, `/ws?pad&cid=…`, `cid` zapamiętany w telefonie) wysyłają stan przycisków `{t:'in', s}`
      przy każdej zmianie i co 250 ms; serwer przekazuje go do ostatnio otwartego okna gry. `pollNet` robi z tego źródła
@@ -191,7 +199,7 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
     **Jeleniówka** (`RIVER` w `logika.js`, krzywe Béziera od źródła do morza) jest granicą krain: `westBank` mówi, po której stronie leży punkt, a `WEST_BANK` / `EAST_BANK`, które krainy mogą być tylko na jednym brzegu (`regionAt`). `riverX(y)` = górny bieg, `riverY(x)` = dolny. Mosty stawia `paintMap` wszędzie, gdzie droga przecina rzekę.
     **Najazdy** (`raids` = [{ n, t, max, lv }], `updateRaids`): krainy z `settle` (klucz w `SETTLERS`) to wioski. `raidOn(n)` = trwa najazd: `enterStage` ustawia `diff = lv` (poziom graczy czeka w `mapDiff`, `restoreDiff` w `goToMap` i `goHome`), a `stagePart = -1` daje planszę z `NIGHT_LANDS` (kopia krainy z `town`, `dark`, `night`; bandy z `VILLAGES[settle].gangs`). `winRaid` zapisuje następny poziom w `done['raid_' + klucz]`. Kolory: `RAID_COL` w `game.js`, pinezka: `drawRaidPin`.
     Bez najazdu `hamlet.calm` i `visiting()`: brak wrogów, wyjście każdą drogą (`exitAt`, `leaveByRoad`). `first: true` = za pierwszym razem porywacze (`raided(n)`, `updateHamlet`).
-    **Polany** (`glades: [plansza, ile]` w `STAGES`): `stagePart` 1..ile to polany, 0 = sama lokacja. `landNow(n)` oddaje planszę obecnej części; `openGlade` otwiera wyjście (`gladeOut`), `updateGladeExit` przechodzi dalej. Fala na polanie to `GLADE_SHARE` zwykłej. Plansza polany nie może mieć `road`, `chase`, `ship` ani `town`. Gość rozpoznaje tło po `bgKey()` (numer krainy i `stagePart`). Zamiast jednej planszy może być lista (`[[a, b, c], 3]`, `gladeLand`): tak Bazyliszek ma podziemia od drugiej części (`CELLAR_LAND`), a Cmentarzysko nocną hordę przed Liszem.
+    **Polany** (`glades: [plansza, ile]` w `STAGES`): `stagePart` 1..ile to polany, 0 = sama lokacja. `landNow(n)` oddaje planszę obecnej części; `openGlade` otwiera wyjście (`gladeOut`), `updateGladeExit` przechodzi dalej (`nextGlade`). W wersji lokalnej (`DEBUG`) `skipGlade` przepuszcza też bez walki. Fala na polanie to `GLADE_SHARE` zwykłej. Plansza polany nie może mieć `road`, `chase`, `ship` ani `town`. Gość rozpoznaje tło po `bgKey()` (numer krainy i `stagePart`). Zamiast jednej planszy może być lista (`[[a, b, c], 3]`, `gladeLand`): tak Bazyliszek ma podziemia od drugiej części (`CELLAR_LAND`), a Cmentarzysko nocną hordę przed Liszem.
     **Połączone lochy** (`next` w `STAGES`): po ukończeniu 35 (Ruiny Uldahar) od razu zaczyna się 36 (`at: 35`, bez własnego miejsca na mapie). `missionAt(35)` oddaje 36, gdy kryształy są już zebrane, a Golem jeszcze nie; chorągiewka i twarz bossa na mapie są z `lastOf(35)`.
     **Łódki** (`boats`, `PIKE_LAND`): `terrainAt` oddaje `'float'`, ruch jak na lodzie, ale z `BOAT_GRIP`; `heroBoat` rysuje łódkę za i przed bohaterem, `drawReeds` trzciny (`slows` `reeds`), `paintPond` jezioro. Ryby `perch` i `bream` (AI `blue`) rysuje `drawFish`.
     **Cezarea** (54) i jej port (32, `at: 54` = nie ma go osobno na mapie): `missionAt(54)` oddaje port, dopóki `done.port` jest puste albo trwa najazd na Cezareę.
@@ -283,8 +291,8 @@ wpisz w `config.js` jako `wss://….workers.dev`. Test bez Cloudflare: `node ser
 
 ## Jak testowano (poza PS4)
 
-**`node testy/logika.js`** (w repozytorium) — uruchamiaj po każdej zmianie logiki. Szybciej: cztery części naraz, `node testy/logika.js 1` … `4`
-(1 i 2: krainy na zmianę, 3: przygody i miasteczka, 4: pozostałe).
+**`node testy/logika.js`** (w repozytorium) — uruchamiaj po każdej zmianie logiki. Szybciej: osiem części naraz, `node testy/logika.js 1` … `8`
+(1, 2, 5, 6: krainy na zmianę, 3: miasteczka, 7: przygody, 8: wioski, 4: pozostałe).
 
 Starsze skrypty pomocnicze leżały w folderze tymczasowym sesji, poza repozytorium, i mogły już zniknąć. Opis, żeby dało się je odtworzyć:
 
@@ -392,6 +400,8 @@ Starsze skrypty pomocnicze leżały w folderze tymczasowym sesji, poza repozytor
 - **v0.9**: opowieść. Sekcja „Opowieść” w `logika.js`: `CHAPTERS` (co się otwiera, kwestie króla, cele, relacja), `story` = `{ch, g, v, n}` albo `null` (wolna wyprawa), `scene` = trwająca rozmowa (zatrzymuje grę w `updatePlay` i `updateLobby`), `menu` = stan `title`/`pick`; wszystkie trzy są w `SYNC_VARS`.
   Zapis: `jeleniowo_fabula` z własnym `done`, a wolna wyprawa zostaje w `jeleniowo_done`; zapisuje je tylko `saveProgress`. `storyOpen(n)` zamyka krainy także przy `DEBUG`: pytają o nią `mapNeighbor`, `updateMap`, najazdy i rysowanie mapy (`mapFog`, `goalMark`). W opowieści `townMissing` nie działa, a `gateOf` pilnuje tylko bossów.
   Sala Tronowa to miejsce 91 (`tron`, quest `throne`), wchodzi się tam przez `missionAt(20)`. Burmistrzowie: `CITY.mayor` w każdym mieście (wyliczany), tylko w opowieści; w wioskach mówi sołtys. Nowy rozdział = wpis w `CHAPTERS`, potem `node testy/fabula.js`.
+- **Po v0.9**: klasy pancerzy (`FIT_CLASS`, `wears`) i stroje za bossów (`FIT_NEED`, `fitMissing`); towarzysze z karczmy (`recruit`, `p.mate`, `p.cpu`, przy `noMates` czekają w `bench`);
+  pożary na prawdziwej mapie wioski z balią (`FIRE_LANDS`, `buildFire`, przeszkoda `tub`); pająki rzucają sieć (`mode 'web'`, `p.netW`); ruch ust (`mouth`, `mouthNow`, `MOUTH`).
 
 ## Znane problemy i plany
 

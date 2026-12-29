@@ -594,7 +594,7 @@
   ];
   function touchMenu() { return canChangeDiff(); } // przyciski trudności: tylko w menu i na mapie wyprawy
   function touchBtnOn(b) { // na mapie wyprawy zostają X, pauza i trudność
-    if (b.home) return state === 'lobby' && !net.guest;
+    if (b.home) return net.guest ? !!net.guest.world : state === 'lobby';
     if (b.menu) return touchMenu();
     return !(state === 'play' && waveState === 'travel' && (b.k === 'sp' || b.k === 'dash' || b.k === 'shot'));
   }
@@ -757,7 +757,7 @@
   var NET_BTNS = ['atk', 'sp', 'dash', 'shot', 'opt', 'tri', 'l2', 'r2'];
   var ROOM_CHARS = 'ABCDEFGHJKLMNPRSTUWXYZ'; // bez I, O, Q, V — łatwo pomylić
   var SYNC_DT = 1 / 30; // co ile sekund gospodarz wysyła stan gry
-  DEBUG = !/[?&]debug=0/.test(location.search) && (location.protocol === 'file:' || /^(localhost|127\.|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname)); // gra z własnego komputera: wszystkie miasteczka otwarte
+  DEBUG = !/[?&]debug=0/.test(location.search) && (location.protocol === 'file:' || /^(localhost|127\.|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname)); // gra z własnego komputera: wszystkie miasteczka otwarte, a polany można pomijać (skipGlade)
   function lsGet(k) { try { return window.localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function lsSet(k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} }
   function randCode(n, chars) { var s = ''; for (var i = 0; i < n; i++) s += chars.charAt(Math.floor(Math.random() * chars.length)); return s; }
@@ -780,8 +780,7 @@
     var cid = '';
     try { cid = window.sessionStorage.getItem('jeleniowo_cid') || ''; } catch (e) {}
     if (!/^[a-z0-9]{4,16}$/.test(cid)) { cid = randCode(8, 'abcdefghijklmnopqrstuvwxyz0123456789'); try { window.sessionStorage.setItem('jeleniowo_cid', cid); } catch (e2) {} }
-    net.guest = { room: m[1].toUpperCase(), cid: cid, ws: null, ok: false, host: false, hidden: false, err: '', lastSt: 0,
-      lastIn: '', lastInT: 0, t0: 0, gap: SYNC_DT, interp: [], movers: [] };
+    net.guest = makeGuest(m[1].toUpperCase(), cid);
   })();
   net.links.l.on = !!window.JELENIOWO_LAN && !net.guest;
   function inetUrl() { return relayBase() + '/ws?host&room=' + net.room + '&key=' + net.hkey; }
@@ -882,6 +881,7 @@
         P.latch = {};
         if (!DIFF_KEYS) { s.l2 = false; s.r2 = false; }
         s.test = false; s.inet = false;
+        if (L.name === 'i' && q.g && !playerBySrc(s.id)) joinFrom(s.id, q.g); // ze wspólnego świata: wchodzi od razu ze swoim bohaterem
         s.left = s.mx < -0.6; s.right = s.mx > 0.6;
         s.any = s.atk || s.sp || s.dash || s.opt || s.tri || s.shot;
       }
@@ -901,7 +901,8 @@
 
   // Co chwilę: każdemu padowi jego bohater i życie; gościom stan gry
   function netTick(dt) {
-    if (net.guest) { guestTick(dt); return; }
+    worldTick(dt);
+    if (net.guest) { guestTick(dt); if (net.guest.world) worldWatch(net.guest); return; }
     if (net.links.i.errT > 0) { net.links.i.errT -= dt; if (net.links.i.errT <= 0) net.links.i.err = ''; }
     net.infoT -= dt;
     if (net.infoT <= 0) {
@@ -972,6 +973,7 @@
     if (ship) remember(ship.boats, 'b');
     var oldRoll = cart || chase || flight, oldCart = oldRoll ? oldRoll.dist : null;
     decodeState(m.d);
+    if (G.world && !G.world.base) { G.world.base = {}; for (var dk in done) G.world.base[dk] = done[dk]; } // co kolega miał ukończone, zanim zagraliśmy razem
     if (bgKey() !== bgLandNo) { bgLandNo = bgKey(); bgRes = buildLand(landNo); paintLand(bgRes, bg); }
     var gap = G.lastSt ? Math.min(0.2, (t - G.lastSt) / 1000) : SYNC_DT;
     G.gap = G.gap * 0.8 + gap * 0.2;
@@ -1034,10 +1036,12 @@
     if (!G.ws || G.ws.readyState !== 1) return;
     var ss = {}, n = 0;
     eachSource(function (s) {
-      if (String(s.id).indexOf('net') === 0) return;
+      if (String(s.id).indexOf('neti') === 0 || !G.world && String(s.id).indexOf('net') === 0) return;
       var q2 = { mx: r1(s.mx), my: r1(s.my), ax: r1(s.ax), ay: r1(s.ay) };
       for (var j = 0; j < NET_BTNS.length; j++) q2[NET_BTNS[j]] = !!s[NET_BTNS[j]];
-      ss[String(s.id).replace(/[^a-z0-9]/g, '').slice(0, 8)] = q2;
+      var key = srcKey(s.id), mine = G.world && G.world.src[key];
+      if (mine && !mine.in) { if (playerBySrc('neti' + G.cid + '_' + key)) mine.in = true; else q2.g = mine.g; } // bohater z wyposażeniem, dopóki gospodarz go nie wpuści
+      ss[key] = q2;
       n++;
     });
     var js = JSON.stringify(ss), t = now();
@@ -1047,7 +1051,11 @@
     }
   }
   // Id gracza gościa u gospodarza dla jego źródła (np. kb1 → 'neti' + cid + '_kb1')
-  function localSrc(id) { return net.guest ? 'neti' + net.guest.cid + '_' + String(id).replace(/[^a-z0-9]/g, '').slice(0, 8) : id; }
+  function localSrc(id) { return net.guest ? 'neti' + net.guest.cid + '_' + srcKey(id) : id; }
+  function worldWatch(G) { // kolega zamknął grę albo zniknął z sieci: wracamy do swojej
+    var t = now() - Math.max(G.lastSt, G.world.t); if (G.hidden && G.ok) G.world.t = now() - 1000;
+    if (G.full) worldLeave('W tamtej drużynie nie ma już miejsca.'); else if (G.err && t > 1500) worldLeave(G.err); else if (t > 9000) worldLeave('Połączenie z drużyną zniknęło. Wracacie do Podgrodzia.');
+  }
   function guestLine() { // napis u gościa: z kim gra i co się dzieje
     var G = net.guest;
     if (G.err) return [G.err, '#ff9090'];
@@ -1067,6 +1075,200 @@
       window.addEventListener('popstate', function () { try { history.pushState({ game: 1 }, ''); } catch (e) {} });
     }
   } catch (e) {}
+  // ---------------------------------------------------------------------------
+  // Wspólny świat: kto włączył grę przez internet (G), widzi innych na Mapie Wyprawy, a w miastach i spokojnych wioskach także ich bohaterów.
+  // Każdy liczy swoją grę sam i tylko rozgłasza, gdzie jest jego drużyna (pokój 'SWIAT' w przekaźniku, /ws?world).
+  // Zaproszenie: kto pierwszy naciśnie kwadrat przy bohaterze z innej drużyny, ten zaprasza do swojej przygody; gdy ten drugi też naciśnie
+  // kwadrat, staje się gościem jego gry (zwykły tryb gościa: net.guest z polem world). Odłączenie: G dwa razy, powrót do Podgrodzia.
+  // Dane od obcych są sprawdzane (worldPeer), a żadnego własnego tekstu nie da się wysłać.
+  // ---------------------------------------------------------------------------
+  var WORLD_ROOM = 'SWIAT', WORLD_BEAT = 10, WORLD_LOST = 32, WORLD_NEAR = 78, WORLD_INV = 20; // sekundy i odległość
+  var world = { ws: null, ok: false, old: false, me: '', peers: {}, inv: {}, out: null, team: {}, last: '', rough: '', beat: 0, tick: 0, mute: {}, note: null, ask: 0 };
+  function worldOn() { return !!relayBase() && (net.links.i.on || !!(net.guest && net.guest.world)); }
+  function worldNote(t, col) { world.note = { t: t, col: col || '#ffe066', left: 5 }; }
+  function worldSend(o) { if (world.ws && world.ws.readyState === 1) { try { world.ws.send(JSON.stringify(o)); } catch (e) {} } }
+  function worldTo(id, m) { worldSend({ t: 'to', to: id, m: m }); }
+  function worldClose() { var ws = world.ws; world.ws = null; world.ok = false; world.peers = {}; world.inv = {}; world.out = null; if (ws) { try { ws.close(); } catch (e) {} } }
+  function worldConnect() {
+    var ws, W0 = world; if (W0.ws || W0.old || !window.WebSocket) return;
+    try { ws = new WebSocket(relayBase() + '/ws?world&room=' + WORLD_ROOM); } catch (e) { W0.wait = 5; return; }
+    W0.ws = ws;
+    ws.onclose = function () { if (W0.ws !== ws) return; W0.ws = null; W0.ok = false; W0.peers = {}; W0.wait = 4; };
+    ws.onerror = function () {};
+    ws.onmessage = function (ev) {
+      var m; if (typeof ev.data !== 'string' || W0.ws !== ws) return;
+      try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (!m || typeof m !== 'object') return;
+      if (m.t === 'hello') { if (!m.world) { W0.old = true; worldClose(); return; } W0.me = String(m.id); W0.ok = true; W0.beat = 0; W0.last = W0.rough = ''; } // stary przekaźnik nie zna świata: gra na kod działa dalej
+      else if (m.t === 'full') { W0.old = true; worldClose(); }
+      else if (m.t === 'join') W0.beat = 0; // ktoś nowy: niech od razu nas zobaczy
+      else if (m.t === 'bye') { delete W0.peers[m.id]; delete W0.inv[m.id]; if (W0.out && W0.out.id === m.id) W0.out = null; }
+      else if (m.t === 'w') worldPeer(String(m.id), m.p);
+      else if (m.t === 'msg') worldMsg(String(m.id), m.m);
+    };
+  }
+  function worldInt(v, a, b) { return typeof v === 'number' && v % 1 === 0 && v >= a && v <= b; }
+  function worldPeer(id, m) { // wieści od innej drużyny; złe dane i inna wersja gry = jakby jej nie było
+    var o, i, q, g, old = world.peers[id]; if (!old && worldCount() >= 80) return;
+    if (!m || typeof m !== 'object' || m.v !== syncVersion() || !/^[cvmf]$/.test(m.k) || !worldInt(m.n, 0, STAGES.length - 1) || !m.h || !(m.h.length > 0 && m.h.length <= 4)) { delete world.peers[id]; return; }
+    o = { id: id, k: m.k, n: m.n, x: worldInt(m.x, -9999, 9999) ? m.x : 0, y: worldInt(m.y, -9999, 9999) ? m.y : 0, h: [], t: now(), key: m.k + m.n };
+    for (i = 0; i < m.h.length; i++) {
+      q = m.h[i]; g = q && goodGear({ h: q[0], w: q[1], s: q[2], f: q[3], c: q[4] });
+      if (!g || !worldInt(q[5], -999, 9999) || !worldInt(q[6], -999, 9999) || !worldInt(q[7], 0, 15)) continue;
+      var F = standHero(mixHero(g.h, g.w < 0 ? HEROES[g.h].w0 || g.h : g.w, g.s < 0 ? g.h : g.s), { fit: g.f < 0 ? HEROES[g.h].fit : g.f, col: COLORS[g.c], slot: i }), w = old && old.key === o.key && old.h[i];
+      F.tx = q[5]; F.ty = q[6]; F.x = w ? w.x : q[5]; F.y = w ? w.y : q[6]; F.walk = w ? w.walk : 0; F.face = q[7] / 16 * Math.PI * 2; F.go = !!q[8]; F.shop = !!q[9]; F.mate = !!q[10]; o.h.push(F);
+    }
+    if (!o.h.length) { delete world.peers[id]; return; }
+    if (old && old.key === o.key) { o.dx = old.dx; o.dy = old.dy; } else { o.dx = o.x; o.dy = o.y; }
+    world.peers[id] = o;
+  }
+  function worldPlace() { // gdzie jest nasza drużyna: c miasto, v spokojna wioska, m mapa wyprawy, f walka albo misja
+    if (state === 'title' || state === 'pick' || state === 'test' || net.guest) return null;
+    if (land.home && waveState !== 'travel') return { k: 'c', n: landNo || 0 };
+    if (waveState === 'travel') { var P = travelPoint(); return { k: 'm', n: 0, x: Math.round(P.x), y: Math.round(P.y) }; }
+    return { k: visiting() ? 'v' : 'f', n: atOf(wave) };
+  }
+  function worldPos() { // cała wiadomość o naszej drużynie
+    var o = worldPlace(); if (!o) return null; o.v = syncVersion(); o.h = [];
+    players.forEach(function (p) {
+      if (p.auto) return; var g = p.gear, near = o.k === 'c' || o.k === 'v';
+      o.h.push([g.h, g.w, g.s, g.f, g.c, near ? Math.round(p.x) : 0, near ? Math.round(p.y) : 0, near ? (Math.round(p.face / Math.PI * 8) % 16 + 16) % 16 : 4, near && p.moving ? 1 : 0, p.shop ? 1 : 0, p.cpu ? 1 : 0]);
+    });
+    return o.h.length ? o : null;
+  }
+  function worldLocal() { return players.filter(function (p) { return !p.auto && !p.cpu && String(p.src).indexOf('neti') !== 0; }); }
+  function humansNow() { return players.filter(function (p) { return !p.auto && !p.cpu; }).length; }
+  function worldMsg(id, m) {
+    var P = world.peers[id], G = net.guest; if (!m || typeof m !== 'object') return;
+    if (m.k === 'part' && G && G.world && G.world.host === id) { worldLeave('Drużyna się rozdzieliła. Wracacie do Podgrodzia.'); return; }
+    if (m.k === 'left' && typeof m.cid === 'string' && /^[a-z0-9]{4,16}$/.test(m.cid)) { // gość odłączył się sam: jego bohaterowie znikają od razu
+      if (!world.team[id]) return; delete world.team[id]; if (players.length) worldNote('Drużyna się rozdzieliła.');
+      for (var i = players.length - 1; i >= 0; i--) if (String(players[i].src).indexOf('neti' + m.cid + '_') === 0) dropPlayer(players[i]);
+      return;
+    }
+    if (!P || G) return;
+    if (m.k === 'inv' && /^[A-Z]{4}$/.test(m.room)) {
+      world.inv[id] = { room: m.room, free: worldInt(m.free, 0, 3) ? m.free : 0, left: WORLD_INV }; SND.join();
+      if (world.out && world.out.id === id && world.me > id) worldAccept(id); // oboje nacisnęli naraz: gospodarzem jest ten z mniejszym numerem
+    } else if (m.k === 'yes' && world.out && world.out.id === id) { world.team[id] = true; world.out = null; delete world.inv[id]; worldNote('Gracie razem! Rozłączyć się można pod klawiszem G.', '#7dffb0'); SND.join(); }
+    else if (m.k === 'full' && world.out && world.out.id === id) { world.out = null; worldNote('Razem byłoby was więcej niż czworo.', '#ffb0a0'); }
+  }
+  function worldInvite(id) {
+    var free = 4 - humansNow();
+    if (!netOpen(net.links.i)) { worldNote('Łączenie z przekaźnikiem, spróbujcie za chwilę.', '#ffb0a0'); return; }
+    if (free < 1) { worldNote('W drużynie jest już czworo graczy.', '#ffb0a0'); SND.block(); return; }
+    world.out = { id: id, left: WORLD_INV }; worldTo(id, { k: 'inv', room: net.room, free: free }); SND.select();
+  }
+  function worldAccept(id) {
+    var I = world.inv[id]; delete world.inv[id]; if (!I) return;
+    if (worldLocal().length > I.free) { worldTo(id, { k: 'full' }); worldNote('Razem byłoby was więcej niż czworo.', '#ffb0a0'); SND.block(); return; }
+    worldTo(id, { k: 'yes' }); worldJoin(I.room, id);
+  }
+  function srcKey(id) { id = String(id).toLowerCase().replace(/[^a-z0-9]/g, ''); return id.indexOf('netl') === 0 ? 'n' + id.slice(-7) : id.slice(0, 8); } // telefony z domowej sieci grają u gościa dalej
+  function makeGuest(room, cid) { return { room: room, cid: cid, ws: null, ok: false, host: false, hidden: false, err: '', lastSt: 0, lastIn: '', lastInT: 0, t0: 0, gap: SYNC_DT, interp: [], movers: [] }; }
+  function worldJoin(room, id) { // odkładamy swoją grę na bok i wchodzimy do gry tego, kto zaprosił
+    var L = net.links.i, ws = L.ws, G, src = {}, who = worldLocal();
+    for (var t in world.team) worldTo(t, { k: 'part' }); // kto był u nas gościem, wraca do siebie
+    for (var i = players.length - 1; i >= 0; i--) if (String(players[i].src).indexOf('neti') === 0) dropPlayer(players[i]);
+    who.forEach(function (p) { src[srcKey(p.src)] = { g: goodGear(p.gear), src: p.src }; });
+    scene = null; net.panel = false; saveProgress(); goHome();
+    if (L.retry) { clearTimeout(L.retry); L.retry = null; } L.on = false; L.ws = null; L.pads = {}; L.view = 0; if (ws) { try { ws.close(); } catch (e) {} }
+    G = makeGuest(room, randCode(10, 'abcdefghijklmnopqrstuvwxyz0123456789'));
+    G.world = { host: id, src: src, save: JSON.stringify(encodeState()), base: null, t: now() };
+    world.team = {}; world.inv = {}; world.out = null; world.ask = 0; net.guest = G; players = []; folk = []; net.fxq = []; guestConnect();
+  }
+  function worldLeave(why) { // powrót do własnej gry w Podgrodziu; co wygraliśmy razem, zostaje
+    var G = net.guest, ws, won = {}, k, i, p, S, base; if (!G || !G.world) return;
+    S = G.world; base = S.base; worldTo(S.host, { k: 'left', cid: G.cid });
+    if (base) for (k in done) if (typeof done[k] === 'number' && (base[k] === undefined || done[k] > base[k])) won[k] = done[k];
+    for (i = 0; i < players.length; i++) { p = players[i]; for (k in S.src) if (p.src === 'neti' + G.cid + '_' + k && goodGear(p.gear)) S.src[k].g = goodGear(p.gear); }
+    ws = G.ws; G.ws = null; net.guest = null; if (ws) { try { ws.close(); } catch (e) {} }
+    decodeState(JSON.parse(S.save)); particles = []; texts = []; world.ask = 0;
+    won = cleanDone(won); for (k in won) if (done[k] === undefined || done[k] < won[k]) done[k] = won[k];
+    for (k in S.src) { p = playerBySrc(S.src[k].src); if (p) { p.gear = S.src[k].g; applyGear(p); saveGear(p); } }
+    if (story && story.ch >= 0) storySkip(); saveProgress(); goHome();
+    if (relayBase()) { net.links.i.on = true; netConnect(net.links.i); }
+    worldNote(why || 'Jesteście znowu w swoim Podgrodziu.', '#9fe8ff'); SND.select();
+  }
+  function worldPart() { for (var t in world.team) worldTo(t, { k: 'part' }); worldNote('Drużyna się rozdzieliła.'); } // gospodarz odsyła gości do ich gier
+  function worldSame(P, here) { return !!here && P.k === here.k && P.n === here.n; }
+  function worldClosest(p, here) { // najbliższy bohater z innej drużyny, obok którego stoi p
+    var best = null, bd = WORLD_NEAR * WORLD_NEAR, id; if (p.shop || p.down || !here || here.k !== 'c' && here.k !== 'v') return null;
+    for (id in world.peers) if (worldSame(world.peers[id], here)) world.peers[id].h.forEach(function (F) { var d = dist2(p.x, p.y, F.x, F.y); if (!F.shop && !F.mate && d < bd) { bd = d; best = { id: id, F: F }; } });
+    return best;
+  }
+  function worldKeys() { // kwadrat przy obcym bohaterze: zaproszenie albo zgoda, a nie ult
+    var here = worldPlace(), k; world.near = {};
+    for (k in world.mute) { var ms = sources[k]; if (!ms || !ms.sp) delete world.mute[k]; else ms.sp = false; }
+    if (!world.ok || net.guest || scene || net.panel || state !== 'lobby' && state !== 'play') return;
+    worldLocal().forEach(function (p) {
+      var s = sources[p.src], C = worldClosest(p, here); if (!C) return; world.near[p.slot] = C;
+      if (net.guest || !pressed(s, 'sp')) return;
+      s.sp = false; world.mute[p.src] = true;
+      if (world.inv[C.id]) worldAccept(C.id); else if (!world.out || world.out.id !== C.id) worldInvite(C.id);
+    });
+  }
+  function worldTick(dt) {
+    var W0 = world, id, P, i, F, msg, js, rough, close = false, onMap = false, here, a;
+    if (W0.note && (W0.note.left -= dt) <= 0) W0.note = null;
+    if (W0.ask > 0) W0.ask -= dt;
+    if (!worldOn()) { if (W0.ws) worldClose(); W0.old = false; return; }
+    if (!W0.ws) { W0.wait = (W0.wait || 0) - dt; if (W0.wait <= 0) worldConnect(); return; }
+    if (W0.out && (W0.out.left -= dt) <= 0) W0.out = null;
+    for (id in W0.inv) if ((W0.inv[id].left -= dt) <= 0) delete W0.inv[id];
+    here = worldPlace(); a = Math.min(1, dt * 9);
+    for (id in W0.peers) {
+      P = W0.peers[id]; if (now() - P.t > WORLD_LOST * 1000) { delete W0.peers[id]; continue; }
+      if (worldSame(P, here)) close = true; if (P.k === 'm') onMap = true;
+      P.dx += (P.x - P.dx) * a; P.dy += (P.y - P.dy) * a;
+      for (i = 0; i < P.h.length; i++) { F = P.h[i]; if (dist2(F.x, F.y, F.tx, F.ty) > 200 * 200) { F.x = F.tx; F.y = F.ty; } F.x += (F.tx - F.x) * a; F.y += (F.ty - F.y) * a; if (F.go || dist2(F.x, F.y, F.tx, F.ty) > 9) F.walk += dt * 14; }
+    }
+    if (!W0.ok) return;
+    W0.beat -= dt; W0.tick -= dt; if (W0.tick > 0) return;
+    W0.tick = here && here.k === 'm' ? 0.4 : 0.15; msg = worldPos();
+    js = JSON.stringify(msg); rough = msg ? msg.k + msg.n + msg.h.map(function (q) { return q.slice(0, 5).join(); }).join(';') : '';
+    if (W0.beat <= 0 || rough !== W0.rough || js !== W0.last && (msg && msg.k === 'm' ? onMap : close)) { worldSend({ t: 'w', p: msg }); W0.last = js; W0.rough = rough; W0.beat = WORLD_BEAT; } // dokładne miejsce tylko wtedy, gdy ktoś jest obok
+  }
+  function worldCount() { var n = 0, id; for (id in world.peers) n++; return n; }
+  function worldNames(P) { var N = P.h.map(function (F) { return F.hero.short; }); return N.length > 1 ? N.slice(0, -1).join(', ') + ' i ' + N[N.length - 1] : N[0]; }
+  function worldDoing(P) { return P.k === 'm' ? 'na szlaku' : (P.n ? STAGES[P.n].L.name : 'Podgrodzie') + (P.k === 'f' ? (P.n && STAGES[P.n].L.quest === 'throne' ? '' : ', przygoda') : ''); }
+  // --- rysowanie
+  function worldList(list) { // bohaterowie innych drużyn w tym samym mieście albo w tej samej wiosce
+    var here = worldPlace(), id; if (!world.ok || !here || here.k !== 'c' && here.k !== 'v') return;
+    for (id in world.peers) if (worldSame(world.peers[id], here)) (function (P) {
+      P.h.forEach(function (F) { if (!F.shop && seenHere(F.x - 40, F.y - 70, F.x + 40, F.y + 30)) list.push({ y: F.y, o: {}, fn: function () {
+        ellipsePath(F.x, F.y + F.r - 2, F.r + 7, (F.r + 7) * 0.45); ctx.strokeStyle = world.inv[P.id] ? 'rgba(255,224,102,' + (0.6 + 0.4 * Math.sin(time * 7)) + ')' : 'rgba(120,220,255,0.8)'; ctx.lineWidth = 2.5; ctx.setLineDash([6, 4]); ctx.stroke(); ctx.setLineDash([]);
+        drawPlayer(F); text(F.hero.short, F.x, F.y - F.hero.top - 8, 12, '#9fe8ff');
+      } }); });
+    })(world.peers[id]);
+  }
+  function worldTop() { // podpowiedzi nad bohaterami innych drużyn
+    var k, C, I, y; for (k in world.near || {}) { C = world.near[k]; if (!world.peers[C.id]) continue; I = world.inv[C.id]; y = C.F.y - C.F.hero.top - 28;
+      if (I) hint([{ b: 'sq' }, 'dołącz do przygody!'], C.F.x, y, 15, '#ffe066'); else if (world.out && world.out.id === C.id) text('zaproszenie wysłane…', C.F.x, y, 14, '#9fe8ff'); else hint([{ b: 'sq' }, 'zaproś do swojej przygody'], C.F.x, y, 14, '#fff'); }
+  }
+  function worldMap() { // inne drużyny na Mapie Wyprawy: na szlaku albo przy miejscu, w którym teraz są
+    var id, P, S, at = {}, x, y, n; if (!world.ok) return;
+    for (id in world.peers) {
+      P = world.peers[id]; n = P.n || HOME_NO; S = STAGES[n]; if (S.at) S = STAGES[S.at]; if (S.off || S.talk) S = STAGES[HOME_NO];
+      if (P.k === 'm') { x = P.dx; y = P.dy; } else { at[S.key] = (at[S.key] || 0) + 1; x = S.x + 24; y = S.y + 14 - (at[S.key] - 1) * 24; }
+      ctx.save(); ctx.translate(x, y); blot(0, 1, 9 + P.h.length * 6, 5.5, 'rgba(120,220,255,0.35)', '#2a7a9a', 1.4);
+      P.h.forEach(function (F, i) { ctx.save(); ctx.translate((i - (P.h.length - 1) / 2) * 13, -7 + (i % 2) * 3); ctx.scale(0.38, 0.38); drawPlayer(standHero(F.hero, { fit: F.fit, col: F.col, walk: P.k === 'm' && dist2(P.x, P.y, P.dx, P.dy) > 1 ? time * 12 : 0 })); ctx.restore(); });
+      if (P.k === 'f') drawSwords(0, -30); ctx.restore(); text(worldNames(P), x, y + 11, 6.5, '#d8f6ff');
+    }
+  }
+  function worldBoard() { // tabliczka na mapie: kto gdzie jest
+    var id, L = [], i, w = 0, y0 = 92; if (!world.ok) return; for (id in world.peers) L.push(world.peers[id]); if (!L.length) return;
+    L = L.map(function (P) { return worldNames(P) + ': ' + worldDoing(P); }); i = L.length; if (i > 6) { L = L.slice(0, 5); L.push('i jeszcze ' + (i - 5)); }
+    ctx.font = 'bold 12px ' + FONT; L.forEach(function (t) { w = Math.max(w, ctx.measureText(t).width); }); w = Math.min(300, w + 20);
+    ctx.fillStyle = 'rgba(12,26,38,0.82)'; ctx.fillRect(14, y0, w, 22 + L.length * 16); ctx.strokeStyle = '#4ab4d8'; ctx.lineWidth = 1.6; ctx.strokeRect(14, y0, w, 22 + L.length * 16); text('INNE DRUŻYNY', 24, y0 + 11, 10, '#7fd8f4', 'left');
+    L.forEach(function (t, k) { text(t, 24, y0 + 27 + k * 16, Math.min(12, 520 / t.length), '#fff', 'left', false); });
+  }
+  function worldBar() { // krótkie wieści: zaproszenie, rozłączenie
+    var G = net.guest, id, t = world.note; if (G && G.world && world.ask > 0) t = { t: 'Naciśnijcie G (SHARE) jeszcze raz, aby się odłączyć i wrócić do Podgrodzia.', col: '#ffe066' };
+    if (!t) for (id in world.inv) if (world.peers[id]) t = { t: worldNames(world.peers[id]) + ' zaprasza do przygody! Podejdźcie i naciśnijcie kwadrat.', col: '#ffe066' };
+    if (!t) return; ctx.font = 'bold 15px ' + FONT; var w = Math.min(W - 40, ctx.measureText(t.t).width + 36);
+    ctx.fillStyle = 'rgba(12,26,38,0.92)'; ctx.fillRect(W / 2 - w / 2, 112, w, 30); ctx.strokeStyle = '#4ab4d8'; ctx.lineWidth = 2; ctx.strokeRect(W / 2 - w / 2, 112, w, 30); text(t.t, W / 2, 128, Math.min(15, 1500 / t.t.length), t.col);
+  }
   var time = 0;
   var particles = [], texts = []; // efekty: tylko w przeglądarce
   var shake = 0; // wstrząs ekranu: tylko w przeglądarce
@@ -1569,7 +1771,7 @@
     for (k = 0; k < 8; k++) { ctx.beginPath(); ctx.moveTo(x - 40 + k * 10, y1 - 84); ctx.lineTo(x - 30 + k * 10, y1 - 84); ctx.lineTo(x - 36 + k * 12, y1 - 64); ctx.arc(x - 42 + k * 12, y1 - 64, 6, 0, Math.PI, false); ctx.closePath(); ctx.fillStyle = k % 2 ? '#fff6e4' : C[4]; ctx.fill(); ctx.strokeStyle = 'rgba(60,30,10,0.6)'; ctx.lineWidth = 1.2; ctx.stroke(); }
   }
   function drawMarshal(o) { // Marszałek Nosorożec i chorągiew turnieju
-    var n = nearHero(o.x, o.y), f = { id: 7, k: 28, v: 1, x: 0, y: 0, r: 12, face: n ? Math.atan2(n.y - o.y, n.x - o.x) : Math.PI / 2 + Math.sin(time * 0.6) * 0.7, walk: 0, wait: 1, say: n ? 'a' : '', keeper: true, cl: '#a82a34' }, fx = o.x + 42, fy = o.y + 10, w = Math.sin(time * 2.2) * 3, k;
+    var n = nearHero(o.x, o.y), f = { id: 7, k: 28, v: 1, x: 0, y: 0, r: 12, face: n ? Math.atan2(n.y - o.y, n.x - o.x) : Math.PI / 2 + Math.sin(time * 0.6) * 0.7, walk: 0, wait: 1, say: n ? 'a' : '', keeper: true, cl: '#a82a34', talk: o.talk }, fx = o.x + 42, fy = o.y + 10, w = Math.sin(time * 2.2) * 3, k;
     if (Math.sin(f.face) < -0.4) f.face = Math.cos(f.face) < 0 ? Math.PI * 0.95 : 0.15;
     f.robe = function () { shape([-8, -21, 8, -21, 10, -2, -10, -2], '#2f4fa0', '#14244e', 1.6); shape([0, -21, 8, -21, 10, -2, 0, -2], '#d8b03a'); ln2(-10, -3, 10, -3, '#f4e2a0', 2); for (var i = 0, P = []; i < 10; i++) { var a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 2 : 4.6; P.push(Math.cos(a) * r, -11 + Math.sin(a) * r); } shape(P, '#fff6d0', '#6a4a10', 0.8); };
     f.deco = function (x, y) { shape([x - 13, y - 6, x - 8, y - 13, x + 8, y - 13, x + 13, y - 6], '#24305e', '#0e1530', 1.5); ln2(x - 12, y - 7, x + 12, y - 7, '#f0c040', 2.4); ctx.lineCap = 'round'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x + 4, y - 13); ctx.quadraticCurveTo(x + 6, y - 24, x + 14 + w * 0.4, y - 20); ctx.stroke(); ctx.lineCap = 'butt'; };
@@ -1775,8 +1977,43 @@
     if (hamlet.calm || waveState !== 'fight') return;
     guideArrows(lost.length ? lost : enemies.filter(function (e) { return !e.dead; }));
   }
+  function renderFireHud() { // plan wioski w rogu: płonące domy, balia, bohaterowie; strzałka do najbliższego ognia, a z pustym wiadrem do balii
+    var V = townMap(land), mk = 132 / V.w, x0 = W - 142, y0 = 62, hot = village.houses.filter(function (h) { return !h.gone && (h.fire > 0 || h.mice > 0); });
+    planFrame(x0, y0, mk, V.h * mk);
+    village.houses.forEach(function (h) { circle(x0 + h.x * mk, y0 + h.y * mk, h.fire > 0 && !h.gone ? 3.4 + Math.sin(time * 9 + h.x) : 2.4, h.gone ? '#222' : h.fire > 0 ? '#ff5a1a' : h.mice > 0 ? '#ffe066' : '#7de08a', '#2a1408', 0.8); });
+    circle(x0 + village.lake.x * mk, y0 + village.lake.y * mk, 3, '#5ab4f0', '#fff', 1);
+    planHeroes(x0, y0, mk);
+    if (waveState !== 'fight') return;
+    if (views.length < 2 && players.length && players.every(function (p) { return p.down || !p.water && !p.carry; })) hot = [village.lake];
+    guideArrows(hot);
+  }
+  function drawTub(f) { // balia z wodą na środku placu: klepki, żelazne obręcze, dwa ucha i wiadro obok
+    var x = f.x, y = f.y, r = f.r + 5, k, q; shadow(x, y + 16, r + 6);
+    ctx.beginPath(); ctx.moveTo(x - r, y - 8); ctx.lineTo(x - r * 0.86, y + 13); ctx.quadraticCurveTo(x, y + 25, x + r * 0.86, y + 13); ctx.lineTo(x + r, y - 8); ctx.closePath(); ctx.fillStyle = '#a5703a'; ctx.fill(); ctx.strokeStyle = '#3a200c'; ctx.lineWidth = 2.4; ctx.stroke();
+    for (k = -3; k <= 3; k++) ln2(x + k * r * 0.27, y - 2 + (3 - Math.abs(k)) * 1.6, x + k * r * 0.24, y + 14 + (3 - Math.abs(k)) * 1.6, 'rgba(58,32,12,0.55)', 1.2);
+    for (k = 0; k < 2; k++) { ctx.beginPath(); ctx.moveTo(x - r * (0.97 - k * 0.07), y - 1 + k * 9); ctx.quadraticCurveTo(x, y + 13 + k * 9.6, x + r * (0.97 - k * 0.07), y - 1 + k * 9); ctx.strokeStyle = '#3c434a'; ctx.lineWidth = 3.4; ctx.stroke(); ctx.strokeStyle = '#8d98a3'; ctx.lineWidth = 1.6; ctx.stroke(); }
+    for (k = -1; k <= 1; k += 2) { rr2(x + k * (r - 1) - 4, y - 17, 8, 13, '#a5703a', '#3a200c', 1.8); circle(x + k * (r - 1), y - 13, 1.8, '#3a200c'); }
+    blot(x, y - 8, r, r * 0.42, '#c08a4c', '#3a200c', 2.2); blot(x, y - 7, r - 5, r * 0.42 - 3.4, '#3f9ad8', '#1c4a72', 1.4); blot(x - 5, y - 9, r * 0.5, 2.6, 'rgba(210,240,255,0.55)');
+    for (k = 0; k < 2; k++) { q = (time * 0.5 + k * 0.5) % 1; ellipsePath(x + 4, y - 7, (r - 8) * q, (r * 0.42 - 5) * q); ctx.strokeStyle = 'rgba(235,250,255,' + (0.8 - q * 0.8) + ')'; ctx.lineWidth = 1.3; ctx.stroke(); }
+    shape([x + r + 6, y + 5, x + r + 20, y + 5, x + r + 18, y + 19, x + r + 8, y + 19], '#8d98a3', '#3c434a', 1.6); blot(x + r + 13, y + 5, 7, 2.6, '#3f9ad8', '#3c434a', 1.2); // wiadro
+  }
+  function burningCottage(h) { var i, H; if (h.burns && village) for (i = 0; i < village.houses.length; i++) { H = village.houses[i]; if (H.x === h.x && H.y === h.y) return H; } return null; }
+  function cottageFire(h) { // pożar na chatce: sadza, ogień w oknie, płomienie na strzesze, kto czeka w środku i ile dom jeszcze wytrzyma
+    var x0 = h.x - h.w / 2, y1 = h.y + h.h / 2, top = h.y - h.h / 2 - 2, f = (h.burnT || 0) / (h.maxT || 1), hot = h.fireMax ? h.fire / h.fireMax : 0, k, n = Math.ceil(hot * 6);
+    ctx.fillStyle = 'rgba(30,25,20,' + f * 0.5 + ')'; ctx.fillRect(x0, top, h.w, y1 - top);
+    if (hot) circle(h.x + 25, y1 - 22, 9, '#ffb040', '#6b4423', 2.5);
+    if (h.mice > 0) { ctx.save(); ctx.beginPath(); ctx.arc(h.x + 25, y1 - 22, 8, 0, Math.PI * 2); ctx.clip(); if (land.settle === 'sheep') drawSheepFace(h.x + 25, y1 - 21); else drawVillager(h.x + 25, y1 - 12, 0.62, true, 1); ctx.restore(); }
+    for (k = 0; k < n; k++) { var u = (k + 0.5) / n * 2 - 1; flame(h.x + u * h.w * 0.5, top - 4 - (1 - u * u) * 32, 22 + f * 16 + Math.sin(time * 9 + k * 1.7 + h.x) * 6); }
+    if (hot) flame(h.x - 10, y1 - 2, 13 + Math.sin(time * 11 + h.x) * 3);
+    if (h.mice > 0) {
+      ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(h.x - 30, top - 90, 60, 20); text('×' + h.mice, h.x + 12, top - 80, 14, '#fff');
+      if (land.settle === 'sheep') drawSheepFace(h.x - 10, top - 80); else drawVillager(h.x - 12, top - 76, 0.6, false, 1);
+    }
+    if (!hot) return;
+    ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(x0, y1 + 5, h.w, 6); ctx.fillStyle = f > 0.7 ? '#ff3b2a' : '#ff9a2a'; ctx.fillRect(x0 + 1, y1 + 6, (h.w - 2) * (1 - f), 4);
+  }
   function drawCottage(h) { // wiejska chatka: okrągłe drzwi i strzecha, kolory zależą od wioski
-    var C = COTTAGE[land.settle] || COTTAGE.hamsters;
+    var C = COTTAGE[land.settle] || COTTAGE.hamsters, B = burningCottage(h); if (B && B.gone) { drawHouse(B); return; }
     var x = h.x, x0 = x - h.w / 2, y1 = h.y + h.h / 2, top = h.y - h.h / 2 - 2, k;
     shadow(x, y1 + 2, h.w * 0.55);
     ctx.fillStyle = h.v < 0.5 ? C[0] : C[1]; ctx.fillRect(x0, top, h.w, y1 - top); ctx.strokeStyle = '#6b4423'; ctx.lineWidth = 3; ctx.strokeRect(x0, top, h.w, y1 - top);
@@ -1786,6 +2023,7 @@
     ctx.beginPath(); ctx.moveTo(x0 - 12, top + 7); ctx.quadraticCurveTo(x0 + 6, top - 42, x, top - 44); ctx.quadraticCurveTo(x + h.w / 2 - 6, top - 42, x + h.w / 2 + 12, top + 7); ctx.quadraticCurveTo(x, top - 5, x0 - 12, top + 7); ctx.closePath();
     ctx.fillStyle = C[4]; ctx.fill(); ctx.strokeStyle = C[5]; ctx.lineWidth = 2.2; ctx.stroke();
     ctx.globalAlpha = 0.5; ctx.lineWidth = 1.4; for (k = -3; k <= 3; k++) { ctx.beginPath(); ctx.moveTo(x + k * 5, top - 41 + Math.abs(k) * 2); ctx.lineTo(x + k * 15, top - 3 + Math.abs(k) * 2); ctx.stroke(); } ctx.globalAlpha = 1;
+    if (B) cottageFire(B);
   }
   function drawMouse(x, y, s, waving) { // myszka z Białego Drzewa: duże uszy i czerwona chustka
     ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
@@ -1873,19 +2111,20 @@
   function drawVillager(x, y, s, waving, id) { // myszka z Białego Drzewa albo ktoś z wioski, w której jest pożar
     if (!land.bucket) drawMouse(x, y, s, waving); else drawSettler(x, y, s, waving, id);
   }
-  function drawSettler(x, y, s, waving, id) { // mieszkaniec wioski: chomik, królik, żółw...
+  function drawSettler(x, y, s, waving, id, talk) { // mieszkaniec wioski: chomik, królik, żółw...
     ctx.save(); ctx.translate(x, y); ctx.scale(s * 0.8, s * 0.8);
     var ST = SETTLERS[land.settle] || { k: 0 }; id = id || 0;
     if (ST.k === undefined) drawHamster({ x: 0, y: 0, v: id, walk: 0, face: 1, say: '', id: id }, 1.15);
-    else drawFolk({ k: ST.ks ? ST.ks[id % ST.ks.length] : ST.k, v: id * 5 % 6, x: 0, y: 0, r: 12, face: Math.PI / 2, walk: 0, wait: 1, say: waving ? 'a' : '', id: id || 0 });
+    else drawFolk({ k: ST.ks ? ST.ks[id % ST.ks.length] : ST.k, v: id * 5 % 6, x: 0, y: 0, r: 12, face: Math.PI / 2, walk: 0, wait: 1, say: waving ? 'a' : '', id: id || 0, talk: talk });
+    if (talk && ST.k === undefined) mouth(1.5, -21, talk, 2.2);
     ctx.restore();
   }
-  function drawLakeHint() { // strzałka nad jeziorkiem, gdy ktoś ma puste wiadro
+  function drawLakeHint() { // strzałka nad balią, gdy ktoś ma puste wiadro
     var l = village.lake, need = false, i;
     for (i = 0; i < players.length; i++) if (!players[i].down && !players[i].carry && !players[i].water) need = true;
     if (!need || !village.fires || waveState === 'clear') return;
-    ctx.save(); ctx.translate(l.x, l.y - 34 + Math.sin(time * 5) * 5); ctx.rotate(Math.PI / 2); drawArrow(0, 0, 1, '#5ab4f0', '#0f3f6a'); ctx.restore();
-    text('WODA', l.x, l.y - 62 + Math.sin(time * 5) * 5, 14, '#d8f2ff');
+    ctx.save(); ctx.translate(l.x, l.y - 42 + Math.sin(time * 5) * 5); ctx.rotate(Math.PI / 2); drawArrow(0, 0, 1, '#5ab4f0', '#0f3f6a'); ctx.restore();
+    text('WODA', l.x, l.y - 70 + Math.sin(time * 5) * 5, 14, '#d8f2ff');
   }
   function drawVillageGround() { // łąka bezpieczeństwa, drzwi do wejścia i myszki czekające na ziemi
     var v = village, s = v.safe, k;
@@ -1894,7 +2133,7 @@
     for (k = 0; k < 18; k++) { var pa = k / 18 * Math.PI * 2; ctx.fillStyle = '#8b5a2b'; ctx.fillRect(s.x + Math.cos(pa) * s.r - 2, s.y + Math.sin(pa) * s.r - 8, 4, 10); }
     text('BEZPIECZNIE', s.x, s.y - s.r - 10, 13, '#c8ffc8');
     for (k = 0; k < Math.min(v.saved, 15); k++) { // uratowane myszki skaczą z radości
-      var ma = k * 2.4, md = 16 + (k % 3) * 20;
+      var ma = k * 2.4, md = land.bucket ? 62 + (k % 3) * 12 : 16 + (k % 3) * 20; // na placu stoją dookoła balii
       drawVillager(s.x + Math.cos(ma) * md, s.y + Math.sin(ma) * md * 0.7 - Math.abs(Math.sin(time * 6 + k)) * 4, 0.9, k % 2 === 0, k);
     }
     for (k = 0; k < v.houses.length; k++) {
@@ -2452,10 +2691,19 @@
     ctx.restore();
   }
   // Bohater złapany w siatkę gekona
+  function drawWeb(x, y, rad, rot) { // sieć pająka: białe nitki od środka i trzy obwody
+    var i, k, a; ctx.save(); ctx.translate(x, y); ctx.rotate(rot); circle(0, 0, rad, 'rgba(235,242,255,0.22)');
+    [['rgba(40,40,70,0.55)', 2.4], ['#ffffff', 1.2]].forEach(function (q) {
+      ctx.strokeStyle = q[0]; ctx.lineWidth = q[1]; ctx.beginPath();
+      for (i = 0; i < 8; i++) { a = i * Math.PI / 4; ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad); }
+      for (k = 1; k <= 3; k++) for (i = 0; i < 8; i++) { a = i * Math.PI / 4; var R = rad * k * 0.3, b = a + Math.PI / 4; ctx.moveTo(Math.cos(a) * R, Math.sin(a) * R); ctx.quadraticCurveTo(Math.cos(a + 0.39) * R * 0.74, Math.sin(a + 0.39) * R * 0.74, Math.cos(b) * R, Math.sin(b) * R); }
+      ctx.stroke();
+    }); ctx.restore();
+  }
   function drawNetOn(p) {
     var a = Math.min(1, p.netT / 0.4);
     ctx.globalAlpha = a;
-    drawNet(p.x, p.y - 4, p.r + 7, time * 0.5, true);
+    if (p.netW) drawWeb(p.x, p.y - 4, p.r + 9, 0.3); else drawNet(p.x, p.y - 4, p.r + 7, time * 0.5, true);
     ctx.globalAlpha = 1;
   }
 
@@ -4608,7 +4856,8 @@
     }
     if (k === 4 && away) shell();
     // głowa
-    var x = fx * 3, y = -28 - tall + fy * 1.5, ox = fx * 4, oy = fy * 1.5, eye = '#17120f';
+    if (f.fat) ctx.scale(1.08 / f.fat, 1.08); // tęgi karczmarz: szeroki jest brzuch, a nie głowa
+    var x = fx * 3, y = -28 - tall + fy * 1.5 + (f.fat ? 1 : 0), ox = fx * 4, oy = fy * 1.5, eye = '#17120f';
     if (k === 0) { // owca: loczki dookoła ciemnej buzi
       for (sd = -1; sd <= 1; sd += 2) E(x + sd * 11, y + 1, 5, 2.8, '#5a5048', '#2e2822', 1.2);
       for (i = 0; i < 9; i++) E(x + Math.cos(i * 0.7) * 7.5, y - 1 + Math.sin(i * 0.7) * 7, 4.6, 4.6, fur, dk, 1.2);
@@ -4739,6 +4988,7 @@
     else if (th === 'coast') { if (f.v % 2 === 0) { E(x, y - 8, 9.6, 3, '#24405e', '#122234', 1.2); E(x, y - 11, 8.6, 4, '#fbfaf4', '#8a94a0', 1.2); E(x + 2, y - 14.6, 1.9, 1.9, '#d8483a'); if (!away) L([x - 7, y + 8.6, x + 7, y + 8.6], 2.6, '#2f6fa8'); } } // marynarska czapka
     else if (th === 'golc') { if (f.v % 3 === 0 && !f.kid) { E(x, y - 6, 13, 4, '#f0c02e', '#7a5a08', 1.3); ctx.beginPath(); ctx.arc(x, y - 7, 8, Math.PI, 0, false); ctx.closePath(); ctx.fillStyle = '#f8d048'; ctx.fill(); ctx.strokeStyle = '#7a5a08'; ctx.lineWidth = 1.3; ctx.stroke(); } else { ctx.beginPath(); ctx.arc(x, y - 4.4, 9.2, Math.PI, 0, false); ctx.closePath(); ctx.fillStyle = FOLK_CLOTH[(f.v + 3) % 10]; ctx.fill(); ctx.strokeStyle = '#3a2a20'; ctx.lineWidth = 1.2; ctx.stroke(); L([x - 9, y - 5, x + 9, y - 5], 3, '#fbf6ea'); } L([x - 6, y + 12, x + 6, y + 12], 3.8, FOLK_CLOTH[(f.v + 5) % 10]); } // sztormiakowe kapelusze, wełniane czapki i szaliki
     else if (th !== 'fox' && k !== 32 && !f.kid && f.v % 3 === 0 && k !== 1 && k !== 5 && k !== 2) { E(x, y - 8, 11, 3, '#d9b45a', '#8a6a24', 1.3); E(x, y - 11, 6.5, 4.5, '#e8c56a', '#8a6a24', 1.3); } // słomkowy kapelusz
+    if (!away && f.talk > 0.05) mouth(x + ox * 1.2, y + (k === 15 ? 4 : k === 17 ? 3.6 : bird ? 5 : k === 28 ? 8.4 : 6.4), f.talk, k === 15 ? 4 : 2.4);
     if (f.cape && away) f.cape();
     if (f.deco) f.deco(x, y, ox, oy, away);
     if (away) tail();
@@ -5490,6 +5740,7 @@
     for (k = 0; k < 3; k++) { ctx.globalAlpha = 0.45 + 0.55 * Math.max(0, Math.sin(time * 6 - k * 0.9 + 1.8)); ctx.save(); ctx.translate(E.x - 26 - k * 30 + b, E.y); ctx.scale(1.5, 1.5); drawArrow(0, 0, 1, '#ffe066', '#5a3a1e'); ctx.restore(); }
     ctx.globalAlpha = 1;
     text(stagePart < gladesOf(wave) ? (land.stairs ? 'schody do lochu' : isDungeon(gladeLand(wave, stagePart + 1)) ? 'dalej, w głąb' : land.redcastle ? (stagePart === 1 ? 'na plac zamkowy' : 'do donżonu') : land.flight || land.temple ? gladeLand(wave, stagePart + 1).name : 'następna polana') : land.redcastle ? 'do sali tronowej' : STAGES[wave].L.name, W - 20, E.y - 40, 15, '#ffe066', 'right');
+    if (!gladeOut) text('wersja testowa: można iść dalej bez walki', W - 20, E.y - 60, 11, '#8ff0ff', 'right', false);
   }
   function planHeroes(x0, y0, mk) {
     var i;
@@ -6572,11 +6823,11 @@
         ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(a); shape([7, 0, -4, -5.5, -4, 5.5], '#c8401a', '#fff3d6', 1.5); ctx.restore();
       });
     }
-    drawParty(P, mapSea(P.x, P.y)); if (story) goalMark(x0, y0, vw, vh);
+    worldMap(); drawParty(P, mapSea(P.x, P.y)); if (story) goalMark(x0, y0, vw, vh);
     ctx.restore();
     text('WYPRAWA', 20, 28, 26, '#ffe066', 'left');
     text('Ukończone: ' + doneCount() + ' z ' + stageCount(), 20, 54, 14, '#fff', 'left'); xpBar(20, 74); drawBigFlag(here);
-    renderMiniMap(P.x, P.y);
+    worldBoard(); renderMiniMap(P.x, P.y);
     renderStagePanel(here); var RN = raidNews(); goalBar(RN ? 66 : 12, true);
     if (RN) { ctx.fillStyle = 'rgba(120,16,8,0.92)'; ctx.fillRect(W / 2 - 235, 14, 470, 46); ctx.strokeStyle = '#ffb02a'; ctx.lineWidth = 2; ctx.strokeRect(W / 2 - 235, 14, 470, 46); text((RN.kind === 'fire' ? 'POŻAR: ' : 'NAJAZD: ') + STAGES[RN.n].L.name.toUpperCase() + '!', W / 2, 30, 18, '#ffe066'); text((RN.kind === 'fire' ? 'Płoną domy, chwyćcie za wiadra! Poziom: ' : raidBy(RN.n) + ' na ulicach! Poziom: ') + DIFF[RN.lv].name.toLowerCase() + '. Szukajcie pinezki.', W / 2 + 8, 49, 12.5, '#fff', 'center', false); circle(W / 2 - 215, 37, 9, RAID_COL[RN.lv][0], '#fff3d6', 2); }
   }
@@ -7597,7 +7848,21 @@
     function clipBody(fn) { ctx.save(); ctx.beginPath(); ctx.arc(x, y0, R0 - 1, 0, Math.PI * 2); ctx.clip(); fn(); ctx.restore(); }
     function base(col, line) { circle(x, y0, R0, col, line, 2.2); }
     function cross(col) { ln2(x - 7, by - 6, x + 7, by + 8, col, 3); ln2(x + 7, by - 6, x - 7, by + 8, col, 3); } // szelki z tyłu
-    if (fit === 10) { // dworski kaftan: bufiaste rękawy, guziki i koronka
+    if (fit === 37) { // Przeszywanica: gruby pikowany kaftan w romby, skórzany karwasz i pas na strzały
+      base('#e2d3ae', '#6a5430'); clipBody(function () { ctx.strokeStyle = 'rgba(110,84,44,0.75)'; ctx.lineWidth = 1.2; ctx.beginPath(); for (i = -5; i <= 5; i++) { ctx.moveTo(x + i * 6 - 16, by - r); ctx.lineTo(x + i * 6 + 16, by + r + 6); ctx.moveTo(x + i * 6 + 16, by - r); ctx.lineTo(x + i * 6 - 16, by + r + 6); } ctx.stroke(); });
+      ln2(x - r * 0.7, by - 5, x + r * 0.75, by + r * 0.62, '#3a200c', 4.6); ln2(x - r * 0.7, by - 5, x + r * 0.75, by + r * 0.62, '#8a5a30', 3); T.belt(c.main, '#f7c948'); T.pads('#cdb988', '#6a5430', 0.4); T.scarf(c.main, c.dark);
+    } else if (fit === 38) { // Sępi Płaszcz: ciemne lotki w trzech rzędach, biała kryza i czerwony klejnot
+      T.robe('#33302e', '#12100e'); for (k = 2; k >= 0; k--) for (i = -3; i <= 3; i++) { q = x + (i + (k % 2 ? 0.5 : 0)) * r * 0.3; if (Math.abs(q - x) > r * (0.62 + k * 0.17)) continue; shape([q - r * 0.17, by - 3 + k * r * 0.36, q + r * 0.17, by - 3 + k * r * 0.36, q + r * 0.12, by + 4 + k * r * 0.36, q, by + 8 + k * r * 0.36, q - r * 0.12, by + 4 + k * r * 0.36], k === 1 ? '#6a6058' : '#4a433e', '#14110f', 1); }
+      ctx.fillStyle = c.main; ctx.fillRect(x - r * 0.8, by + 3.4, r * 1.6, 2.8); for (i = -4; i <= 4; i++) circle(x + i * r * 0.18, by - 5.4 + Math.abs(i) * 0.5, 3.4, '#f6f2ea', '#a89e90', 1); if (!away) circle(x + fx, by - 1, 2.8, '#e8303a', '#5a0a10', 1);
+    } else if (fit === 39) { // Płaszcz Bazyliszka: ciężkie zielone łuski, kolce na barkach i złote oko, które patrzy
+      base('#2f7a3e', '#0e3016'); clipBody(function () { for (i = -1; i < 6; i++) for (k = -4; k <= 4; k++) { q = x + k * 6 + (i % 2 ? 3 : 0); ctx.beginPath(); ctx.arc(q, by - 5 + i * 4.4, 3.4, 0, Math.PI, false); ctx.fillStyle = (i + k) % 3 ? '#3f9a4e' : '#5cb85a'; ctx.fill(); ctx.strokeStyle = '#0e3016'; ctx.lineWidth = 1; ctx.stroke(); } });
+      T.belt(c.main, '#f7c948'); T.pads('#24602f', '#0e3016', 0.42); for (sd = -1; sd <= 1; sd += 2) shape([x + sd * (r - 6), by - 5, x + sd * (r + 3), by - 13, x + sd * (r + 3), by - 2], '#e8d9a0', '#5a4a20', 1.2); T.scarf('#c8342a', '#5a0e0a');
+      if (!away) { blot(x + fx, by + 1, 4.6, 3.3, '#ffd34d', '#5a3a04', 1.2); blot(x + fx, by + 1, 1, 2.8, '#1a1004'); }
+    } else if (fit === 40) { // Strój Łowcy: zielona skóra, frędzle, naszyjnik z kłów i pas z nabojami na strzały
+      base('#4a6a34', '#1c2c10'); clipBody(function () { ctx.fillStyle = '#6a4524'; ctx.fillRect(x - r, by + r * 0.52, 2 * r, r); for (i = -4; i <= 4; i++) ln2(x + i * r * 0.22, by + r * 0.52, x + i * r * 0.22, by + r + 3, '#2e1a08', 1); });
+      if (!away) { ln2(x + fx, by - 3, x + fx, by + 6, '#1c2c10', 1.2); for (i = -2; i <= 2; i++) shape([x + i * 4 - 1.5, by - 2.4 - Math.abs(i) * 0.8, x + i * 4 + 1.5, by - 2.4 - Math.abs(i) * 0.8, x + i * 4, by + 2.4 - Math.abs(i) * 0.8], '#fff6dc', '#6a5a34', 0.8); } else cross('#6a4524');
+      T.belt('#5a3818', '#f7c948'); T.pads('#7a5230', '#2e1a08', 0.38); for (sd = -1; sd <= 1; sd += 2) for (i = 0; i < 3; i++) ln2(x + sd * (r - 5 + i * 3), by + 2, x + sd * (r - 4 + i * 3.4), by + 7, '#a9713a', 1.6); T.scarf(c.main, c.dark);
+    } else if (fit === 10) { // dworski kaftan: bufiaste rękawy, guziki i koronka
       base(c.main, c.dark); clipBody(function () { for (i = -2; i <= 2; i++) ln2(x + i * r * 0.42, by - r, x + i * r * 0.42, by + r + 4, c.light, 2); }); T.belt('#f7c948', '#fff6c0'); T.pads(c.light, c.dark, 0.44); for (sd = -1; sd <= 1; sd += 2) ln2(x + sd * (r - 2), by - 6, x + sd * (r - 2), by + 4, c.main, 2.4);
       if (!away) for (i = 0; i < 3; i++) circle(x + fx, by - 1 + i * 6, 1.6, '#ffd34d', '#8a6210', 0.7); T.scarf('#ffffff', '#a8a498');
     } else if (fit === 11) { // muszkieter: niebieski płaszczyk ze srebrnym krzyżem
@@ -7758,6 +8023,17 @@
   function sitArms(p, x, by, r) { // siedzi w karczmie: łapki na stole, a gdy mówi, macha
     for (var sd = -1; sd <= 1; sd += 2) { var up = p.talk && sd !== p.seat, hx = x + sd * (r + 1) - p.seat * 3, hy = up ? by - 9 + Math.sin(time * 13) * 3 : by + 4; drawArm({ p: p, x: x, y: by }, hx, hy, sd); drawPaw({ p: p }, hx, hy); }
   }
+  function mouth(x, y, open, w) { blot(x, y, w || 2.2, 0.5 + open * 2.3, '#6a1c28', '#2e0a10', 0.7); if (open > 0.45) blot(x, y + open * 1.3, (w || 2.2) * 0.6, open * 0.9, '#f07a88'); }
+  // Gdzie bohater ma usta, gdy patrzy na wprost: [x, y względem środka tułowia, szerokość]; dziób zamiast ust: 'b'
+  var MOUTH = { cat: [0, 0.6], gerbil: [0, 2], deer: [0, 0.2, 2.8], frog: [0, -5, 4], rabbit: [0, -0.8], squirrel: [0, 1.4], maltese: [0, 1], skunk: [1, 1], hen: [0, -3, 'b'], shepherd: [0, -4.4, 2.8], heron: [0, -13, 'b'],
+    mole: [0, 2], puma: [0, 0.6], ocelot: [0, 0.6], cobra: [0, -1.4], panther: [0, 1.4], bear: [0, -1.2, 3], hamster: [0, 2], dog: [0, 0.8, 2.6] };
+  function heroMouth(p, x, by, fx, fy) { // bohater mówi: w rozmowie (gdy to jego kwestia) albo przy stole w karczmie
+    var open = p.mouth || (p.talk ? 0.35 + 0.65 * Math.abs(Math.sin(time * 11 + p.hero.r)) : !scene || p.auto || p.cpu || p !== players.filter(function (q) { return !q.auto && !q.cpu; })[0] ? 0 : mouthNow('H')), M = MOUTH[p.hero.kind], mx, my;
+    if (!M || open < 0.05 || fy < -0.3) return; mx = x + M[0] + fx * 7; my = by + M[1] - (1 - fy) * 3.4;
+    if (M[2] !== 'b') { mouth(mx, my, open, M[2]); return; }
+    if (p.hero.kind === 'hen') shape([mx - 3.6, my - 1.4, mx + 3.6, my - 1.4, mx, my + 2 + open * 3.4], '#c87a10', '#6a3a06', 1), blot(mx, my - 0.4, 2.2, 0.3 + open * 0.9, '#6a1c28');
+    else if (fy > 0.5) shape([mx, my - 12, mx - 0.4 - open * 1.8, my + 1.6, mx + 0.4 + open * 1.8, my + 1.6], '#5a1c20', '#3a2008', 0.8); // rozchylony długi dziób
+  }
   function drawHeroBody(p) {
     var h = p.hero, x = p.x, y = p.y, c = p.col, r = p.r;
     if (p.frogT > 0 && !p.down) { drawFrogHero(p); return; }
@@ -7785,7 +8061,7 @@
     var cape = function () { if (P.cape && fit === 0) catCape(p, x, by, fx, fy, r); };
     var body = function () { if (fit === own) P.body(); else drawOutfit(p, h, x, by, r, fx, away, fit); };
     var tail = P.tail || function () {};
-    var coal = carriesCoal(p), sh = h.shield && !fireman() && !p.seat && !coal, shFront = sh && Math.sin(p.face - 1.3) >= -0.1;
+    var coal = carriesCoal(p), sh = h.shield && !fireman() && !p.seat && !coal && !p.portrait, shFront = sh && Math.sin(p.face - 1.3) >= -0.1;
     drawCast(p, x, y, by, r, true); drawUltFx(p, x, by, r, true);
     if (away) {
       if (coal) drawCoalCarry(p, x, by, r); else drawWeapon(p, h, x, by, r);
@@ -7794,7 +8070,7 @@
     } else {
       tail(); cape(); drawBackGear(p, h, x, by, r, fx);
       if (sh && !shFront) drawShield(p, x, by, r);
-      body(); if (p.seat) sitArms(p, x, by, r); else if (coal) drawCoalCarry(p, x, by, r); else drawWeapon(p, h, x, by, r); P.head();
+      body(); if (p.seat) sitArms(p, x, by, r); else if (coal) drawCoalCarry(p, x, by, r); else if (!p.portrait) drawWeapon(p, h, x, by, r); P.head(); heroMouth(p, x, by, fx, fy);
     }
     if (p.dashT > 0 && SIZES[h.size].ram && !chase) { // taranuje: łuk uderzenia przed nim
       var ra = Math.atan2(p.dy, p.dx); for (var rk = 0; rk < 3; rk++) { ctx.strokeStyle = 'rgba(255,236,150,' + (0.9 - rk * 0.3) + ')'; ctx.lineWidth = 5 - rk; ctx.beginPath(); ctx.arc(x, by, r + 12 - rk * 6, ra - 0.9, ra + 0.9, false); ctx.stroke(); }
@@ -8074,6 +8350,7 @@
       }
       ctx.lineCap = 'butt';
       var ax = x - c * r * 0.55, ay = by2 - s * r * 0.35 - 2; // odwłok z czerwonym wzorem
+      if (e.mode === 'web') { ay -= 7 * (1 - e.modeT / 0.5); drawWeb(x + c * r * 0.9, by2 + s * r * 0.6 - 6, 3 + 9 * (1 - e.modeT / 0.5), e.t * 4); } // snuje sieć
       circle(ax, ay, r * 0.78, fl ? '#fff' : '#2e2038', '#0e0814', 2);
       ctx.fillStyle = '#d0242a';
       ctx.beginPath(); ctx.moveTo(ax, ay - r * 0.4); ctx.lineTo(ax + r * 0.18, ay); ctx.lineTo(ax, ay + r * 0.4); ctx.lineTo(ax - r * 0.18, ay); ctx.closePath(); ctx.fill();
@@ -8239,57 +8516,53 @@
     [[-24, -26], [22, -20], [-38, -24], [37, -14], [-18, -6], [8, -48]].forEach(function (c, n) { if (q < (n + 1) / 7) return; ctx.strokeStyle = '#2a2620'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + c[0], y + c[1]); ctx.lineTo(x + c[0] + 5, y + c[1] + 6); ctx.lineTo(x + c[0] + 1, y + c[1] + 11); ctx.lineTo(x + c[0] + 7, y + c[1] + 18); ctx.stroke(); });
     if (q > 0.5) { flame(x - 27, y - 36, 16 + q * 8); if (q > 0.75) flame(x + 26, y - 36, 24); }
   }
-  function drawKing(k) {
-    var x = k.x, y = k.y, r = k.r, fl = k.hurtT > 0 && Math.floor(time * 20) % 2 === 0;
+  function drawKing(k) { // Król Raul Ojro: wielki jak Jeleń, z okrągłym brzuchem, białą brodą i białymi lokami
+    var x = k.x, y = k.y, r = k.r, u = r / 19, fl = k.hurtT > 0 && Math.floor(time * 20) % 2 === 0, sd, i, WH = '#fbfbf8', WD = '#b4b0a8', SK = '#f1c9a5', SD = '#8a5a3a';
     if (k.down) { // leży
       shadow(x, y + 4, r * 1.3);
       ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 2);
-      ellipsePath(0, 0, r * 0.8, r * 1.2); ctx.fillStyle = '#b02a2a'; ctx.fill();
-      circle(0, -r * 1.1, r * 0.55, '#f1c9a5', '#8a5a3a', 1.5);
+      blot(0, 0, r * 1.05, r * 1.1, '#b02a2a', '#5e1010', 2); for (i = 0; i < 7; i++) circle(Math.cos(i * 0.9) * r * 0.5, -r * 1.2 + Math.sin(i * 0.9) * r * 0.5, 4.6 * u, WH, WD, 1);
+      circle(0, -r * 1.2, r * 0.5, SK, SD, 1.5); circle(0, -r * 0.8, r * 0.36, WH, WD, 1);
       ctx.restore();
       return;
     }
-    var bob = Math.abs(Math.sin(k.walk)) * 2, by = y - bob;
-    var fx = Math.cos(k.face), fy = Math.sin(k.face), away = fy < -0.3;
-    shadow(x, y + r - 2, r);
-    var robe = fl ? '#fff' : '#b02a2a', robeD = '#5e1010';
-    // stopy
-    for (var sd = -1; sd <= 1; sd += 2) circle(x + sd * r * 0.4 + Math.sin(k.walk + (sd > 0 ? Math.PI : 0)) * 3, y + r * 0.75, r * 0.28, '#3a2a1a');
-    // płaszcz
-    ctx.beginPath(); ctx.moveTo(x - r * 0.95, by + r * 0.8); ctx.quadraticCurveTo(x - r * 0.9, by - r * 0.6, x, by - r * 0.7);
-    ctx.quadraticCurveTo(x + r * 0.9, by - r * 0.6, x + r * 0.95, by + r * 0.8); ctx.closePath();
-    ctx.fillStyle = robe; ctx.fill(); ctx.strokeStyle = robeD; ctx.lineWidth = 2; ctx.stroke();
-    if (!away) { ctx.fillStyle = fl ? '#fff' : '#f2c230'; ctx.fillRect(x - 1.5, by - r * 0.4, 3, r * 1.15); } // złoty pas z przodu
-    // gronostajowy kołnierz
-    ellipsePath(x, by - r * 0.55, r * 0.85, r * 0.32); ctx.fillStyle = '#f7f4ee'; ctx.fill(); ctx.strokeStyle = '#b8b0a0'; ctx.lineWidth = 1; ctx.stroke();
-    for (var d0 = -2; d0 <= 2; d0++) circle(x + d0 * r * 0.32, by - r * 0.52 + (d0 % 2 ? 2 : 0), 1.3, '#222');
-    // ręce: podniesione w panice, gdy potwory blisko
-    var panic = k.panic > 0.3;
-    for (sd = -1; sd <= 1; sd += 2) {
-      var hx2 = x + sd * r * (panic ? 1.0 : 0.9), hy2 = by + (panic ? -r * 1.1 + Math.sin(time * 14 + sd) * 3 : r * 0.1);
-      ctx.strokeStyle = robe; ctx.lineWidth = 6; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(x + sd * r * 0.6, by - r * 0.3); ctx.lineTo(hx2, hy2); ctx.stroke(); ctx.lineCap = 'butt';
-      circle(hx2, hy2, 3.5, '#f1c9a5', '#8a5a3a', 1);
+    var by = y - Math.abs(Math.sin(k.walk)) * 2, fx = Math.cos(k.face), fy = Math.sin(k.face), away = fy < -0.3, panic = k.panic > 0.3;
+    var robe = fl ? '#fff' : '#b02a2a', robeD = '#5e1010', gold = fl ? '#fff' : '#f2c230', hx, hy, ox = fx * 3.4;
+    shadow(x, y + r - 2, r * 1.1);
+    ctx.save(); ctx.translate(x, by); ctx.scale(u, u); hx = fx * 2.5; hy = -22 + fy;
+    for (sd = -1; sd <= 1; sd += 2) blot(sd * 7 + Math.sin(k.walk + (sd > 0 ? Math.PI : 0)) * 3, 17, 6, 4, '#3a2412', '#1c0e06', 1.4);
+    // płaszcz z gronostajowym brzegiem
+    ctx.beginPath(); ctx.moveTo(-9, -13); ctx.quadraticCurveTo(-24, -4, -22, 15); ctx.quadraticCurveTo(0, 21, 22, 15); ctx.quadraticCurveTo(24, -4, 9, -13); ctx.closePath(); ctx.fillStyle = fl ? '#fff' : '#8a1c22'; ctx.fill(); ctx.strokeStyle = robeD; ctx.lineWidth = 2; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-22, 14); ctx.quadraticCurveTo(0, 20, 22, 14); ctx.strokeStyle = '#b8b0a0'; ctx.lineWidth = 6; ctx.stroke(); ctx.strokeStyle = '#f7f4ee'; ctx.lineWidth = 4; ctx.stroke(); for (i = -3; i <= 3; i++) circle(i * 6, 17 - Math.abs(i) * 0.7, 1, '#222');
+    if (!away) { // okrągły brzuch w kaftanie, złoty pas i guziki
+      circle(ox * 0.5, 2, 15.5, robe, robeD, 2); blot(ox * 0.5 - 5, -4, 5, 4, 'rgba(255,255,255,0.14)');
+      ctx.beginPath(); ctx.moveTo(ox * 0.5 - 15, 5); ctx.quadraticCurveTo(ox * 0.5, 13, ox * 0.5 + 15, 5); ctx.strokeStyle = '#6a4a08'; ctx.lineWidth = 6; ctx.stroke(); ctx.strokeStyle = gold; ctx.lineWidth = 4; ctx.stroke(); rr2(ox * 0.7 - 4, 5.5, 8, 7, '#ffe88a', '#6a4a08', 1.4);
+      circle(ox * 0.6, 1, 1.4, gold, '#6a4a08', 0.7);
     }
-    // głowa
-    var hx = x + fx * 2, hy = by - r * 1.15;
-    circle(hx, hy, r * 0.62, fl ? '#fff' : '#f1c9a5', '#8a5a3a', 1.5);
-    if (away) { ctx.beginPath(); ctx.arc(hx, hy, r * 0.62, 0, Math.PI * 2); ctx.fillStyle = '#d8d8d8'; ctx.fill(); } // siwe włosy z tyłu
+    blot(0, -11.5, 15, 5.4, '#f7f4ee', '#b8b0a0', 1.2); for (i = -2; i <= 2; i++) circle(i * 5.8, -10.4 + (i % 2 ? -1.6 : 0.6), 1.1, '#222'); // kołnierz
+    for (sd = -1; sd <= 1; sd += 2) { // ręce: na brzuchu, a w panice w górze
+      var ex = sd * (panic ? 21 : 19), ey = panic ? -4 : 1, wx = sd * (panic ? 20 : 13) + ox * 0.4, wy = panic ? -25 + Math.sin(time * 14 + sd) * 3 : 3 + (k.talk ? Math.sin(time * 5 + sd) * 2 - 1 : 0);
+      [[robeD, 8.5], [robe, 6]].forEach(function (q) { ctx.strokeStyle = q[0]; ctx.lineWidth = q[1]; ctx.lineCap = ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(sd * 13, -8); ctx.lineTo(ex, ey); ctx.lineTo(wx, wy); ctx.stroke(); ctx.lineCap = 'butt'; ctx.lineJoin = 'miter'; });
+      circle(wx, wy, 3.6, SK, SD, 1.1);
+    }
+    // loki po bokach i z tyłu, głowa, broda z loczków, wąsy
+    for (sd = -1; sd <= 1; sd += 2) for (i = 0; i < 4; i++) curl(hx + sd * (9.4 + Math.sin(i * 1.3) * 1.8), hy - 4 + i * 4.4, 4.3 - i * 0.25, sd);
+    if (away) { circle(hx, hy, 11, WH, WD, 1.4); for (i = 0; i < 7; i++) curl(hx - 7.5 + (i % 4) * 5 + (i > 3 ? 2.5 : 0), hy - 1 + (i > 3 ? 7 : 1), 3.8, i % 2 ? 1 : -1); }
     else {
-      ctx.beginPath(); ctx.moveTo(hx - r * 0.5, hy + 1); ctx.quadraticCurveTo(hx, hy + r * 1.25, hx + r * 0.5, hy + 1); // biała broda
-      ctx.quadraticCurveTo(hx, hy + r * 0.45, hx - r * 0.5, hy + 1); ctx.fillStyle = '#f2f2f2'; ctx.fill(); ctx.strokeStyle = '#b0b0b0'; ctx.lineWidth = 1; ctx.stroke();
-      var ox = fx * r * 0.18;
-      circle(hx + ox - 3.2, hy - 2, 1.6, '#222'); circle(hx + ox + 3.2, hy - 2, 1.6, '#222');
-      if (panic) { ctx.beginPath(); ctx.arc(hx + ox, hy + 4, 2.2, 0, Math.PI * 2); ctx.fillStyle = '#5a2020'; ctx.fill(); } // krzyczy „ratunku!”
-      circle(hx + ox, hy + 1, 1.8, '#e0a080');
+      circle(hx, hy, 10.4, fl ? '#fff' : SK, SD, 1.5); blot(hx + ox - 6, hy + 2, 2.4, 1.8, 'rgba(235,110,100,0.45)'); blot(hx + ox + 6, hy + 2, 2.4, 1.8, 'rgba(235,110,100,0.45)');
+      var bx = hx + ox * 0.8, open = panic ? 1 : k.talk || 0;
+      ctx.beginPath(); ctx.moveTo(bx - 10, hy + 2); ctx.quadraticCurveTo(bx - 12, hy + 13, bx - 4.5, hy + 17.5); ctx.quadraticCurveTo(bx, hy + 22, bx + 4.5, hy + 17.5); ctx.quadraticCurveTo(bx + 12, hy + 13, bx + 10, hy + 2); ctx.quadraticCurveTo(bx + 6, hy + 5, bx, hy + 4.5); ctx.quadraticCurveTo(bx - 6, hy + 5, bx - 10, hy + 2); ctx.closePath(); ctx.fillStyle = WH; ctx.fill(); ctx.strokeStyle = WD; ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.lineWidth = 1; ctx.beginPath(); [[-5.5, 10, -1], [0, 12.6, 1], [5.5, 10, 1], [-2.6, 16, -1], [2.8, 16, 1]].forEach(function (q) { ctx.moveTo(bx + q[0] + q[2] * 2, hy + q[1] - 2); ctx.arc(bx + q[0], hy + q[1], 2.2, q[2] > 0 ? -0.8 : Math.PI + 0.8, q[2] > 0 ? 2.6 : 0.5, q[2] < 0); }); ctx.stroke(); // loczki brody
+      blot(bx, hy + 7.4, 2.8, 1 + open * 2.2, '#7a2430', '#4a1018', 0.8);
+      for (sd = -1; sd <= 1; sd += 2) { shape([bx, hy + 3.4, bx + sd * 5, hy + 3.2, bx + sd * 9.4, hy + 5.4, bx + sd * 5, hy + 7.2, bx, hy + 6], WH, WD, 0.9); circle(hx + ox + sd * 3.9, hy - 1.6, 1.8, '#2a1a10'); circle(hx + ox + sd * 3.9 - 0.6, hy - 2.3, 0.6, '#fff'); ln2(hx + ox + sd * 1.8, hy - 5, hx + ox + sd * 6.6, hy - 5.4 + (panic ? 1.6 : 0), WH, 2.4); }
+      circle(hx + ox, hy + 1.6, 2.5, '#eba78a', '#a86a50', 0.8);
     }
-    // korona
-    var cy = hy - r * 0.5, cw = r * 0.62;
-    ctx.beginPath(); ctx.moveTo(hx - cw, cy + 4);
-    ctx.lineTo(hx - cw, cy - 5); ctx.lineTo(hx - cw * 0.5, cy); ctx.lineTo(hx, cy - 8); ctx.lineTo(hx + cw * 0.5, cy); ctx.lineTo(hx + cw, cy - 5); ctx.lineTo(hx + cw, cy + 4);
-    ctx.closePath(); ctx.fillStyle = '#f7c948'; ctx.fill(); ctx.strokeStyle = '#8a6a10'; ctx.lineWidth = 1.5; ctx.stroke();
-    circle(hx, cy, 2, '#d0242a'); circle(hx - cw * 0.6, cy + 1, 1.5, '#2f8fe0'); circle(hx + cw * 0.6, cy + 1, 1.5, '#2f8fe0');
-    text('KRÓL', x, hy - r - 14, 12, '#ffd34d');
+    for (i = -2; i <= 2; i++) curl(hx + i * 4.4, hy - 8 + Math.abs(i) * 1.1, 3.2, i < 0 ? -1 : 1);
+    shape([hx - 9, hy - 8, hx - 11, hy - 18, hx - 5, hy - 13, hx, hy - 21, hx + 5, hy - 13, hx + 11, hy - 18, hx + 9, hy - 8], '#f7c948', '#8a6a10', 1.6); ln2(hx - 9, hy - 9.4, hx + 9, hy - 9.4, '#ffe88a', 2);
+    circle(hx, hy - 12, 2, '#d0242a', '#6a0e10', 0.7); circle(hx - 6, hy - 11.4, 1.5, '#2f8fe0'); circle(hx + 6, hy - 11.4, 1.5, '#2f8fe0'); circle(hx, hy - 21, 1.8, '#ffe88a', '#8a6a10', 0.8); for (sd = -1; sd <= 1; sd += 2) circle(hx + sd * 11, hy - 18, 1.6, '#ffe88a', '#8a6a10', 0.8);
+    ctx.restore();
+    if (!k.noLabel) text('KRÓL', x, by - 49 * u, 12, '#ffd34d');
+    function curl(cx, cy, cr, s) { circle(cx, cy, cr, WH, WD, 1.1); ctx.strokeStyle = WD; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.arc(cx + s * 0.4, cy + 0.3, cr * 0.45, s > 0 ? 0 : Math.PI, s > 0 ? 4.2 : Math.PI + 4.2, false); ctx.stroke(); }
   }
   function drawStone(p) { // zamieniony w kamień przez bazyliszka
     var a = Math.min(1, p.stoneT / 0.4);
@@ -8508,7 +8781,7 @@
     });
   }
   function drawStairGrate() { // krata nad schodami: otwiera się, gdy polana jest czysta
-    var E = gladeExit(), k; if (gladeOut) { glow(E.x + 20, E.y, 60, '120,255,120', 0.2 + 0.1 * Math.sin(time * 4)); return; }
+    var E = gladeExit(), k; if (gladeOut || DEBUG) { glow(E.x + 20, E.y, 60, '120,255,120', 0.2 + 0.1 * Math.sin(time * 4)); return; }
     for (k = 0; k < 7; k++) { ln2(E.x - 48 + k * 17, E.y - 31, E.x - 48 + k * 17, E.y + 31, '#15120e', 6); ln2(E.x - 48 + k * 17, E.y - 31, E.x - 48 + k * 17, E.y + 31, '#6a645a', 3); } for (k = -1; k <= 1; k++) { ln2(E.x - 54, E.y + k * 18, E.x + 60, E.y + k * 18, '#15120e', 6); ln2(E.x - 54, E.y + k * 18, E.x + 60, E.y + k * 18, '#7a7468', 3); }
   }
   function paintDungeonDoors(b, X0, X1, Y0, Y1) { // przejścia w murach: schody, którymi się przyszło, i brama dalej w głąb
@@ -10411,7 +10684,7 @@
   function drawProjectile(pr) {
     if (pr.kind === 'net') { // siatka gekona: rozkłada się w locie
       ellipsePath(pr.x, pr.y + 12, 8, 3); ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fill();
-      drawNet(pr.x, pr.y, 6 + Math.min(5, (5 - pr.life) * 12), pr.life * 6, true);
+      if (pr.web) drawWeb(pr.x, pr.y, 7 + Math.min(6, (5 - pr.life) * 12), pr.life * 5); else drawNet(pr.x, pr.y, 6 + Math.min(5, (5 - pr.life) * 12), pr.life * 6, true);
       return;
     }
     if (pr.kind === 'bone') { // kość Kościanego Smoka
@@ -10720,7 +10993,7 @@
   }
 
   // --- Złoty Zamek: bal u Księżniczki Wioletki
-  function drawViola(x, y, scared, crown) { // siedmioletnia córka króla: fioletowa sukienka z kokardą, dwa warkocze
+  function drawViola(x, y, scared, crown, talk, noLabel) { // siedmioletnia córka króla: fioletowa sukienka z kokardą, dwa warkocze
     var sw = Math.sin(time * 2) * 1.5, sd, k, up = scared ? -13 + Math.sin(time * 14) * 2 : 3, sk = '#f3cda8', hr = '#7a4522', hd = '#3e200c', hy = y - 23;
     shadow(x, y + 13, 13); for (sd = -1; sd <= 1; sd += 2) blot(x + sd * 4.5, y + 12, 4, 2.8, '#c83a7a', '#5a1232', 1.2);
     for (sd = -1; sd <= 1; sd += 2) { for (k = 0; k < 4; k++) circle(x + sd * (11 + k * 0.6), hy + 3 + k * 5 + sw * 0.2 * k, 3.5 - k * 0.3, hr, hd, 1); shape([x + sd * 13 - 5, hy + 20, x + sd * 13 + 5, hy + 25, x + sd * 13 + 5, hy + 20, x + sd * 13 - 5, hy + 25], '#ffd34d', '#7a5a08', 0.9); }
@@ -10728,9 +11001,9 @@
     for (sd = -1; sd <= 1; sd += 2) { ctx.lineCap = 'round'; ln2(x + sd * 5.5, y - 10, x + sd * 12, y - 6 + up, '#48207a', 6); ln2(x + sd * 5.5, y - 10, x + sd * 12, y - 6 + up, '#b07ae8', 4); ctx.lineCap = 'butt'; circle(x + sd * 12.5, y - 5 + up, 2.7, sk, '#9a6238', 1); circle(x + sd * 6.5, y - 11, 3.8, '#b07ae8', '#48207a', 1.2); }
     circle(x, hy, 10.5, hr, hd, 1.5); circle(x, hy + 1.5, 8.6, sk, '#9a6238', 1); ctx.beginPath(); ctx.arc(x, hy - 0.5, 9.6, Math.PI * 1.03, -0.1, false); ctx.quadraticCurveTo(x + 2, hy - 6, x - 9.4, hy - 1); ctx.closePath(); ctx.fillStyle = hr; ctx.fill();
     for (sd = -1; sd <= 1; sd += 2) { circle(x + sd * 3.4, hy + 1.5, 1.9, '#fff'); circle(x + sd * 3.4, hy + 1.7, 1.25, '#4a2a7a'); circle(x + sd * 3.1, hy + 1.1, 0.5, '#fff'); circle(x + sd * 5.6, hy + 4.4, 1.5, 'rgba(255,120,130,0.55)'); }
-    if (scared) blot(x, hy + 6, 1.8, 2.2, '#8a2a3a'); else { ctx.strokeStyle = '#8a3a3a'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, hy + 4.2, 2.4, 0.2, Math.PI - 0.2); ctx.stroke(); }
+    if (scared || talk > 0.2) blot(x, hy + 5.8, 1.9, scared ? 2.2 : talk * 2.2, '#8a2a3a'); else { ctx.strokeStyle = '#8a3a3a'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, hy + 4.2, 2.4, 0.2, Math.PI - 0.2); ctx.stroke(); }
     if (crown) shape([x - 7, hy - 7, x - 8, hy - 15, x - 3.5, hy - 11, x, hy - 17, x + 3.5, hy - 11, x + 8, hy - 15, x + 7, hy - 7], '#ffd34d', '#8a6210', 1.3); else shape([x - 8, hy - 13, x, hy - 9, x + 8, hy - 13, x + 8, hy - 6.5, x, hy - 9, x - 8, hy - 6.5], '#ff8ac0', '#8a2a5a', 1.2);
-    text('KSIĘŻNICZKA WIOLETKA', x, hy - 22, 11, '#ffd34d');
+    if (!noLabel) text('KSIĘŻNICZKA WIOLETKA', x, hy - 22, 11, '#ffd34d');
   }
   var CAPE_COL = [['#d0342c', '#6e120e'], ['#2f6fd8', '#12305e'], ['#35a04a', '#114a1e']], roofCv = null;
   function paintBallroom(b, sr) {
@@ -10932,7 +11205,7 @@
         ctx.beginPath(); ctx.moveTo(wx - 24, 140); ctx.lineTo(wx - 24, 92); ctx.arc(wx, 92, 24, Math.PI, 0); ctx.lineTo(wx + 24, 140); ctx.closePath(); ctx.strokeStyle = '#e8c56a'; ctx.lineWidth = 4; ctx.stroke();
         shape([wx - 24, 153, wx + 24, 153, wx + (n < 2 ? 74 : 14), 300, wx + (n < 2 ? -14 : -74), 300], 'rgba(255,240,190,0.13)'); // plama światła
       });
-      [185, 775].forEach(function (fx) { shape([fx - 22, 62, fx + 22, 62, fx + 22, 128, fx, 142, fx - 22, 128], '#a8232f', '#e8c56a', 3); shape([fx - 11, 108, fx - 11, 88, fx - 5, 97, fx, 84, fx + 5, 97, fx + 11, 88, fx + 11, 108], '#f2c230', '#6a4a08', 1.4); }); // chorągwie z koroną
+      [185, 775].forEach(function (fx) { ln2(fx - 38, 72, fx + 38, 72, '#6a4a08', 5); ln2(fx - 38, 72, fx + 38, 72, '#e8c56a', 3); circle(fx - 39, 72, 3.4, '#ffe88a', '#6a4a08', 1); circle(fx + 39, 72, 3.4, '#ffe88a', '#6a4a08', 1); ctx.drawImage(flagSprite('deer'), fx - 34, 74, 68, 46); }); // flagi Jeleniowa na ścianie
       rr2(424, 150, 112, 376, '#a8232f', '#5a1018', 2); rr2(431, 150, 5, 376, '#e8c56a'); rr2(524, 150, 5, 376, '#e8c56a'); for (y = 270; y < 500; y += 46) shape([480, y - 11, 490, y, 480, y + 11, 470, y], 'rgba(255,215,120,0.4)');
       for (i = 0; i < 3; i++) { ellipsePath(480, 214 - i * 9, 150 - i * 20, 44 - i * 6); ctx.fillStyle = ['#8c7f9a', '#a294b0', '#8a2430'][i]; ctx.fill(); ctx.strokeStyle = '#3a3048'; ctx.lineWidth = 2.5; ctx.stroke(); } // podest
       [70, 890].forEach(function (cx) { for (y = 0; y < 3; y++) { var cy = 235 + y * 105; blot(cx, cy + 6, 25, 10, '#7a6c88', '#3a3048', 2); rr2(cx - 15, cy - 96, 30, 100, '#e6dcef', '#6a5c7a', 2.4); for (k = -1; k <= 1; k++) ln2(cx + k * 8, cy - 90, cx + k * 8, cy, 'rgba(90,70,110,0.3)', 1.6); rr2(cx - 21, cy - 106, 42, 12, '#f2c230', '#6a4a08', 2); } });
@@ -10951,11 +11224,16 @@
     drawFolk({ id: 3, k: 7, v: 1, x: 0, y: 0, r: 12, face: Math.PI / 2, walk: 0, wait: 1, say: '', keeper: true, cl: '#a8232f', deco: function (hx, hy) { shape([hx - 11, hy - 5, hx - 9, hy - 14, hx, hy - 18, hx + 9, hy - 14, hx + 11, hy - 5], '#c8d0d6', '#4a545c', 1.5); circle(hx, hy - 19, 3, '#d8283a', '#5a0e14', 1); } }); ctx.restore();
   }
   function throneSpeaks(w) { return !!scene && scene.L[scene.i][0] === w; }
+  function mouthNow(w) { // jak szeroko otwarte są teraz usta tego, kto mówi (0-1): ruszają się, póki tekst się pisze
+    var n; if (!throneSpeaks(w)) return 0; n = scene.t * SCENE_CPS; if (n >= scene.L[scene.i][1].length) return 0;
+    return / /.test(scene.L[scene.i][1].charAt(Math.floor(n))) ? 0.15 : 0.35 + 0.65 * Math.abs(Math.sin(time * 13) * Math.cos(time * 4.3));
+  }
   function throneList(q, add) {
     var T = THRONE_FOLK; add(T.king[1] - 1, function () { drawRoyalThrone(T.king[0], T.king[1]); });
-    add(T.king[1], function () { var n = nearHero(T.king[0], T.king[1] + 60); drawKing({ x: T.king[0], y: T.king[1] - 9, r: 18, walk: 0, face: n ? Math.atan2(Math.max(20, n.y - T.king[1]), n.x - T.king[0]) : Math.PI / 2, hurtT: 0, panic: 0, down: false, hp: KING_HP }); });
-    add(T.marshal[1], function () { drawMarshal({ x: T.marshal[0], y: T.marshal[1] }); });
-    add(T.viola[1], function () { drawViola(T.viola[0], T.viola[1], false, true); });
+    [-1, 1].forEach(function (sd) { add(T.king[1] - 6, function () { var fx = T.king[0] + sd * 66; blot(fx, T.king[1] - 4, 9, 4, '#8a6a10', '#3a2a08', 1.4); flagPole(fx, T.king[1] - 4, 84, 3.4); if (sd > 0) wavingFlag('deer', fx, T.king[1] - 84, 48, 32, 9); else { ctx.save(); ctx.translate(fx, 0); ctx.scale(-1, 1); wavingFlag('deer', 0, T.king[1] - 84, 48, 32, 9); ctx.restore(); } }); }); // flagi Jeleniowa po obu stronach tronu
+    add(T.king[1], function () { var n = nearHero(T.king[0], T.king[1] + 60); drawKing({ x: T.king[0], y: T.king[1] - 9, r: 21, talk: mouthNow('K'), walk: 0, face: n ? Math.atan2(Math.max(20, n.y - T.king[1]), n.x - T.king[0]) : Math.PI / 2, hurtT: 0, panic: 0, down: false, hp: KING_HP }); });
+    add(T.marshal[1], function () { drawMarshal({ x: T.marshal[0], y: T.marshal[1], talk: mouthNow('M') }); });
+    add(T.viola[1], function () { drawViola(T.viola[0], T.viola[1], false, true, mouthNow('W')); });
     [[395, 330, -1], [565, 330, 1], [395, 440, -1], [565, 440, 1]].forEach(function (g) { add(g[1], function () { drawGuard(g[0] + g[2] * 45, g[1], g[2]); }); });
   }
   function throneTop() {
@@ -10969,15 +11247,22 @@
     for (i = 0; i < T.length; i++) { if (cur && ctx.measureText(cur + ' ' + T[i]).width > w) { L.push(cur); cur = T[i]; } else cur += (cur ? ' ' : '') + T[i]; }
     return L.concat(cur ? [cur] : []);
   }
-  function fakeHero(h, slot, col, fit) { return { x: 0, y: 0, r: h.size || 15, hero: h, fit: fit === undefined ? -1 : fit, col: col || COLORS[slot], slot: slot, inv: 0, down: false, spT: 0, spCd: 0, face: Math.PI / 2, walk: 0, atkT: 0, swingSide: 1, noLabel: true }; }
+  function fakeHero(h, slot, col, fit) { return { x: 0, y: 0, r: h.r, hero: h, fit: fit === undefined ? -1 : fit, col: col || COLORS[slot], slot: slot, inv: 0, down: false, spT: 0, spCd: 0, face: Math.PI / 2, walk: 0, atkT: 0, swingSide: 1, noLabel: true }; }
   function drawFace(w) { // kto mówi; środek postaci w (0, 0)
     var p = players.filter(function (q) { return !q.auto && !q.cpu; })[0] || players[0], k;
-    if (w === 'K') { ctx.scale(2.1, 2.1); drawKing({ x: 0, y: 6, r: 16, walk: 0, face: Math.PI / 2, hurtT: 0, panic: 0, down: false, hp: KING_HP }); }
-    else if (w === 'M') { ctx.scale(1.7, 1.7); drawFolk({ id: 7, k: 28, v: 1, x: 0, y: 14, r: 12, face: Math.PI / 2, walk: 0, wait: 1, say: '', keeper: true, cl: '#2f4fa0', deco: function (x, y) { shape([x - 13, y - 6, x - 8, y - 13, x + 8, y - 13, x + 13, y - 6], '#24305e', '#0e1530', 1.5); ln2(x - 12, y - 7, x + 12, y - 7, '#f0c040', 2.4); } }); }
-    else if (w === 'W') { ctx.scale(1.8, 1.8); drawViola(0, 14, false, true); }
-    else if (w === 'H') { if (!p) return; ctx.scale(2, 2); k = fakeHero(p.hero, p.slot, p.col, p.fit); k.y = 8; drawPlayer(k); }
-    else if (w === 'B' && land.settle) { drawSettler(0, 22, 2, false, 3); shape([-18, -26, 18, -26, 11, -30, 9, -40, -9, -40, -11, -30], '#3f5a34', '#16240e', 2); }
-    else { ctx.scale(1.8, 1.8); drawFolk({ id: 2, k: w === 'G' ? 1 : scene ? scene.k : 0, v: w === 'G' ? 0 : 2, x: 0, y: 13, r: 12, face: Math.PI / 2, walk: 0, wait: 1, say: '', keeper: true, cl: w === 'G' ? '#2f7a4a' : '#6a2f7a', deco: w === 'G' ? null : mayorHat }); }
+    if (w === 'K') { ctx.scale(2.1, 2.1); drawKing({ x: 0, y: 14, r: 17, talk: mouthNow('K'), noLabel: true, walk: 0, face: Math.PI / 2, hurtT: 0, panic: 0, down: false, hp: KING_HP }); }
+    else if (w === 'M') { ctx.scale(1.7, 1.7); drawFolk({ id: 7, k: 28, v: 1, x: 0, y: 14, r: 12, face: Math.PI / 2, walk: 0, wait: 1, say: '', talk: mouthNow('M'), keeper: true, cl: '#2f4fa0', deco: function (x, y) { shape([x - 13, y - 6, x - 8, y - 13, x + 8, y - 13, x + 13, y - 6], '#24305e', '#0e1530', 1.5); ln2(x - 12, y - 7, x + 12, y - 7, '#f0c040', 2.4); } }); }
+    else if (w === 'W') { ctx.scale(1.8, 1.8); drawViola(0, 14, false, true, mouthNow('W'), true); }
+    else if (w === 'H') { if (!p) return; ctx.scale(2, 2); k = fakeHero(p.hero, p.slot, p.col, p.fit); k.y = 8; k.portrait = true; k.mouth = mouthNow('H'); drawPlayer(k); }
+    else if (w === 'B' && land.settle) { drawSettler(0, 22, 2, false, 3, mouthNow('B')); shape([-18, -26, 18, -26, 11, -30, 9, -40, -9, -40, -11, -30], '#3f5a34', '#16240e', 2); }
+    else if (w === 'B' && mayorKind() === 17) { ctx.scale(1.7, 1.7); drawFolk(archPriest({ y: 20, talk: mouthNow('B') })); }
+    else { ctx.scale(1.8, 1.8); drawFolk({ id: 2, talk: mouthNow(w), k: w === 'G' ? 1 : scene ? scene.k : 0, v: w === 'G' ? 0 : 2, x: 0, y: 13, r: 12, face: Math.PI / 2, walk: 0, wait: 1, say: '', keeper: true, cl: w === 'G' ? '#2f7a4a' : '#6a2f7a', deco: w === 'G' ? null : mayorHat }); }
+  }
+  function archPriest(o) { // Arcykapłan Aksolotl, zarządca Kumaków: turkusowa szata, złoty napierśnik, wielki pióropusz i kostur
+    var P = PRIESTS.pond[0], f = { id: 2, k: 17, v: 1, x: 0, y: 0, r: 12, face: Math.PI / 2, walk: 0, wait: 1, say: '', keeper: true, cl: '#d8a83a', q: 0 }, q; for (q in o) f[q] = o[q];
+    f.robe = robeOf('#1f7a78', '#0c3432', '#e8c14a', function () { for (var i = -2; i <= 2; i++) { ctx.fillStyle = i % 2 ? '#e8c14a' : '#a8402e'; ctx.fillRect(i * 4.4 - 2, -5, 4, 3.4); } shape([-8, -20, 8, -20, 5, -12, 0, -9, -5, -12], '#e8c14a', '#6a4a10', 1.2); circle(0, -15.4, 2.4, '#3ad0c0', '#0c3432', 0.8); });
+    f.deco = function (x, y, ox, oy, away) { P.deco(x, y); ln2(17, -30, 17, 1, '#3a2410', 4.4); ln2(17, -30, 17, 1, '#a9713a', 2.6); circle(17, -33, 5, '#e8c14a', '#6a4a10', 1.3); circle(17, -33, 2.4, '#3ad0c0', '#0c3432', 0.8); };
+    return f;
   }
   function mayorHat(x, y) { shape([x - 13, y - 7, x + 13, y - 7, x + 8, y - 10, x + 7, y - 19, x - 7, y - 19, x - 8, y - 10], '#241a34', '#0c0814', 1.5); ln2(x - 8, y - 11, x + 8, y - 11, '#e8c14a', 2.4); }
   function renderScene() {
@@ -11010,7 +11295,8 @@
   }
   function drawMayor(m) {
     ctx.save(); ctx.translate(m.x, m.y); ctx.scale(1.4, 1.4); var n = nearHero(m.x, m.y);
-    drawFolk({ id: 2, k: CITY.folk[0][0], v: 2, x: 0, y: 0, r: 12, face: n ? Math.atan2(Math.max(8, n.y - m.y), n.x - m.x) : Math.PI / 2, walk: 0, wait: 1, say: '', keeper: true, cl: '#6a2f7a', deco: mayorHat }); ctx.restore();
+    if (mayorKind() === 17) drawFolk(archPriest({ face: n ? Math.atan2(Math.max(8, n.y - m.y), n.x - m.x) : Math.PI / 2, talk: mouthNow('B') }));
+    else drawFolk({ id: 2, k: CITY.folk[0][0], v: 2, talk: mouthNow('B'), x: 0, y: 0, r: 12, face: n ? Math.atan2(Math.max(8, n.y - m.y), n.x - m.x) : Math.PI / 2, walk: 0, wait: 1, say: '', keeper: true, cl: '#6a2f7a', deco: mayorHat }); ctx.restore();
     text(mayorName(), m.x, m.y - 62, 12, '#ffe9b0'); if (mayorGoal()) text('!', m.x, m.y - 82 + Math.sin(time * 4) * 3, 26, '#ffe066');
   }
   function mayorTop() { // podpowiedź przy burmistrzu i strzałka do niego, gdy trzeba z nim porozmawiać
@@ -11147,7 +11433,7 @@
       ctx.fillStyle = 'rgba(255,40,40,' + (0.12 + 0.12 * Math.abs(Math.sin(time * 10))) + ')'; ctx.fill();
       ctx.strokeStyle = 'rgba(255,60,60,0.7)'; ctx.lineWidth = 2; ctx.stroke();
     }
-    var list = [];
+    var list = []; worldList(list);
     for (i = 0; i < pickups.length; i++) list.push({ y: pickups[i].y - 20, k: 0, o: pickups[i] });
     for (i = 0; i < players.length; i++) list.push({ y: (players[i].onCart && cart) ? cart.y + 21 + (players[i].y - cart.y) * 0.01 : (players[i].down ? players[i].y - 30 : players[i].y), k: 1, o: players[i] });
     if (king && waveState !== 'travel') list.push({ y: king.y, k: 5, o: king });
@@ -11219,6 +11505,7 @@
       else if (list[i].k === 9) drawFire(lo);
       else if (kind === 'fountain') drawFountain(lo);
       else if (kind === 'well') drawWell(lo);
+      else if (kind === 'tub') drawTub(lo);
       else if (CITY_PROPS[kind]) drawCityProp(lo);
       else if (kind === 'harbor') continue; // zatoka jest namalowana na ziemi
       else if (kind === 'cottage') drawCottage(lo);
@@ -11379,7 +11666,7 @@
       }
     }
     if (town && waveState !== 'travel') renderTownHud();
-    if (stagePart > 0 && gladeOut && waveState === 'fight') renderGladeOut();
+    if (stagePart > 0 && (gladeOut || DEBUG) && waveState === 'fight') renderGladeOut();
     if (hamlet && waveState !== 'travel') renderHamletHud();
     if (castle && waveState !== 'travel') renderCastleHud();
     if (ship && ship.mast && waveState !== 'travel') {
@@ -11394,6 +11681,7 @@
       ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(W / 2 - 230, 60, 460, 15);
       if (hamlet.calm) text('Odwiedziny. Na mapę wychodzi się każdą drogą.', W / 2, 67, 12, '#c8f0a8'); else text(SETTLERS[land.settle].who + ': w wiosce ' + hamlet.folk.length + ' z ' + hamlet.total + '   porwane: ' + hamlet.lost + ' (przegrana przy ' + hamlet.max + ')', W / 2, 67, 12, taken && Math.floor(time * 5) % 2 ? '#ff9080' : '#fff');
     }
+    if (village && land.bucket && waveState !== 'travel') renderFireHud();
     if (village && waveState !== 'travel') {
       var inside = 0, LB = land.bucket; for (var vh = 0; vh < village.houses.length; vh++) inside += village.houses[vh].mice;
       ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(W / 2 - 230, 60, 460, 15);
@@ -11448,9 +11736,9 @@
     text('Krainy: ' + doneCount() + ' z ' + stageCount(), 14, 42, 12, '#cfe', 'left'); xpBar(118, 42);
     hint([{ b: 'L2' }, 'Trudność: ' + DIFF[diff].name, { b: 'R2' }], dx, one, 13, DIFF[diff].col);
     if (!touchOn) hint([{ b: 'OPTIONS' }, 'pauza, muzyka, sterowanie'], dx, 42, 11, '#ccc');
-    if (net.guest) { if (!guestLine()) { text(CITY === HOME ? 'Podgrodzie kolegi' : 'gra kolegi', nx, 18, 14, '#9f9'); text('kod ' + net.guest.room, nx, 40, 14, '#ffe066'); } return; }
-    if (L.on) hint([netOpen(L) ? 'Kod: ' + net.room + '   goście: ' + netCount('i') : 'Łączenie…', { b: 'SHARE' }], nx, one, 14, netOpen(L) ? '#ffe066' : '#fc6');
-    else if (relayBase()) hint([{ b: 'SHARE' }, 'zaproś kolegów'], nx, one, 14, '#cfe');
+    if (net.guest) { if (!guestLine()) { text(CITY === HOME ? 'Podgrodzie kolegi' : 'gra kolegi', nx, 18, 14, '#9f9'); if (net.guest.world) hint([{ b: 'SHARE' }, 'odłącz się'], nx, 40, 13, '#ffe066'); else text('kod ' + net.guest.room, nx, 40, 14, '#ffe066'); } return; }
+    if (L.on) hint([netOpen(L) ? 'Kod: ' + net.room + (world.ok ? '   świat: ' + (worldCount() || 'pusto') : '') : 'Łączenie…', { b: 'SHARE' }], nx, one, 14, netOpen(L) ? '#ffe066' : '#fc6');
+    else if (relayBase()) hint([{ b: 'SHARE' }, 'wspólny świat'], nx, one, 14, '#cfe');
     if (LN.on && LN.ws && LN.urls.length) text('Wifi: ' + LN.urls[0], touchOn ? nx : W - 14, 42, 11, '#cfe', touchOn ? 'center' : 'right');
     else { var np = countPads(); if (np) text('Pady: ' + np, touchOn ? nx : W - 14, 42, 11, '#9f9', touchOn ? 'center' : 'right'); }
   }
@@ -11474,12 +11762,12 @@
       ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(touchOn ? 200 : 130, H - 28, W - (touchOn ? 460 : 260), 28);
       if (me && me.shop) { if (touchOn) text('Podejdź i naciśnij X. Wyjście: przejściem na dole', W / 2 - 30, ty, 14, '#fff'); else hint(['Podejdź do tego, co chcesz, i naciśnij', { b: 'x' }, '   Wyjście: przejściem na dole'], W / 2, ty, 15, '#fff'); }
       else if (me && me.auto) hint(['Chodzenie: gałka', { k: 'W A S D' }, 'albo strzałki', { k: '← ↑ ↓ →' }], W / 2, ty, 15, '#fff');
-      else if (touchOn) text(['Do sklepu wchodzi się, idąc w drzwi', 'Gotowi? Idźcie do bramy po prawej', 'G: kod dla kolegów z internetu', CITY === HOME ? 'W karczmie zmienisz postać' : 'W tutejszej karczmie są inni bohaterowie'][tip], W / 2 - 30, ty, 14, '#fff');
+      else if (touchOn) text(['Do sklepu wchodzi się, idąc w drzwi', 'Gotowi? Idźcie do bramy po prawej', 'G: wspólny świat z graczami z internetu', CITY === HOME ? 'W karczmie zmienisz postać' : 'W tutejszej karczmie są inni bohaterowie'][tip], W / 2 - 30, ty, 14, '#fff');
       else if (tip === 0) hint(['Do sklepu wchodzi się, idąc prosto w drzwi'], W / 2, ty, 15, '#fff');
       else if (tip === 1) hint(['Gotowi? Idźcie razem do bramy po prawej stronie miasta'], W / 2, ty, 15, '#ffe066');
       else if (tip === 2) hint(['Kolejny gracz: naciśnij', { b: 'x', k: '' }, 'na swoim padzie albo', { k: 'num. 1' }, '(chodzenie strzałkami)'], W / 2, ty, 15, '#fff');
       else if (Math.floor(time / 24) % 2) hint([CITY === HOME ? 'Inni bohaterowie, bronie i stroje czekają w miasteczkach na mapie wyprawy' : 'Tych broni i strojów nie ma w innych miastach. W karczmie siedzą inni bohaterowie'], W / 2, ty, 15, '#ffe066');
-      else hint(['Kolega z daleka?', { b: 'SHARE' }, 'pokaże kod do Twojej gry'], W / 2, ty, 15, '#fff');
+      else hint([{ b: 'SHARE' }, 'wspólny świat: spotkasz tu graczy z internetu'], W / 2, ty, 15, '#fff');
     }
     if (net.panel) renderCode();
     else if (net.links.i.err && !net.links.i.on && !net.guest) text(net.links.i.err, W / 2, 112, 14, '#f99');
@@ -11497,9 +11785,9 @@
       }
       text('Kolega otwiera w przeglądarce:', x, y + 32, 14, '#cfe');
       var link = inetLink(); text(link, x, y + 54, link.length > 44 ? 15 : 20, '#ffe066');
-      text(netCount('i') ? 'Połączeni goście: ' + netCount('i') : 'Czekamy na gości…', x, y + 80, 14, netCount('i') ? '#7dffb0' : '#aab');
+      text((netCount('i') ? 'Połączeni goście: ' + netCount('i') + '.  ' : '') + (world.old ? 'Wspólny świat czeka na nowszy przekaźnik.' : world.ok ? 'Wspólny świat: ' + (worldCount() ? 'inne drużyny: ' + worldCount() : 'na razie nikogo więcej') : 'Łączenie ze wspólnym światem…'), x, y + 80, 14, world.ok ? '#7dffb0' : '#aab');
     } else text(L.err || 'Łączenie z przekaźnikiem…', x, y - 20, 17, '#fc6');
-    hint([{ b: 'SHARE' }, 'schowaj kod', '      ', { b: 'tri' }, 'wyłącz grę przez internet'], x, y + 108, 14, '#ddd');
+    hint([{ b: 'SHARE' }, 'schowaj', '   ', { b: 'tri' }, 'wyłącz internet'].concat(Object.keys(world.team).length ? ['   ', { b: 'sq' }, 'rozłącz drużynę'] : []), x, y + 108, 14, '#ddd');
   }
   // Wnętrza w miastach: tło pokoju (raz na płótno), przedmioty na stojakach i tabliczka tego, przy czym ktoś stoi
   function bars(x, y, list) {
@@ -11610,7 +11898,7 @@
   function drawItem(it, talking) { // przedmiot w pokoju; talking: ten bohater właśnie mówi
     var x = it.x, y = it.y, h, f, i, n = 0, ps = players.filter(function (p) { return p.shop && !p.auto && hasItem(p, it) && roomOf(CITY, p.shop).items.indexOf(it) >= 0; });
     shadow(x, y + 10, it.r + 8);
-    if (it.k !== 'own' && CITY === JELENIOWO && !rewardWon(chiefFor(it))) { // nagroda jeszcze niezdobyta: stojak pod płótnem
+    if (it.k === 'fit' && fitMissing(it.v).length || it.k !== 'own' && CITY === JELENIOWO && !rewardWon(chiefFor(it))) { // nagroda jeszcze niezdobyta: stojak pod płótnem
       shape([x - 17, y + 13, x - 15, y - 14, x - 8, y - 32, x + 8, y - 32, x + 15, y - 14, x + 17, y + 13, x + 6, y + 9, x - 5, y + 14], '#a89c88', '#4a4234', 1.8); ln2(x - 7, y - 26, x - 10, y + 8, 'rgba(60,50,40,0.4)', 1.6); ln2(x + 6, y - 24, x + 10, y + 6, 'rgba(60,50,40,0.4)', 1.6); text('?', x, y - 8, 20, '#ffe9b0'); return;
     }
     if (it.k === 'hero') {
@@ -11644,15 +11932,16 @@
     }
     for (i = 0; i < ps.length; i++) circle(x + (i - (ps.length - 1) / 2) * 13, y + (it.k === 'hero' ? 46 : 24), 5, ps[i].col.main, '#fff', 1.6); // kto to ma
   }
+  function classNote(f) { var C = FIT_CLASSES[fitClass(f)]; return C.n + ': ' + C.note + (FIT_NOTES[f] ? ', ' + FIT_NOTES[f] : ''); } // co daje pancerz
   function itemInfo(it, p) { // nazwa, dopisek i paski albo lista przycisków
     var h, S, rows = [], name, note = '', btns = [], RC = it.k !== 'own' && p.shop === 'bob' ? chiefFor(it) : null;
-    if (RC && !rewardWon(RC) && RC.free) return { name: rewardName(RC), note: STAGES[stageNo(RC.at)].L.name + ', kraina: Mubia', rows: [], btns: [], ult: 'pokonajcie bossa: ' + chiefBoss(RC) };
-    if (RC && !rewardWon(RC)) return { name: rewardName(RC), note: 'zadanie: sołtys, ' + STAGES[stageNo(RC.at)].L.name, rows: [], btns: [], ult: 'boss: ' + chiefBoss(RC) + ', TRUDNY' };
+    if (RC && !rewardWon(RC) && RC.free) return { name: rewardName(RC), note: STAGES[stageNo(RC.at)].L.name + ', kraina: Mubia', rows: [], btns: [], ult: 'boss: ' + chiefBoss(RC), shut: true };
+    if (RC && !rewardWon(RC)) return { name: rewardName(RC), note: 'zadanie: sołtys, ' + STAGES[stageNo(RC.at)].L.name, rows: [], btns: [], ult: 'boss: ' + chiefBoss(RC) + ', TRUDNY', shut: true };
     if (it.k === 'hero') { h = HEROES[it.v]; name = h.name; note = h.desc; S = SIZES[h.size]; rows = [['serca: ' + heroMaxHp({ hero: h }), S.hp / 6], ['szybkość', (h.speed - 120) / 96], [S.ram ? 'taran' : 'unik', S.ram ? 0.6 : S.safe && !h.size ? 1 : 0.6], ['strzały', S.shot > 1 ? 1 : 0.6]]; name += ' (' + S.name + ')'; }
     else if (it.k === 'own' && p.shop === 'bob') { name = 'Własna broń i strój'; note = 'wszystko, co było na początku'; }
-    else if (it.k === 'own') { name = p.shop === 'fit' ? 'Twój własny strój' : 'Twoja własna broń'; note = p.shop === 'fit' ? FIT_NAMES[HEROES[p.gear.h].fit] : p.shop === 'rng' ? RANGED_NAMES[p.gear.h] : WEAPON_NAMES[ownWpn(p)]; }
+    else if (it.k === 'own') { name = p.shop === 'fit' ? 'Twój własny strój' : 'Twoja własna broń'; note = p.shop === 'fit' ? FIT_NAMES[HEROES[p.gear.h].fit] + ', ' + FIT_CLASSES[fitClass(HEROES[p.gear.h].fit)].n : p.shop === 'rng' ? RANGED_NAMES[p.gear.h] : WEAPON_NAMES[ownWpn(p)]; }
     else if (it.k === 'col') { name = 'Kolor ' + COLOR_NAMES[it.v]; if (colorTaken(it.v, p)) note = 'ma go już kolega'; }
-    else if (it.k === 'fit') { name = FIT_NAMES[it.v]; note = FIT_NOTES[it.v] || ''; }
+    else if (it.k === 'fit') { name = FIT_NAMES[it.v]; note = classNote(it.v); if (fitMissing(it.v).length) return { name: name, note: note, rows: [], btns: [], ult: 'boss: ' + fitBosses(it.v).join(', '), shut: true }; }
     else if (it.k === 'rng') { h = HEROES[it.v]; S = h.shot; name = RANGED_NAMES[it.v] + (S.inf ? ' (bez końca)' : ''); if (p.hero.main) note = 'działa tylko z bronią białą'; rows = [['siła', S.dmg * (S.n || 1) / 3], ['prędkość', S.spd / 640], ['szybkość', 0.38 / S.cd]]; }
     else {
       h = WEAPONS[it.v]; name = WEAPON_NAMES[it.v]; note = WEAPON_NOTES[it.v] || '';
@@ -11761,7 +12050,7 @@
     var th = CITY.theme || 'home', K = KEEPER[CITY.own || th], S = 1.28, away = Math.sin(f.face) < -0.45, tx = f.x + (away ? 0 : 25 * (Math.cos(f.face) < -0.3 ? -1 : 1)), ty = f.y - (away ? 12 : 3), J = JUICE[f.dish % 5][0];
     if (away && f.carry) tray();
     ctx.save(); ctx.translate(f.x, f.y); ctx.scale(S * K.fat, S);
-    drawFolk({ id: 3, k: K.k, v: K.v, x: 0, y: 0, r: 12, face: f.face, walk: f.walk, wait: f.wait, say: '', keeper: true });
+    drawFolk({ id: 3, fat: K.fat, k: K.k, v: K.v, x: 0, y: 0, r: 12, face: f.face, walk: f.walk, wait: f.wait, say: '', keeper: true });
     if (!away) { var ax = Math.cos(f.face) * 2; ctx.fillStyle = '#fffdf6'; ctx.fillRect(-6 + ax, -5, 12, 14); ctx.strokeStyle = '#b8ae9c'; ctx.lineWidth = 1; ctx.strokeRect(-6 + ax, -5, 12, 14); ctx.fillStyle = '#d9d0be'; ctx.fillRect(-3 + ax, 1, 6, 4); }
     if (th === 'mole') { var hx = Math.cos(f.face) * 3; ctx.beginPath(); ctx.arc(hx, -21, 10, Math.PI, 0, false); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#c8a0b0'; ctx.lineWidth = 1.2; ctx.stroke(); for (var i = -3; i <= 3; i++) circle(hx + i * 3.2, -21, 2.3, '#fff', '#c8a0b0', 0.8); circle(hx + 7, -27, 2.4, '#e84a7a'); } // czepek
     ctx.restore();
@@ -11803,15 +12092,17 @@
       var p = who[i].p, it = nearItem(p);
       if (!it || seen.indexOf(it) >= 0) continue;
       seen.push(it);
-      var I = itemInfo(it, p), have = hasItem(p, it), n = Math.max(I.rows.length, I.btns.length), hh = 48 + (I.ult ? 15 : 0) + (I.note ? 15 : 0) + n * 14, w = 152, x = clamp(it.x + (R0.id === 'mag' ? 118 : 0), cam.x + 6 + w / 2, cam.x + VW - 6 - w / 2), y = Math.max(cam.y + 62 / VZ, it.y - (it.k === 'col' || it.k === 'own' ? 26 : it.k === 'hero' ? HEROES[it.v].top + 24 : 62) - hh);
+      var I = itemInfo(it, p), have = hasItem(p, it), n = Math.max(I.rows.length, I.btns.length), hire = it.k === 'hero' ? mateOf(it.v) ? 'odeślij do stołu' : heroAway(it.v) ? '' : 'weź do drużyny' : '', wide = I.shut || I.note.length > 26, hh = 48 + (I.ult ? I.shut ? 30 : 15 : 0) + (I.note ? 15 : 0) + n * 14 + (hire ? 19 : 0), w = wide ? 216 : hire ? 178 : 152, x = clamp(it.x + (R0.id === 'mag' ? 118 : 0), cam.x + 6 + w / 2, cam.x + VW - 6 - w / 2), y = Math.max(cam.y + 62 / VZ, it.y - (it.k === 'col' || it.k === 'own' ? 26 : it.k === 'hero' ? HEROES[it.v].top + 24 : 62) - hh);
       ellipsePath(it.x, it.y + 10, it.r + 16, (it.r + 16) * 0.42); ctx.strokeStyle = p.col.light; ctx.lineWidth = 3; ctx.stroke();
       ctx.fillStyle = 'rgba(16,20,26,0.93)'; ctx.fillRect(x - w / 2, y, w, hh); ctx.strokeStyle = p.col.main; ctx.lineWidth = 3; ctx.strokeRect(x - w / 2, y, w, hh);
       text(I.name, x, y + 15, Math.min(15, Math.floor(250 / I.name.length)), p.col.light); k = y + 31;
-      if (I.note) { text(I.note, x, k, Math.min(11, Math.floor(280 / I.note.length)), '#ffe066'); k += 15; }
-      if (I.ult) { miniBtn('sq', x - 62, k); text(I.ult, x - 50, k, Math.min(11, Math.floor(200 / I.ult.length)), '#7fe0ff', 'left', false); k += 15; }
+      if (I.note) { text(I.note, x, k, Math.min(11, Math.floor((wide ? 400 : 280) / I.note.length)), '#ffe066'); k += 15; }
+      if (I.ult && I.shut) { text('Pokonajcie najpierw:', x, k, 11, '#cbb88e'); text(I.ult.replace('boss: ', ''), x, k + 14, Math.min(12, 400 / I.ult.length), '#ffb0a0'); k += 30; }
+      else if (I.ult) { miniBtn('sq', x - 62, k); text(I.ult, x - 50, k, Math.min(11, Math.floor(200 / I.ult.length)), '#7fe0ff', 'left', false); k += 15; }
       if (I.rows.length) bars(x - 50, k, I.rows);
       for (var q = 0; q < I.btns.length; q++) btnLine(I.btns[q][0], I.btns[q][1], x - 62, k + q * 14);
-      if (have) text('✓ masz to', x, y + hh - 13, 12, '#7dffb0'); else hint([{ b: 'x' }, it.k === 'hero' ? 'gram tą postacią' : 'weź'], x, y + hh - 13, 12, '#fff');
+      if (hire) hint([{ b: 'sq' }, hire], x, y + hh - 32, 12, '#ffe9b0');
+      if (I.shut) text('jeszcze nie uszyte', x, y + hh - 13, 12, '#cbb88e'); else if (have) text('✓ masz to', x, y + hh - 13, 12, '#7dffb0'); else hint([{ b: 'x' }, it.k === 'hero' ? 'gram tą postacią' : 'weź'], x, y + hh - 13, 12, '#fff');
     }
   }
   function renderHomePause() {
@@ -12054,6 +12345,7 @@
       if (land.dark && waveState !== 'travel') renderDark();
       drawShouts();
       if (state === 'lobby') { shopsInView().forEach(function (S) { if (roofs[S.id] > 0.6) renderRoomSigns(roomOf(CITY, S.id), v.who.filter(function (o) { return o.p.shop === S.id; })); }); renderDoors(); }
+      else if (visiting() && waveState !== 'travel') worldTop();
       ctx.restore();
     }
     if (views.length > 1) drawSeams();
@@ -12065,9 +12357,10 @@
     for (var i = 0; i < enemies.length; i++) { var e = enemies[i]; if (e.say) drawTalk({ x: e.x, y: Math.max(e.y - e.r * 1.9 - (e.z || 0) + 30, cam.y + 150), say: e.say, sayT: e.sayT }); }
   }
   function renderDoors() { // podpowiedź przy drzwiach, przed którymi ktoś stoi
+    worldTop();
     mayorTop();
     var near = {}, i, S, p, n;
-    for (i = 0; i < players.length; i++) { p = players[i]; n = p.shop || p.auto ? -1 : shopNear(p); if (n >= 0) near[n] = true; S = p.auto ? '' : nearHost(p); if (S) near[S] = Math.max(near[S] || 1, p.askT > 0 ? 2 : 1); }
+    for (i = 0; i < players.length; i++) { p = players[i]; n = p.shop || p.auto || p.cpu ? -1 : shopNear(p); if (n >= 0) near[n] = true; S = p.auto ? '' : nearHost(p); if (S) near[S] = Math.max(near[S] || 1, p.askT > 0 ? 2 : 1); }
     HOSTS.forEach(function (h) {
       if (!near[h]) return; var o = HOME[h], T = { marshal: ['Tarcze, wyścig z lisem, lina i śnieżki!', 'Staniecie dziś do turnieju?', 'tak, startujemy!', 'turniej'], lion: ['Bohater kontra bohater na miejskiej arenie!', players.length > 1 ? 'Kto z was jest najsilniejszy?' : 'Moi zawodnicy już czekają. Zaczynamy?', 'tak, na arenę!', 'arena'], bull: ['Koń, kopia i trzy najazdy w szrankach!', players.length > 1 ? 'Kto kogo zrzuci z siodła?' : 'Zmierzysz się ze mną, śmiałku?', 'tak, na koń!', 'szranki'] }[h];
       if (near[h] > 1) askBox(o.x, o.y - 172, T[0], T[1], T[2], T[3]); else hint([{ b: 'x' }, 'porozmawiaj'], o.x, o.y - (h === 'bull' ? 112 : 96), 15, '#fff');
@@ -12106,13 +12399,14 @@
     if (state === 'lobby' && CITY.theme === 'snow') flurry();
     if (state === 'title' && menu) renderTitle();
     else if (state === 'pick' && menu) renderPick();
-    else if (state === 'lobby') { renderLobby(); if (story && !net.panel) goalBar(readyCount().n ? 108 : 62, true); }
+    else if (state === 'lobby') { renderLobby(); if (story && !net.panel) { if (!players.every(function (p) { return p.shop || p.cpu || p.auto; })) goalBar(readyCount().n ? 108 : 62, true); } }
     else if (state === 'test') renderTest();
     else if (state === 'pause') renderPause();
     else if (state === 'gameover') renderGameOver();
     if (scene && (state === 'play' && (waveState !== 'travel' || travelT >= 0.8) || state === 'lobby')) renderScene();
     renderIdle();
     renderDiffToast();
+    worldBar();
     renderGuest();
     drawTouch();
   }
@@ -12129,6 +12423,10 @@
   // Przyciski, które nie zmieniają gry, tylko tę przeglądarkę: gra przez internet (SHARE / BACK / G) w Jeleniowie i w pauzie, muzyka (□) w pauzie
   function menuKeys() {
     if (state !== 'lobby') net.panel = false;
+    if (net.guest && net.guest.world) { // odłączenie od wspólnej przygody: G dwa razy
+      eachSource(function (s) { if (net.guest && String(s.id).indexOf('neti') !== 0 && pressed(s, 'inet')) { if (world.ask > 0) worldLeave(''); else { world.ask = 4; SND.select(); } } });
+      return;
+    }
     if (state !== 'lobby' && state !== 'pause') return;
     eachSource(function (s) {
       var L = net.links.i, local = String(s.id).indexOf('net') !== 0;
@@ -12139,7 +12437,8 @@
       } else if (net.guest || !local) return;
       else if (pressed(s, 'inet')) { // pierwszy raz: łączy i pokazuje kod; potem pokazuje i chowa kod
         if (!L.on) { netSetInet(true); net.panel = true; } else { net.panel = !net.panel; SND.select(); }
-      } else if (net.panel && pressed(s, 'tri')) { netSetInet(false); net.panel = false; }
+      } else if (net.panel && pressed(s, 'tri')) { worldPart(); netSetInet(false); net.panel = false; }
+      else if (net.panel && pressed(s, 'sp') && Object.keys(world.team).length) { worldPart(); net.panel = false; }
     });
   }
 
@@ -12200,6 +12499,7 @@
     try {
       pollInput();
       menuKeys();
+      worldKeys();
       if (!net.guest) gameStep(dt); // gość tylko rysuje stan od gospodarza
       musicSetTrack(wantedTrack());
       musicUpdate();

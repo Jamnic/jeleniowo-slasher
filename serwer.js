@@ -143,12 +143,32 @@ function toHosts(R, obj) { var h = mainHost(R); if (h) h.send(JSON.stringify(obj
 function viewers(R) { var n = 0; for (var k in R.pads) if (R.pads[k].view) n++; return n; }
 function roomName(code) { return code ? 'pokój ' + code : 'sieć domowa'; }
 
+// Wspólny świat (/ws?world&room=SWIAT): każdy rozgłasza, gdzie jest ({t:'w', p}), i pisze do jednego ({t:'to', to, m}). Tak samo w przekaznik/worker.js
+var worlds = {}, WORLD_MAX = 60, WORLD_MSG = 4096, WORLD_RATE = 25;
+function joinWorld(req, socket, code) {
+  var A = worlds[code] || (worlds[code] = {}), id = crypto.randomBytes(5).toString('hex'), sec = 0, n = 0;
+  function all(o) { for (var k in A) if (k !== id) A[k].send(JSON.stringify(o)); }
+  var c = wsAccept(req, socket, function (c2, data, bin) {
+    var m, t = Math.floor(Date.now() / 1000); if (bin || data.length > WORLD_MSG || A[id] !== c2) return;
+    if (t !== sec) { sec = t; n = 0; } if (++n > WORLD_RATE) return;
+    try { m = JSON.parse(String(data)); } catch (e) { return; }
+    if (!m || typeof m !== 'object') return;
+    if (m.t === 'w') all({ t: 'w', id: id, p: m.p });
+    else if (m.t === 'to' && typeof m.to === 'string' && A.hasOwnProperty(m.to) && m.to !== id) A[m.to].send(JSON.stringify({ t: 'msg', id: id, m: m.m }));
+  }, function () { if (!A[id]) return; delete A[id]; all({ t: 'bye', id: id }); if (!Object.keys(A).length) delete worlds[code]; });
+  if (!c) return;
+  if (Object.keys(A).length >= WORLD_MAX) { c.send(JSON.stringify({ t: 'full' })); c.close(); return; }
+  A[id] = c; c.send(JSON.stringify({ t: 'hello', world: 1, id: id })); all({ t: 'join', id: id });
+  console.log('Wspólny świat: ' + Object.keys(A).length + ' drużyn.');
+}
+
 server.on('upgrade', function (req, socket) {
   var q = (req.url || '').split('?');
   if (q[0] !== '/ws') { socket.destroy(); return; }
   var params = {};
   (q[1] || '').split('&').forEach(function (kv) { var p = kv.split('='); params[p[0]] = decodeURIComponent(p[1] || ''); });
   var code = String(params.room || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  if ('world' in params) { joinWorld(req, socket, code || 'SWIAT'); return; }
   var R = getRoom(code);
 
   if ('host' in params) {

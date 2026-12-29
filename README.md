@@ -52,7 +52,28 @@ W środku podejdź do bohatera, broni albo stroju i naciśnij atak. Wychodzi si�
 | **Krawiec** | stroje na manekinach, kadzie z farbą (8 kolorów, każdy gracz ma inny) i skrzynia z twoim własnym strojem |
 | **Kościół** | na ołtarzu różdżka ziemi |
 
-Strój zmienia tylko wygląd. Dopóki nie wybierzesz broni albo stroju, postać ma swoje własne.
+Każdy strój ma **klasę**, która trochę pomaga (napis przy manekinie mówi, która to):
+
+| Klasa | Co daje |
+|---|---|
+| **lekki** | biegasz trochę szybciej |
+| **ciężki** | łatwiej blokujesz ciosy |
+| **magiczny** | ult i czary wracają trochę szybciej |
+| **łuczniczy** | trochę szybciej strzelasz z broni na odległość |
+
+Niektóre pancerze krawiec szyje dopiero po pokonaniu bossów (dowolny poziom trudności). Do tego czasu stoją zakryte płachtą ze znakiem zapytania:
+
+| Pancerz | Gdzie | Kogo pokonać |
+|---|---|---|
+| **Sępi Płaszcz** (magiczny) | Podgrodzie | Sęp Czarnoksiężnik |
+| **Szata Kapłana Słońca** (magiczna) | Kumaki | Wiedźma Kaczka |
+| **Płaszcz Bazyliszka** (ciężki) | Kumaki | Bazyliszek |
+| **Strój Jaguara** (lekki) | Kumaki | Królowa Os |
+| **Strój Łowcy** (łuczniczy) | Kumaki | wszyscy bossowie z Bagien i Moczarów: Wiedźma, Bazyliszek i Królowa Os |
+
+**Towarzysze.** W karczmie **Kwadrat** przy bohaterze zaprasza go do drużyny: idzie z wami i walczy sam. Drugi raz **Kwadrat** odsyła go do stołu. Gdy dołącza kolejny gracz, a w drużynie jest już czworo, towarzysz ustępuje mu miejsca. W przygodach z własnymi zasadami (np. pożar, arena, wóz) towarzysze czekają z boku.
+
+Dopóki nie wybierzesz broni albo stroju, postać ma swoje własne.
 Wybór zapamiętuje się w przeglądarce. **Gotowi?** Gdy wszyscy gracze staną przy **bramie po prawej stronie miasta**, drużyna rusza na mapę wyprawy.
 Kto nie gra, niech naciśnie w pauzie Trójkąt / Y: wtedy zwalnia miejsce i brama na niego nie czeka.
 Kto przez **minutę** nic nie naciśnie, sam odchodzi z gry (dziesięć sekund wcześniej na dole ekranu pojawia się ostrzeżenie). Wraca tak, jak dołącza się do gry. Ostatniego gracza na wyprawie gra nie wyrzuca, tylko włącza pauzę, a powalony może spokojnie czekać na pomoc.
@@ -138,18 +159,18 @@ Bronie z warsztatu są mocniejsze od zwykłych i mają te same ulty co ich zwyk�
 
 W kościele w Podgrodziu Ksiądz Sowa mówi o błogosławieństwach Baranka.
 
-**Gra uruchomiona z własnego komputera** (plik `index.html` albo `localhost` i adresy domowej sieci) jest wersją testową: wszystkie miasteczka są od razu otwarte. Dopisek `?debug=0` w adresie włącza zwykłe zasady.
+**Gra uruchomiona z własnego komputera** (plik `index.html` albo `localhost` i adresy domowej sieci) jest wersją testową: wszystkie miasteczka są od razu otwarte, a każdą polanę można pominąć bez walki (wystarczy stanąć na chwilę przy wyjściu po prawej). Dopisek `?debug=0` w adresie włącza zwykłe zasady.
 
 Z miasteczka wychodzi się bramą po prawej i wraca na mapę w to samo miejsce.
 
 | Miasteczko | Gdzie | Bronie | Różdżka | Stroje |
 |---|---|---|---|---|
-| **Podgrodzie** (drewniane domy za palisadą na kamiennym murku) | środek mapy | miecz i tarcza, dwa sztylety, kusza | ziemi | zbroja, szata czarodzieja, dworski kaftan, strój muszkietera, strój ogrodnika |
+| **Podgrodzie** (drewniane domy za palisadą na kamiennym murku) | środek mapy | miecz i tarcza, dwa sztylety, kusza | ziemi | zbroja, szata czarodzieja, zbroja skórzana, przeszywanica, **Sępi Płaszcz** |
 | **Castelvetrano** (domy z pustynnej cegły, piramida, obelisk) | pod Oazą | halabarda, włócznia, dwie szable, szpada, **katana**, **szabla** | ognia | pustynne szaty, złota zbroja łuskowa, szata faraona, strój dżinna, płaszcz Żmii |
 | **Lisia Huta** (mieszkają tu lisy; wielki piec) | w Zagórskim Lesie, przy głównej drodze | toporek, młot bojowy, maczuga, długi łuk | powietrza | skórzany pancerz, fartuch hutnika, lisi płaszcz, żeliwna zbroja z żarem, jesienny sweter |
 | **Wioska Barbarzyńców** (zwierzęta w zimowych ubraniach, ognisko) | w Krainie Północy, tuż za Śnieżnymi Szczytami | **topór wahadłowy**, wielki miecz, kostur, **czarna szabla i biała tarcza** | wody | skóra barbarzyńcy, futro z yeti, ciepły kożuch, sweter w renifery, lodowa zbroja |
 | **Kretowisko** (wbrew nazwie: eleganckie kamienice i panowie w cylindrach) | w Kretonii, na północ od Grabna | **kilof**, **świder**, **latarnia na łańcuchu** | ziemi | ozdobna szata, kolczuga, strój górnika, kryształowa zbroja, płaszcz Feniksa |
-| **Kumaki** (aztecki styl: kamienne domy na ciemnym bagnie i piramida) | na Żabich Bagnach | **trójząb**, szpada, włócznia, szabla | wody | **aztecka szata z lilii**, **strój jaguara**, **płaszcz z piór kecala**, **szata Kapłana Słońca** |
+| **Kumaki** (aztecki styl: kamienne domy na ciemnym bagnie i piramida) | na Żabich Bagnach | **trójząb**, szpada, włócznia, szabla | wody | **Szata Kapłana Słońca**, **Płaszcz Bazyliszka**, **Strój Jaguara**, **Strój Łowcy** (każdy po pokonaniu bossów); rządzi tu Arcykapłan Aksolotl |
 | **Cezarea** (białe kamienice i latarnia; mieszkają tu wydry) | na Książęcym Wybrzeżu, nad samym morzem, razem ze swoim portem | dwie szable, wielki miecz, włócznia, katana | wody i powietrza | dworski kaftan, **płaszcz kapitana**, **strój księcia** |
 | **Golcówka** (port golców: kolorowe domki na palach) | nad morzem w Kretonii | trójząb, latarnia na łańcuchu, toporek, kostur | ziemi i ognia | skórzany pancerz, **sztormiak**, **sweter rybaka** |
 | **Biała Przystań** (miasteczko mew: białe domy pod niebieskimi dachami) | nad morzem za Mewimi Skałami; można też dopłynąć z Golcówki | dwie szable, szpada, szabla, trójząb | powietrza | strój muszkietera, płaszcz kapitana |
@@ -218,6 +239,18 @@ Pociski z różdżki nigdy się nie kończą, a czary odnawiają się po kilku s
    i rysuje go sam — żaden obraz nie jest wysyłany. Gospodarz i gość muszą mieć tę samą wersję gry (inaczej gość widzi prośbę o odświeżenie).
 4. Kod jest zapamiętany w przeglądarce gospodarza, więc ten sam link działa następnym razem. **G** chowa i znów pokazuje kod, a przy widocznym kodzie **Trójkąt** / **Y** / **Q** wyłącza grę przez internet.
 
+### Wspólny świat
+
+Kto włączy internet klawiszem **G**, trafia też do świata wspólnego dla wszystkich graczy. Każda drużyna gra dalej swoje misje i walki, ale:
+
+- na **mapie wyprawy** widać inne drużyny (niebieska obwódka) i tabliczkę, kto gdzie jest,
+- w **miastach i spokojnych wioskach** widać ich bohaterów.
+
+**Razem:** stańcie blisko siebie i niech jedna osoba naciśnie **Kwadrat** (zaprasza do swojej przygody), a potem druga też (przyjmuje, ma na to 20 sekund). Drużyna przyjmująca przechodzi do gry zapraszającego ze swoimi bohaterami i bronią. Razem może grać najwyżej 4 graczy.
+**Osobno:** gość naciska dwa razy **G** (SHARE) i wraca do swojego Podgrodzia; krainy wygrane razem zostają u niego zapisane. Gospodarz może rozłączyć drużynę **Kwadratem** w okienku pod klawiszem G. Gdy gospodarz zniknie, gość wraca sam.
+
+Obcym graczom widać tylko bohatera, jego strój i miejsce. Nie da się do nikogo pisać. Spotkają się tylko gracze z tą samą wersją gry.
+
 Link działa też w postaci `…/jeleniowo-slasher/#KXRT`. Kto zna kod, może dołączyć, więc wysyłaj go tylko znajomym.
 Połączenie idzie przez mały przekaźnik na Cloudflare (`przekaznik/`, instrukcja wgrania w `ARCHITECTURE.md`); jego adres jest w `config.js`.
 
@@ -271,7 +304,7 @@ L1 / R1 → **LB / RB**, L2 / R2 → **LT / RT**, OPTIONS → **START**, SHARE �
 | Trójkąt lub L1 | prawy klik lub I / numeryczne 5 | strzał albo rzut od razu (można trzymać; zapas 5, patrz niżej); z łukiem sztylet, z różdżką drugi czar |
 | Kółko lub R1 | Shift lub L / numeryczne 3 | unik (chwilowa nieśmiertelność; duzi bohaterowie zamiast tego taranują) |
 | Prawa gałka | kursor myszki | celowanie (myszka celuje, dopóki się nią rusza) |
-| SHARE (w Podgrodziu i w pauzie) | G | gra przez internet: kod dla kolegów |
+| SHARE (w Podgrodziu i w pauzie) | G | gra przez internet: wspólny świat i kod dla kolegów; u gościa wspólnego świata dwa razy: odłączenie |
 | OPTIONS | Enter / Esc | pauza |
 | L1 + R1 (w pauzie) | T | test pada |
 | Gałka (na mapie wyprawy) | WASD | drużyna idzie drogą, dopóki trzymasz kierunek |
@@ -623,7 +656,7 @@ Po przegranej, po ukończeniu krainy i po przerwaniu jej w pauzie (Trójkąt) wr
 - **Kuchnia Szopa** (przygoda; nie ma jej na mapie: w karczmie w Podgrodziu podejdźcie do **Grubego Szopa** i naciśnijcie **X**, a potem jeszcze raz, żeby się zgodzić): dwa składniki do garnka i danie do gościa, zanim straci cierpliwość. Szczury wyjadają z garnków.
 - **Sawanny Burz**: co kilkanaście sekund przez planszę przechodzi **tornado** (wcześniej strzałka i napis pokazują, z której strony). Zabiera serce i wyrzuca w losowe miejsce każdego, kogo złapie, hieny też. Można przed nim uciec albo przeskoczyć je unikiem.
 - **Pościg**: plansza sama przesuwa się w bok, a wszyscy jadą na koniach. **Drzewa i kamienie** zabierają serce i odrzucają w tył, **krzaki i jeziorka** spowalniają. Unik to skok konia: przelatuje nad przeszkodą.
-- **Pożar w wiosce** (pinezka z płomieniem): domy płoną, a wrogów tu nie ma. Zamiast broni każdy ma **wiadro**. Na brzegu jeziorka wiadro samo się napełnia (3 porcje wody, a pełne wiadro goi jedno serce), a **X** wylewa porcję przed siebie. Płomień na trawie gaśnie od jednej porcji, dom od kilku. Z płonących domów lecą iskry i zapalają trawę, a dom, który pali się za długo, zawala się i mieszkańcy uciekają. Mieszkańców wynosi się jak myszki w Białym Drzewie: stanąć w drzwiach i zanieść na łąkę. Niosąc kogoś, nie da się lać wody. Trzeba ugasić wszystko i uratować co najmniej połowę mieszkańców.
+- **Pożar w wiosce** (pinezka z płomieniem): domy płoną, a wrogów tu nie ma. Zamiast broni każdy ma **wiadro**. Pali się na prawdziwej mapie wioski, a na jej środku stoi **balia z wodą**. Przy balii wiadro samo się napełnia (3 porcje wody, a pełne wiadro goi jedno serce), a **X** wylewa porcję przed siebie. Płomień na trawie gaśnie od jednej porcji, dom od kilku. Z płonących domów lecą iskry i zapalają trawę, a dom, który pali się za długo, zawala się i mieszkańcy uciekają. Mieszkańców wynosi się jak myszki w Białym Drzewie: stanąć w drzwiach i zanieść na łąkę. Niosąc kogoś, nie da się lać wody. Trzeba ugasić wszystko i uratować co najmniej połowę mieszkańców.
 - **Czerwone Piaski**: **wydmy** spowalniają, ale nie blokują,
 - **Oaza**: jeziorko na środku spowalnia jak rzeka; dookoła piaszczysty brzeg i palmy, które blokują ruch i strzały,
 - **Orla Przełęcz**: u góry i u dołu skalne ściany; świnie i knury, a kilku wężów-łuczników chowa się za **kamiennymi murkami**, które blokują ruch i strzały bohaterów, ale da się je rozbić (są twardsze niż barykady).
